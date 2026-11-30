@@ -1,3 +1,5 @@
+import { EditorialPhoto, EditorialSections } from '@/components/EditorialContent'
+import { getEditorial } from '@/lib/editorial'
 import { Suspense } from 'react'
 
 import { ContactForm } from '@/components/ContactForm'
@@ -13,23 +15,26 @@ export const metadata = pageMeta(
 
 export const dynamic = 'force-dynamic'
 
-export default function ContactPage() {
+export default async function ContactPage() {
+  const content = await getEditorial('page-contact')
+  const photo = content.image('photo')
   const privateSend = Boolean(privateContactConfig())
   return (
+    <>
     <section className="contact-section wrap">
       <div className="contact-copy">
-        <p className="eyebrow">TOUT COMMENCE PAR UNE ENVIE</p>
+        <p className="eyebrow">{content.text('eyebrow')}</p>
         <h1>
-          Une idée ?
+          {content.text('title')}
           <br />
-          <em>Parlons-en.</em>
+          <em>{content.text('accent')}</em>
         </h1>
         <p>
-          Une pièce pour chez vous, un cadeau à imaginer, un moment à partager… Racontez-nous le petit morceau d’histoire que vous avez en tête.
+          {content.text('introduction')}
         </p>
       </div>
       <div id="formulaire" className="contact-panel">
-        <h2>Votre projet, en quelques mots.</h2>
+        <h2>{content.text('formTitle')}</h2>
         <p className="contact-notice">
           {privateSend
             ? 'Vous pouvez envoyer une demande d’atelier privé directement depuis cette page.'
@@ -45,9 +50,12 @@ export default function ContactPage() {
         </noscript>
       </div>
       <div className="contact-photo">
-        <Photo name="atelier-mains" alt="Une création en mosaïque prend forme, tesselle après tesselle." />
-        <span className="photo-caption">LES BELLES HISTOIRES COMMENCENT PAR UN PREMIER MORCEAU.</span>
+        {photo ? <EditorialPhoto photo={photo} />
+          : <Photo name="atelier-mains" alt="Une création en mosaïque prend forme, tesselle après tesselle." />}
+        <span className="photo-caption">{content.text('caption')}</span>
       </div>
     </section>
+    <EditorialSections sections={content.extraSections} />
+    </>
   )
 }

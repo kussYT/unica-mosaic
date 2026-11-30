@@ -22,7 +22,13 @@ import {
 
 const monthIndex = (year: number, month: number) => year * 12 + month
 
-export function WorkshopCalendar({ sessions, checkoutAvailable }: { sessions: CalendarSession[]; checkoutAvailable: boolean }) {
+export type CalendarHeading = { eyebrow: string; title: string; accent: string }
+
+export function WorkshopCalendar({ sessions, checkoutAvailable, heading }: {
+  sessions: CalendarSession[]
+  checkoutAvailable: boolean
+  heading: CalendarHeading
+}) {
   const today = useMemo(() => parisToday(), [])
   const firstSession = sessions[0] ? parisDay(sessions[0].startsAt) : null
   const opening = firstSession || today
@@ -76,11 +82,11 @@ export function WorkshopCalendar({ sessions, checkoutAvailable }: { sessions: Ca
       <div className="wrap">
         <div className="section-heading">
           <div>
-            <p className="eyebrow">QUAND ON SE RETROUVE</p>
+            <p className="eyebrow">{heading.eyebrow}</p>
             <h2 id="calendar-heading">
-              Le calendrier
+              {heading.title}
               <br />
-              <em>de l’atelier.</em>
+              <em>{heading.accent}</em>
             </h2>
           </div>
         </div>

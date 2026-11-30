@@ -6,6 +6,7 @@ import '@fontsource/cormorant-garamond/latin-500.css'
 import '@fontsource/cormorant-garamond/latin-500-italic.css'
 import '../../../src/styles/global.css'
 
+import { frameDefaults } from '@/data/editorial'
 import { MissingPiece } from '@/components/MissingPiece'
 import { SiteFrame } from '@/components/SiteFrame'
 
@@ -19,7 +20,7 @@ export default function GlobalNotFound() {
   return (
     <html lang="fr">
       <body>
-        <SiteFrame>
+        <SiteFrame labels={frameDefaults}>
           <MissingPiece />
         </SiteFrame>
       </body>

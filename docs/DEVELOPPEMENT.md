@@ -26,6 +26,14 @@ npm run verify
 npm run start
 ```
 
+## Back-office et mode magasin
+
+Dans `/admin/`, le menu **Pages du site** ouvre les formulaires de l’accueil, des ateliers, des créations, de la boutique, du contact et des éléments communs. Enregistrer applique les modifications au site. Un champ texte vide ou un média non renseigné rétablit le contenu d’origine. Les blocs complémentaires se réordonnent en bas des cinq pages.
+
+Dans `/admin/magasin/`, un membre de l’équipe peut publier une date pour un atelier publié, confirmer une inscription manuelle (le solde reste à encaisser) et ajouter ou retirer du stock sur un kit publié. Le stock initial est repris au premier mouvement. Les ajustements sont indépendants des brouillons de la fiche produit.
+
+Après avoir appliqué les migrations, vérifier le mode magasin depuis `web/` avec `node --env-file=.env --import tsx scripts/verify-store.ts`. Ce test est réservé à la base locale et nettoie ses données de contrôle.
+
 ## Galerie Réalisations
 
 La page affiche les œuvres publiées dans Payload par ordre croissant. Sans œuvre publiée ni photo exploitable, elle affiche la galerie historique. Les éditeurs peuvent ajouter, réordonner et publier les œuvres ; la suppression est réservée à l’administration. Le texte alternatif est renseigné dans Médias.

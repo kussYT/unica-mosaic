@@ -21,7 +21,7 @@
   border-radius: .75rem;
   padding: 1rem;
 }
-.unica-admin-card h2 { margin: 0 0 .4rem; font-size: 1.1rem; }
+.unica-admin-card h3 { margin: 0 0 .4rem; font-size: 1.1rem; }
 .unica-admin-card p { margin: 0 0 .5rem; }
 .unica-admin-card a { text-underline-offset: .2em; }
 
@@ -37,7 +37,17 @@ html:not([data-theme='dark']) {
 .unica-admin-logo { display: block; width: min(260px, 70vw); height: auto; }
 .unica-admin-icon { display: block; width: 30px; height: 30px; object-fit: contain; }
 .unica-admin-home { border-top: 4px solid #b00063; }
-.unica-admin-home h1 { font-weight: 700; }
+.unica-admin-home h1 { font-weight: 500; }
+.unica-admin-home {
+  margin: var(--gutter-h, 24px);
+  font-family: Montserrat, system-ui, sans-serif;
+}
+.unica-admin-home h1, .unica-admin-dashboard-heading {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+}
+.unica-admin-dashboard-heading { margin: 1.6rem 0 .75rem; font-size: 2rem; }
+.unica-admin-dashboard-heading + .unica-admin-grid { margin-top: 0; }
+.unica-store-nav { display: block; margin: .75rem 0; font-weight: 700; text-underline-offset: 4px; }
 .unica-admin-home .unica-admin-primary,
 .unica-admin-home .unica-admin-primary:hover,
 .btn.btn--style-primary:not([disabled]) {

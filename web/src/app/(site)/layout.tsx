@@ -6,12 +6,16 @@ import '@fontsource/montserrat/latin-700.css'
 import '@fontsource/cormorant-garamond/latin-500.css'
 import '@fontsource/cormorant-garamond/latin-500-italic.css'
 import '../../../../src/styles/global.css'
+import '@/styles/editorial.css'
 
+import { getEditorial } from '@/lib/editorial'
 import { SiteFrame } from '@/components/SiteFrame'
 
 export const viewport: Viewport = {
   themeColor: '#F4E2DA',
 }
+
+export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = {
   metadataBase: new URL('http://127.0.0.1:3000'),
@@ -31,7 +35,19 @@ export const metadata: Metadata = {
   },
 }
 
-export default function SiteLayout({ children }: { children: ReactNode }) {
+export default async function SiteLayout({ children }: { children: ReactNode }) {
+  const content = await getEditorial('navigation')
+  const labels = {
+    creations: content.text('creations'),
+    workshops: content.text('workshops'),
+    shop: content.text('shop'),
+    studio: content.text('studio'),
+    contact: content.text('contact'),
+    footerTitle: content.text('footerTitle'),
+    footerAccent: content.text('footerAccent'),
+    footerContact: content.text('footerContact'),
+    footerSignature: content.text('footerSignature'),
+  }
   return (
     <html lang="fr" suppressHydrationWarning>
       <head>
@@ -43,7 +59,7 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
         />
       </head>
       <body>
-        <SiteFrame>{children}</SiteFrame>
+        <SiteFrame labels={labels}>{children}</SiteFrame>
       </body>
     </html>
   )

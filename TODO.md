@@ -198,6 +198,7 @@ Thème de l’administration : logo UNICA, palette crème et prune, actions rose
 - [ ] Préparer un guide de mise à jour pour Marie.
 
 ## Journal
+- 30 novembre 2026 : back-office par page, textes et médias éditables, blocs complémentaires et mode magasin pour les dates, réservations manuelles et stocks. Migration locale, build, verify, contrôles HTTP authentifiés et tests de concurrence réussis.
 - 9 novembre 2026 : l’introduction vidéo se rejoue à chaque chargement ou actualisation de l’accueil. Elle ne revient pas pendant une navigation interne. Durée 5,53 s, bouton « Passer l’intro », Échap, fondu et mouvement réduit conservés. Contrôle local : F5 relance la vidéo, le retour depuis les ateliers ne la relance pas.
 - 9 novembre 2026 : préproduction `unica-preview.versatech-dev.fr` mise à jour avec le commit `ac5b570` de `feature/reservations`. Service actif, accès protégé, noindex conservé, Stripe non configuré. Aucune session ni réservation en base, comme avant.
 - 9 novembre 2026 : flèches des trois cartes d’accueil réduites d’environ 27 %, titres augmentés d’environ 15 %. Sur les cartes ateliers, flèche du rond réduite, titre et surtitre un peu plus grands. Nom affiché corrigé en « Recolle-toi meuf », slugs inchangés. Contrôle 1440 et 390 px. Build Next réussi.

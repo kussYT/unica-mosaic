@@ -1,3 +1,4 @@
+import type { EditorialImage } from '@/lib/editorial'
 import { homePaths } from '@/data/site'
 import { ArrowRight } from './Icons'
 
@@ -52,12 +53,14 @@ const cards = {
   }
 } as const
 
-export function HomePaths() {
+export function HomePaths({ cardsContent }: { cardsContent: { title: string; photo?: EditorialImage }[] }) {
   return (
     <section className="home-paths wrap" aria-label="Entrer dans l’univers UNICA">
       <div className="path-grid">
-        {homePaths.map((card) => {
+        {homePaths.map((card, index) => {
           const shape = cards[card.tone as keyof typeof cards]
+          const { photo, title } = cardsContent[index]
+          const firstSpace = title.indexOf(' ')
           return (
             <a className={`path-card path-${card.tone}`} href={card.href} key={card.href}>
               <svg viewBox="0 0 332 164" aria-hidden="true">
@@ -67,24 +70,26 @@ export function HomePaths() {
                     <path d={shape.photo} />
                   </clipPath>
                 </defs>
-                <image href={`/images/${card.image}-960.webp`} x={shape.box.x} y={shape.box.y} width={shape.box.width} height={shape.box.height} preserveAspectRatio="xMidYMid slice" clipPath={`url(#clip-${card.tone})`} />
+                <image href={photo?.url ?? `/images/${card.image}-960.webp`}
+                  x={photo ? 130 : shape.box.x} y={photo ? 6 : shape.box.y}
+                  width={photo ? 194 : shape.box.width} height={photo ? 140 : shape.box.height} preserveAspectRatio="xMidYMid slice" clipPath={`url(#clip-${card.tone})`} />
                 <path className="path-decoration" d={shape.tile} fill={shape.tileFill} />
               </svg>
               <span className="path-copy">
                 <span className="path-title">
-                  {card.tone === 'realisations' ? (
+                  {card.tone === 'realisations' && firstSpace > 0 ? (
                     <>
-                      {card.title.slice(0, card.title.indexOf(' '))}
+                      {title.slice(0, firstSpace)}
                       <br />
-                      {card.title.slice(card.title.indexOf(' ') + 1)}
+                      {title.slice(firstSpace + 1)}
                     </>
                   ) : (
-                    card.title
+                    title
                   )}
                 </span>
                 <span className="path-arrow" aria-hidden="true"><ArrowRight /></span>
               </span>
-              <span className="sr-only">{card.alt}</span>
+              <span className="sr-only">{photo?.alt ?? card.alt}</span>
             </a>
           )
         })}

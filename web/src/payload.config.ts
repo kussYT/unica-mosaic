@@ -27,6 +27,7 @@ if (databaseFailure) throw new Error(databaseFailure)
 export default buildConfig({
   admin: {
     user: Users.slug,
+    theme: 'light',
     components: {
       beforeNavLinks: ['./components/admin/StoreNavigation#StoreNavigation'],
       views: {

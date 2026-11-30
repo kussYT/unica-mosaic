@@ -25,33 +25,107 @@
 .unica-admin-card p { margin: 0 0 .5rem; }
 .unica-admin-card a { text-underline-offset: .2em; }
 
-html:not([data-theme='dark']) {
-  --theme-bg: #fff8f4;
-  --theme-text: #480030;
-  --theme-elevation-0: #fffaf7;
-  --theme-elevation-50: #f8ebe5;
-  --theme-elevation-100: #f2ded7;
-  --theme-elevation-150: #e9d3cd;
-  --theme-elevation-200: #ddc3bd;
+:root {
+  --unica-admin-cream: #f4e2da;
+  --unica-admin-paper: #fcf4f1;
+  --unica-admin-plum: #59003d;
+  --unica-admin-blush: #f6d4df;
+  --unica-admin-rose: #f00087;
+  --unica-admin-action: #a9005d;
+  --unica-admin-yellow: #ffe14d;
+  --theme-bg: var(--unica-admin-paper);
+  --theme-input-bg: #fff;
+  --theme-text: var(--unica-admin-plum);
+  --theme-overlay: #59003d66;
+  --theme-elevation-0: var(--unica-admin-paper);
+  --theme-elevation-50: #faeceb;
+  --theme-elevation-100: var(--unica-admin-cream);
+  --theme-elevation-150: #eacbd2;
+  --theme-elevation-200: #e6bdca;
+  --theme-elevation-250: #d7a7b9;
+  --theme-elevation-300: #c890ab;
+  --theme-elevation-350: #b7809e;
+  --theme-elevation-400: #a46d8e;
+  --theme-elevation-450: #965d80;
+  --theme-elevation-500: #85496e;
+  --theme-elevation-550: #7e3e65;
+  --theme-elevation-600: #75335b;
+  --theme-elevation-650: #702853;
+  --theme-elevation-700: #6b1f4e;
+  --theme-elevation-750: #651347;
+  --theme-elevation-800: var(--unica-admin-plum);
+  --theme-elevation-850: #530039;
+  --theme-elevation-900: #4b0034;
+  --theme-elevation-950: #43002f;
+  --theme-elevation-1000: #390027;
+  --font-body: Montserrat, system-ui, sans-serif;
+  --font-serif: 'Cormorant Garamond', Georgia, serif;
+  --accessibility-outline: 2px solid var(--unica-admin-action);
+  color-scheme: light;
 }
+
+.nav {
+  background: var(--unica-admin-cream);
+  border-inline-end: 1px solid var(--theme-border-color);
+}
+
+.nav-group__toggle { color: var(--theme-elevation-600); font-weight: 700; }
+
+.nav__link {
+  padding-inline: .65rem;
+  border-radius: 8px;
+  text-decoration: none;
+}
+
+.nav__link:hover,
+.nav__link:has(.nav__link-indicator) {
+  background: var(--unica-admin-blush);
+  color: var(--unica-admin-plum);
+}
+
+.nav__link:has(.nav__link-indicator) { font-weight: 700; }
+
+.nav__link-indicator { background: var(--unica-admin-rose); }
+
+.app-header__bg,
+.doc-controls { background: var(--unica-admin-paper); }
+
+.app-header h1,
+.collection-list h1,
+.doc-header h1,
+.unica-admin-home h1,
+.unica-admin-dashboard-heading {
+  font-family: var(--font-serif);
+}
+
+.unica-store-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  padding: .55rem .8rem;
+  margin-block: .75rem 1rem;
+  border-radius: 999px;
+  background: var(--unica-admin-yellow);
+  color: var(--unica-admin-plum);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.unica-store-nav:hover { text-decoration: underline; }
 .unica-admin-logo { display: block; width: min(260px, 70vw); height: auto; }
 .unica-admin-icon { display: block; width: 30px; height: 30px; object-fit: contain; }
-.unica-admin-home { border-top: 4px solid #b00063; }
+.unica-admin-home { border-top: 4px solid var(--unica-admin-rose); }
 .unica-admin-home h1 { font-weight: 500; }
 .unica-admin-home {
   margin: var(--gutter-h, 24px);
   font-family: Montserrat, system-ui, sans-serif;
 }
-.unica-admin-home h1, .unica-admin-dashboard-heading {
-  font-family: 'Cormorant Garamond', Georgia, serif;
-}
 .unica-admin-dashboard-heading { margin: 1.6rem 0 .75rem; font-size: 2rem; }
 .unica-admin-dashboard-heading + .unica-admin-grid { margin-top: 0; }
-.unica-store-nav { display: block; margin: .75rem 0; font-weight: 700; text-underline-offset: 4px; }
 .unica-admin-home .unica-admin-primary,
 .unica-admin-home .unica-admin-primary:hover,
 .btn.btn--style-primary:not([disabled]) {
-  background: #a9005d;
+  background: var(--unica-admin-action);
   color: #fff;
 }
 .unica-admin-primary {
@@ -69,8 +143,8 @@ html:not([data-theme='dark']) {
   outline: 3px solid #bd1972;
   outline-offset: 4px;
 }
-html:not([data-theme='dark']) .field-type input,
-html:not([data-theme='dark']) .field-type textarea { border-radius: 8px; }
-html:not([data-theme='dark']) .pill--style-success { background: #ddf2e5; color: #164932; }
-html:not([data-theme='dark']) .pill--style-warning { background: #fff0c2; color: #634700; }
-html:not([data-theme='dark']) .pill--style-error { background: #f9dfeb; color: #771641; }
+.field-type input,
+.field-type textarea { border-radius: 8px; }
+.pill--style-success { background: #ddf2e5; color: #164932; }
+.pill--style-warning { background: #fff0c2; color: #634700; }
+.pill--style-error { background: #f9dfeb; color: #771641; }

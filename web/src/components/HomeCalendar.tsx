@@ -1,11 +1,11 @@
-import { WorkshopCalendar } from '@/components/WorkshopCalendar'
+import { WorkshopCalendar, type CalendarHeading } from '@/components/WorkshopCalendar'
 import { getCalendarSessions } from '@/lib/catalogue'
 import { stripeConfigured } from '@/lib/stripe'
 import '@/styles/calendar.css'
 
-export async function CalendarSection() {
+export async function CalendarSection({ heading }: { heading: CalendarHeading }) {
   const sessions = await getCalendarSessions()
-  return <WorkshopCalendar sessions={sessions} checkoutAvailable={stripeConfigured()} />
+  return <WorkshopCalendar sessions={sessions} checkoutAvailable={stripeConfigured()} heading={heading} />
 }
 
 export function CalendarSkeleton() {

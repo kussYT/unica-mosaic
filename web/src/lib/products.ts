@@ -1,5 +1,6 @@
 import { getPayload } from 'payload'
 import config from '@payload-config'
+import { getProductStocks } from './product-inventory'
 
 export async function getPublishedProducts(slug?: string) {
   if (!process.env.PAYLOAD_SECRET || !process.env.DATABASE_URL) return []
@@ -13,8 +14,10 @@ export async function getPublishedProducts(slug?: string) {
     sort: 'title',
     ...(slug ? { where: { slug: { equals: slug } } } : {}),
   })
+  const stocks = await getProductStocks(payload, docs.map(({ id }) => id))
   return docs.map((item) => ({
     ...item,
+    stock: stocks.get(item.id) ?? item.stock,
     photos: (item.photos ?? []).flatMap((photo) =>
       typeof photo === 'object' && photo.url && photo.mimeType?.startsWith('image/')
         ? [{ id: photo.id, url: photo.url, alt: photo.alt, width: photo.width, height: photo.height }]

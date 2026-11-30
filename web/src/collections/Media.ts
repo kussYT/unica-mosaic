@@ -9,6 +9,7 @@ const dirname = path.dirname(fileURLToPath(import.meta.url))
 export const Media: CollectionConfig = {
   slug: 'media',
   labels: { singular: 'Média', plural: 'Médias' },
+  admin: { group: 'Créations et médias' },
   access: {
     create: isStaff,
     delete: isAdmin,

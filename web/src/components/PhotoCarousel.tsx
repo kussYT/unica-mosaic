@@ -1,9 +1,11 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import type { EditorialImage } from '@/lib/editorial'
 
 type PhotoCarouselProps = {
   names: string[]
+  photos?: EditorialImage[]
   alt: string
   intervalMs?: number
   startDelayMs?: number
@@ -14,6 +16,7 @@ type PhotoCarouselProps = {
 
 export function PhotoCarousel({
   names,
+  photos,
   alt,
   intervalMs = 6500,
   startDelayMs = 0,
@@ -21,13 +24,14 @@ export function PhotoCarousel({
   eager = false,
   className = '',
 }: PhotoCarouselProps) {
+  const count = photos?.length || names.length
   const [activeIndex, setActiveIndex] = useState(0)
 
   useEffect(() => {
-    if (names.length < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    if (count < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
 
     let intervalId: number | undefined
-    const advance = () => setActiveIndex((current) => (current + 1) % names.length)
+    const advance = () => setActiveIndex((current) => (current + 1) % count)
     const timeoutId = window.setTimeout(() => {
       advance()
       intervalId = window.setInterval(advance, intervalMs)
@@ -37,11 +41,21 @@ export function PhotoCarousel({
       window.clearTimeout(timeoutId)
       if (intervalId) window.clearInterval(intervalId)
     }
-  }, [intervalMs, names.length, startDelayMs])
+  }, [count, intervalMs, startDelayMs])
 
   return (
-    <span className={`photo-carousel ${className}`.trim()} role="img" aria-label={alt}>
-      {names.map((name, index) => (
+    <span className={`photo-carousel ${className}`.trim()} role="img" aria-label={photos?.[activeIndex]?.alt || alt}>
+      {photos?.length ? photos.map((photo, index) => (
+        <picture
+          className={`photo-carousel-picture${index === activeIndex % count ? ' is-active' : ''}`}
+          aria-hidden="true"
+          key={`${photo.url}-${index}`}
+        >
+          <img src={photo.url} alt="" width={photo.width} height={photo.height}
+            loading={eager && index === 0 ? 'eager' : 'lazy'}
+            fetchPriority={eager && index === 0 ? 'high' : 'auto'} />
+        </picture>
+      )) : names.map((name, index) => (
         <picture
           className={`photo-carousel-picture${index === activeIndex ? ' is-active' : ''}`}
           aria-hidden="true"

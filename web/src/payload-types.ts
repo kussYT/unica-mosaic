@@ -101,8 +101,22 @@ export interface Config {
     defaultIDType: number;
   };
   fallbackLocale: null;
-  globals: {};
-  globalsSelect: {};
+  globals: {
+    'page-accueil': PageAccueil;
+    'page-ateliers': PageAtelier;
+    'page-creations': PageCreation;
+    'page-boutique': PageBoutique;
+    'page-contact': PageContact;
+    navigation: Navigation;
+  };
+  globalsSelect: {
+    'page-accueil': PageAccueilSelect<false> | PageAccueilSelect<true>;
+    'page-ateliers': PageAteliersSelect<false> | PageAteliersSelect<true>;
+    'page-creations': PageCreationsSelect<false> | PageCreationsSelect<true>;
+    'page-boutique': PageBoutiqueSelect<false> | PageBoutiqueSelect<true>;
+    'page-contact': PageContactSelect<false> | PageContactSelect<true>;
+    navigation: NavigationSelect<false> | NavigationSelect<true>;
+  };
   locale: null;
   widgets: {
     collections: CollectionsWidget;
@@ -335,7 +349,11 @@ export interface Product {
   recommendedAge?: string | null;
   photos: (number | Media)[];
   priceCents: number;
+  /**
+   * Saisi à la création. Sur une fiche publiée, ajustez le stock dans « En magasin ».
+   */
   stock: number;
+  availableStock?: number | null;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -570,6 +588,7 @@ export interface ProductsSelect<T extends boolean = true> {
   photos?: T;
   priceCents?: T;
   stock?: T;
+  availableStock?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
@@ -613,6 +632,394 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
   batch?: T;
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "page-accueil".
+ */
+export interface PageAccueil {
+  id: number;
+  heroTitle?: string | null;
+  heroAccent?: string | null;
+  heroLink?: string | null;
+  heroPhotos?: (number | Media)[] | null;
+  /**
+   * Choisir une séquence courte. Pour masquer l’introduction, utilisez le réglage ci-dessous.
+   */
+  introVideo?: (number | null) | Media;
+  introPoster?: (number | null) | Media;
+  hideIntro?: boolean | null;
+  creationsCard?: string | null;
+  creationsCardPhoto?: (number | null) | Media;
+  workshopsCard?: string | null;
+  workshopsCardPhoto?: (number | null) | Media;
+  kidsCard?: string | null;
+  kidsCardPhoto?: (number | null) | Media;
+  ribbon?: string | null;
+  universeEyebrow?: string | null;
+  universeTitle?: string | null;
+  universeAccent?: string | null;
+  creationsEyebrow?: string | null;
+  creationsTitle?: string | null;
+  creationsPhotos?: (number | Media)[] | null;
+  workshopsEyebrow?: string | null;
+  workshopsTitle?: string | null;
+  workshopsPhotos?: (number | Media)[] | null;
+  catalogueEyebrow?: string | null;
+  catalogueTitle?: string | null;
+  catalogueAccent?: string | null;
+  catalogueLink?: string | null;
+  calendarEyebrow?: string | null;
+  calendarTitle?: string | null;
+  calendarAccent?: string | null;
+  studioEyebrow?: string | null;
+  studioTitle?: string | null;
+  studioAccent?: string | null;
+  studioIntroduction?: string | null;
+  studioText?: string | null;
+  studioLink?: string | null;
+  studioPhotos?: (number | Media)[] | null;
+  contactTitle?: string | null;
+  contactText?: string | null;
+  /**
+   * Ajoutez et réordonnez des blocs de texte et de photo sous le contenu existant.
+   */
+  extraSections?:
+    | {
+        title: string;
+        text?: string | null;
+        photo?: (number | null) | Media;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "page-ateliers".
+ */
+export interface PageAtelier {
+  id: number;
+  eyebrow?: string | null;
+  title?: string | null;
+  accent?: string | null;
+  introduction?: string | null;
+  photo?: (number | null) | Media;
+  listEyebrow?: string | null;
+  listTitle?: string | null;
+  listAccent?: string | null;
+  listText?: string | null;
+  stepsEyebrow?: string | null;
+  stepsTitle?: string | null;
+  stepOne?: string | null;
+  stepOneText?: string | null;
+  stepTwo?: string | null;
+  stepTwoText?: string | null;
+  stepThree?: string | null;
+  stepThreeText?: string | null;
+  faqEyebrow?: string | null;
+  faqTitle?: string | null;
+  faqAccent?: string | null;
+  dateQuestion?: string | null;
+  dateAnswer?: string | null;
+  kidsQuestion?: string | null;
+  kidsAnswer?: string | null;
+  groupQuestion?: string | null;
+  groupAnswer?: string | null;
+  contactTitle?: string | null;
+  contactText?: string | null;
+  /**
+   * Ajoutez et réordonnez des blocs de texte et de photo sous le contenu existant.
+   */
+  extraSections?:
+    | {
+        title: string;
+        text?: string | null;
+        photo?: (number | null) | Media;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "page-creations".
+ */
+export interface PageCreation {
+  id: number;
+  title?: string | null;
+  introduction?: string | null;
+  contactLink?: string | null;
+  /**
+   * Ajoutez et réordonnez des blocs de texte et de photo sous le contenu existant.
+   */
+  extraSections?:
+    | {
+        title: string;
+        text?: string | null;
+        photo?: (number | null) | Media;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "page-boutique".
+ */
+export interface PageBoutique {
+  id: number;
+  eyebrow?: string | null;
+  title?: string | null;
+  introduction?: string | null;
+  emptyTitle?: string | null;
+  emptyText?: string | null;
+  /**
+   * Ajoutez et réordonnez des blocs de texte et de photo sous le contenu existant.
+   */
+  extraSections?:
+    | {
+        title: string;
+        text?: string | null;
+        photo?: (number | null) | Media;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "page-contact".
+ */
+export interface PageContact {
+  id: number;
+  eyebrow?: string | null;
+  title?: string | null;
+  accent?: string | null;
+  introduction?: string | null;
+  formTitle?: string | null;
+  photo?: (number | null) | Media;
+  caption?: string | null;
+  /**
+   * Ajoutez et réordonnez des blocs de texte et de photo sous le contenu existant.
+   */
+  extraSections?:
+    | {
+        title: string;
+        text?: string | null;
+        photo?: (number | null) | Media;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "navigation".
+ */
+export interface Navigation {
+  id: number;
+  creations?: string | null;
+  workshops?: string | null;
+  shop?: string | null;
+  studio?: string | null;
+  contact?: string | null;
+  footerTitle?: string | null;
+  footerAccent?: string | null;
+  footerContact?: string | null;
+  footerSignature?: string | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "page-accueil_select".
+ */
+export interface PageAccueilSelect<T extends boolean = true> {
+  heroTitle?: T;
+  heroAccent?: T;
+  heroLink?: T;
+  heroPhotos?: T;
+  introVideo?: T;
+  introPoster?: T;
+  hideIntro?: T;
+  creationsCard?: T;
+  creationsCardPhoto?: T;
+  workshopsCard?: T;
+  workshopsCardPhoto?: T;
+  kidsCard?: T;
+  kidsCardPhoto?: T;
+  ribbon?: T;
+  universeEyebrow?: T;
+  universeTitle?: T;
+  universeAccent?: T;
+  creationsEyebrow?: T;
+  creationsTitle?: T;
+  creationsPhotos?: T;
+  workshopsEyebrow?: T;
+  workshopsTitle?: T;
+  workshopsPhotos?: T;
+  catalogueEyebrow?: T;
+  catalogueTitle?: T;
+  catalogueAccent?: T;
+  catalogueLink?: T;
+  calendarEyebrow?: T;
+  calendarTitle?: T;
+  calendarAccent?: T;
+  studioEyebrow?: T;
+  studioTitle?: T;
+  studioAccent?: T;
+  studioIntroduction?: T;
+  studioText?: T;
+  studioLink?: T;
+  studioPhotos?: T;
+  contactTitle?: T;
+  contactText?: T;
+  extraSections?:
+    | T
+    | {
+        title?: T;
+        text?: T;
+        photo?: T;
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "page-ateliers_select".
+ */
+export interface PageAteliersSelect<T extends boolean = true> {
+  eyebrow?: T;
+  title?: T;
+  accent?: T;
+  introduction?: T;
+  photo?: T;
+  listEyebrow?: T;
+  listTitle?: T;
+  listAccent?: T;
+  listText?: T;
+  stepsEyebrow?: T;
+  stepsTitle?: T;
+  stepOne?: T;
+  stepOneText?: T;
+  stepTwo?: T;
+  stepTwoText?: T;
+  stepThree?: T;
+  stepThreeText?: T;
+  faqEyebrow?: T;
+  faqTitle?: T;
+  faqAccent?: T;
+  dateQuestion?: T;
+  dateAnswer?: T;
+  kidsQuestion?: T;
+  kidsAnswer?: T;
+  groupQuestion?: T;
+  groupAnswer?: T;
+  contactTitle?: T;
+  contactText?: T;
+  extraSections?:
+    | T
+    | {
+        title?: T;
+        text?: T;
+        photo?: T;
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "page-creations_select".
+ */
+export interface PageCreationsSelect<T extends boolean = true> {
+  title?: T;
+  introduction?: T;
+  contactLink?: T;
+  extraSections?:
+    | T
+    | {
+        title?: T;
+        text?: T;
+        photo?: T;
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "page-boutique_select".
+ */
+export interface PageBoutiqueSelect<T extends boolean = true> {
+  eyebrow?: T;
+  title?: T;
+  introduction?: T;
+  emptyTitle?: T;
+  emptyText?: T;
+  extraSections?:
+    | T
+    | {
+        title?: T;
+        text?: T;
+        photo?: T;
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "page-contact_select".
+ */
+export interface PageContactSelect<T extends boolean = true> {
+  eyebrow?: T;
+  title?: T;
+  accent?: T;
+  introduction?: T;
+  formTitle?: T;
+  photo?: T;
+  caption?: T;
+  extraSections?:
+    | T
+    | {
+        title?: T;
+        text?: T;
+        photo?: T;
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "navigation_select".
+ */
+export interface NavigationSelect<T extends boolean = true> {
+  creations?: T;
+  workshops?: T;
+  shop?: T;
+  studio?: T;
+  contact?: T;
+  footerTitle?: T;
+  footerAccent?: T;
+  footerContact?: T;
+  footerSignature?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

@@ -1,0 +1,87 @@
+.unica-store {
+  --unica-cream: #f4e2da;
+  --unica-paper: #fcf4f1;
+  --unica-plum: #59003d;
+  --unica-pink: #f00087;
+  --unica-blush: #f6d4df;
+  --unica-yellow: #ffe14d;
+  --unica-line: #59003d30;
+  min-height: 100dvh;
+  background: var(--unica-cream);
+  color: var(--unica-plum);
+  font: 500 1rem/1.55 Montserrat, system-ui, sans-serif;
+}
+.unica-store-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .8rem;
+  padding: .75rem clamp(1rem, 5vw, 3rem);
+  border-bottom: 1px solid var(--unica-line);
+}
+.unica-store-brand { display: inline-flex; align-items: center; min-height: 44px; }
+.unica-store-brand img { width: clamp(104px, 22vw, 160px); height: auto; display: block; }
+.unica-store-back { color: inherit; font-weight: 700; font-size: .875rem; padding-block: .6rem; text-underline-offset: 4px; }
+.unica-store-body { max-width: 860px; margin-inline: auto; padding: clamp(1rem, 4vw, 2.25rem) clamp(1rem, 4vw, 2rem) 3rem; }
+.unica-store h1, .unica-store h2 {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-weight: 500;
+  letter-spacing: -.04em;
+}
+.unica-store h1 { font-size: clamp(3.2rem, 8vw, 5.3rem); line-height: .95; margin: 0 0 1.3rem; }
+.unica-store h1 span { color: var(--unica-pink); }
+.unica-store h2 { font-size: clamp(2rem, 5vw, 2.85rem); line-height: 1; margin: 0 0 1.15rem; }
+.unica-store-choices, .unica-store-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  gap: .75rem;
+}
+.unica-store-choices { margin-bottom: .9rem; }
+.unica-store button {
+  min-height: 48px;
+  color: var(--unica-plum);
+  font: 700 .9rem/1.25 Montserrat, system-ui, sans-serif;
+  padding: .65rem 1rem;
+  cursor: pointer;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  background: var(--unica-paper);
+}
+.unica-store button[aria-pressed='true'] { background: var(--unica-yellow); }
+.unica-store button:disabled { cursor: default; opacity: .55; }
+.unica-store :is(a, button, select, input):focus-visible { outline: 3px solid #a9005d; outline-offset: 3px; }
+.unica-store-panel {
+  border: 1px solid var(--unica-line);
+  border-radius: 20px;
+  background: var(--unica-paper);
+  padding: clamp(1rem, 4vw, 1.75rem);
+}
+.unica-store fieldset { display: grid; gap: .9rem; border: 0; padding: 0; margin: 0; min-width: 0; }
+.unica-store label { display: grid; gap: .25rem; min-width: 0; font-size: .875rem; font-weight: 700; }
+.unica-store :is(input, select) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  padding: .55rem .7rem;
+  background: #fff;
+  color-scheme: light;
+  color: var(--unica-plum);
+  border: 1px solid #91677f;
+  border-radius: 9px;
+  font: 500 1rem/1.3 Montserrat, system-ui, sans-serif;
+}
+.unica-store .unica-store-submit { background: var(--unica-plum); color: #fff; justify-self: start; }
+.unica-store .unica-store-submit.is-secondary { background: var(--unica-blush); color: var(--unica-plum); }
+.unica-store-panel p { margin: 0; }
+.unica-store-stock { display: flex; align-items: baseline; gap: .5rem; }
+.unica-store-stock strong { font: 500 2.4rem/1 'Cormorant Garamond', Georgia, serif; }
+.unica-store-feedback p { padding: .6rem .8rem; margin-top: .75rem; border-radius: 9px; font-weight: 600; }
+.unica-store-feedback .is-success { color: #164932; background: #ddf2e5; }
+.unica-store-feedback .is-error { color: #771641; background: var(--unica-blush); }
+
+@media (max-width: 640px) {
+  .unica-store-choices { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; }
+  .unica-store-choices button { border-radius: 12px; padding: .4rem; font-size: .75rem; }
+  .unica-store-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

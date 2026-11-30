@@ -41,7 +41,10 @@ function shouldShowOnFirstPaint() {
   return arrivalDecision === null
 }
 
-export function VideoIntro() {
+export function VideoIntro({ video, poster = '/media/intro-unica-poster.webp' }: {
+  video?: { url: string; mimeType: string }
+  poster?: string
+}) {
   const [visible, setVisible] = useState(shouldShowOnFirstPaint)
   const [leaving, setLeaving] = useState(false)
   const leavingRef = useRef(false)
@@ -95,10 +98,10 @@ export function VideoIntro() {
         muted
         playsInline
         preload="metadata"
-        poster="/media/intro-unica-poster.webp"
+        poster={poster}
         onEnded={dismiss}
       >
-        <source src="/media/intro-unica.mp4" type="video/mp4" />
+        <source src={video?.url ?? '/media/intro-unica.mp4'} type={video?.mimeType ?? 'video/mp4'} />
       </video>
       <div className="video-intro-shade" aria-hidden="true" />
       <div className="video-intro-brand">

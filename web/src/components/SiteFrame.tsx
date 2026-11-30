@@ -6,18 +6,20 @@ import { ArrowNorthEast } from './Icons'
 import { usePathname } from 'next/navigation'
 
 const nav = [
-  { href: '/realisations/', label: 'Les créations' },
-  { href: '/ateliers/', label: 'Les ateliers' },
-  { href: '/boutique/', label: 'Boutique' },
-  { href: '/#studio', label: 'L’univers UNICA' },
-]
+  { href: '/realisations/', key: 'creations' },
+  { href: '/ateliers/', key: 'workshops' },
+  { href: '/boutique/', key: 'shop' },
+  { href: '/#studio', key: 'studio' },
+] as const
+
+type FrameLabels = Record<(typeof nav)[number]['key'] | 'contact' | 'footerTitle' | 'footerAccent' | 'footerContact' | 'footerSignature', string>
 
 function normalize(pathname: string) {
   if (!pathname || pathname === '/') return '/'
   return pathname.endsWith('/') ? pathname : `${pathname}/`
 }
 
-export function SiteFrame({ children }: { children: ReactNode }) {
+export function SiteFrame({ children, labels }: { children: ReactNode; labels: FrameLabels }) {
   const pathname = normalize(usePathname() || '/')
   const [open, setOpen] = useState(false)
   const year = new Date().getFullYear()
@@ -68,11 +70,11 @@ export function SiteFrame({ children }: { children: ReactNode }) {
               aria-current={link.href !== '/#studio' && pathname.startsWith(link.href) ? 'page' : undefined}
               onClick={() => setOpen(false)}
             >
-              {link.label}
+              {labels[link.key]}
             </a>
           ))}
           <a className="button button-small" href="/contact/" onClick={() => setOpen(false)}>
-            Parlons de votre projet <span aria-hidden="true"><ArrowNorthEast /></span>
+            {labels.contact} <span aria-hidden="true"><ArrowNorthEast /></span>
           </a>
         </nav>
       </header>
@@ -83,12 +85,12 @@ export function SiteFrame({ children }: { children: ReactNode }) {
             <img src="/images/logo-unica-h.svg" width="770" height="225" alt="UNICA" />
           </a>
           <p>
-            Des mains, de la matière.
+            {labels.footerTitle}
             <br />
-            <em>Et beaucoup de caractère.</em>
+            <em>{labels.footerAccent}</em>
           </p>
           <a className="text-link" href="/contact/">
-            Écrivons la suite ensemble <span aria-hidden="true"><ArrowNorthEast /></span>
+            {labels.footerContact} <span aria-hidden="true"><ArrowNorthEast /></span>
           </a>
         </div>
         <div className="footer-bottom">
@@ -98,7 +100,7 @@ export function SiteFrame({ children }: { children: ReactNode }) {
             <a href="/ateliers/">Ateliers</a>
             <a href="/contact/">Contact</a>
           </nav>
-          <span>Fait de petits morceaux. Et de grandes idées.</span>
+          <span>{labels.footerSignature}</span>
         </div>
       </footer>
     </>

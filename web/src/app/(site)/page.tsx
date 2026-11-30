@@ -1,8 +1,10 @@
+import { Fragment } from 'react'
 import { CallToAction } from '@/components/CallToAction'
 import { ArrowNorthEast, Asterisk } from '@/components/Icons'
 import { CalendarSection } from '@/components/HomeCalendar'
 import { HomePaths } from '@/components/HomePaths'
-import { site } from '@/data/site'
+import { EditorialLines, EditorialSections } from '@/components/EditorialContent'
+import { getEditorial } from '@/lib/editorial'
 import { PhotoCarousel } from '@/components/PhotoCarousel'
 import { VideoIntro } from '@/components/VideoIntro'
 import { WorkshopCard } from '@/components/WorkshopCard'
@@ -17,22 +19,20 @@ export const metadata = pageMeta(
 export const dynamic = 'force-dynamic'
 
 export default async function HomePage() {
-  const workshops = await getPublicWorkshops()
+  const [workshops, content] = await Promise.all([getPublicWorkshops(), getEditorial('page-accueil')])
   return (
     <>
-      <VideoIntro />
+      {!content.hideIntro && <VideoIntro video={content.video('introVideo')} poster={content.image('introPoster')?.url} />}
       <section className="home-hero home-hero-craft wrap">
         <div className="hero-copy">
           <h1>
-            L’art de
+            <EditorialLines text={content.text('heroTitle')} />
             <br />
-            recoller
-            <br />
-            <em>les morceaux.</em>
+            <em>{content.text('heroAccent')}</em>
           </h1>
           <div className="hero-actions">
             <a className="button" href="/realisations/">
-              Découvrir les créations sur mesure <span aria-hidden="true"><ArrowNorthEast /></span>
+              {content.text('heroLink')} <span aria-hidden="true"><ArrowNorthEast /></span>
             </a>
           </div>
         </div>
@@ -42,6 +42,7 @@ export default async function HomePage() {
           <div className="hero-craft-frame">
             <PhotoCarousel
               names={['atelier-mains', 'atelier-partage', 'atelier-table']}
+              photos={content.photos('heroPhotos')}
               alt="Des mains assemblent patiemment des tesselles de mosaïque à l’atelier UNICA."
               eager
               sizes="(max-width: 760px) calc(100vw - 40px), 58vw"
@@ -51,25 +52,24 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
-      <HomePaths />
-      <div className="brand-ribbon" aria-label="Fait main, pièces uniques, créations sur mesure, ateliers créatifs">
-        <span>FAIT MAIN</span>
-        <b aria-hidden="true"><Asterisk /></b>
-        <span>PIÈCES UNIQUES</span>
-        <b aria-hidden="true"><Asterisk /></b>
-        <span>SUR MESURE</span>
-        <b aria-hidden="true"><Asterisk /></b>
-        <span>ATELIERS CRÉATIFS</span>
-        <b aria-hidden="true"><Asterisk /></b>
+      <HomePaths cardsContent={[
+        { title: content.text('creationsCard'), photo: content.image('creationsCardPhoto') },
+        { title: content.text('workshopsCard'), photo: content.image('workshopsCardPhoto') },
+        { title: content.text('kidsCard'), photo: content.image('kidsCardPhoto') },
+      ]} />
+      <div className="brand-ribbon">
+        {content.text('ribbon').split('\n').map((word) => word.trim()).filter(Boolean).map((word, index) => (
+          <Fragment key={index}><span>{word}</span><b aria-hidden="true"><Asterisk /></b></Fragment>
+        ))}
       </div>
       <section className="section wrap">
         <div className="section-heading">
           <div>
-            <p className="eyebrow">BIENVENUE DANS L’UNIVERS UNICA</p>
+            <p className="eyebrow">{content.text('universeEyebrow')}</p>
             <h2>
-              De petits morceaux.
+              {content.text('universeTitle')}
               <br />
-              <em>De grandes possibilités.</em>
+              <em>{content.text('universeAccent')}</em>
             </h2>
           </div>
         </div>
@@ -77,17 +77,16 @@ export default async function HomePage() {
           <a className="universe-card" href="/realisations/">
             <PhotoCarousel
               names={['boutique', 'dalida', 'lion', 'blason']}
+              photos={content.photos('creationsPhotos')}
               alt="Des créations en mosaïque réalisées par UNICA."
               sizes="(max-width: 760px) calc(100vw - 40px), 46vw"
               intervalMs={6100}
               startDelayMs={2500}
             />
             <div>
-              <span className="eyebrow">IMAGINER L’UNIQUE</span>
+              <span className="eyebrow">{content.text('creationsEyebrow')}</span>
               <h3>
-                Vos envies,
-                <br />
-                en mosaïque.
+                <EditorialLines text={content.text('creationsTitle')} />
               </h3>
               <span className="circle-arrow" aria-hidden="true">
                 <ArrowNorthEast />
@@ -97,17 +96,16 @@ export default async function HomePage() {
           <a className="universe-card" href="/ateliers/">
             <PhotoCarousel
               names={['atelier-table', 'atelier-partage', 'atelier-mains']}
+              photos={content.photos('workshopsPhotos')}
               alt="Des moments de création partagés pendant les ateliers UNICA."
               sizes="(max-width: 760px) calc(100vw - 40px), 46vw"
               intervalMs={7700}
               startDelayMs={4100}
             />
             <div>
-              <span className="eyebrow">FAIRE DE SES MAINS</span>
+              <span className="eyebrow">{content.text('workshopsEyebrow')}</span>
               <h3>
-                Le plaisir
-                <br />
-                de créer ensemble.
+                <EditorialLines text={content.text('workshopsTitle')} />
               </h3>
               <span className="circle-arrow" aria-hidden="true">
                 <ArrowNorthEast />
@@ -120,15 +118,15 @@ export default async function HomePage() {
         <div className="wrap">
           <div className="section-heading">
             <div>
-              <p className="eyebrow">ON SE RETROUVE À L’ATELIER ?</p>
+              <p className="eyebrow">{content.text('catalogueEyebrow')}</p>
               <h2>
-                Un moment pour soi.
+                {content.text('catalogueTitle')}
                 <br />
-                <em>Une création à soi.</em>
+                <em>{content.text('catalogueAccent')}</em>
               </h2>
             </div>
             <a className="text-link" href="/ateliers/">
-              Tous les ateliers <span aria-hidden="true"><ArrowNorthEast /></span>
+              {content.text('catalogueLink')} <span aria-hidden="true"><ArrowNorthEast /></span>
             </a>
           </div>
           <div className="workshop-grid">
@@ -138,11 +136,16 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
-      <CalendarSection />
+      <CalendarSection heading={{
+        eyebrow: content.text('calendarEyebrow'),
+        title: content.text('calendarTitle'),
+        accent: content.text('calendarAccent'),
+      }} />
       <section className="studio-section section wrap" id="studio">
         <div className="studio-image">
           <PhotoCarousel
             names={['lion', 'tortue', 'dalida']}
+            photos={content.photos('studioPhotos')}
             alt="Des mosaïques UNICA prennent forme, morceau après morceau."
             sizes="(max-width: 760px) calc(100vw - 40px), 45vw"
             intervalMs={8300}
@@ -150,24 +153,23 @@ export default async function HomePage() {
           />
         </div>
         <div className="studio-copy">
-          <p className="eyebrow">MARIE, À L’ATELIER UNICA</p>
+          <p className="eyebrow">{content.text('studioEyebrow')}</p>
           <h2>
-            La tradition
+            <EditorialLines text={content.text('studioTitle')} />
             <br />
-            a de beaux
-            <br />
-            <em>jours devant elle.</em>
+            <em>{content.text('studioAccent')}</em>
           </h2>
           <p>
-            {site.studio.introduction}
+            {content.text('studioIntroduction')}
           </p>
-          <p>Une pièce décorative, un projet sur mesure ou un atelier : chaque création commence par l’envie d’assembler autrement.</p>
+          <p>{content.text('studioText')}</p>
           <a className="text-link" href="/realisations/">
-            Entrer dans l’univers UNICA <span aria-hidden="true"><ArrowNorthEast /></span>
+            {content.text('studioLink')} <span aria-hidden="true"><ArrowNorthEast /></span>
           </a>
         </div>
       </section>
-      <CallToAction />
+      <EditorialSections sections={content.extraSections} />
+      <CallToAction title={content.text('contactTitle')} text={content.text('contactText')} />
     </>
   )
 }

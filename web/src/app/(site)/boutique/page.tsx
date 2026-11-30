@@ -1,4 +1,6 @@
 import Link from 'next/link'
+import { EditorialSections } from '@/components/EditorialContent'
+import { getEditorial } from '@/lib/editorial'
 import { formatEuros } from '@/lib/calendar'
 import { pageMeta } from '@/lib/meta'
 import { getPublishedProducts } from '@/lib/products'
@@ -8,13 +10,14 @@ export const dynamic = 'force-dynamic'
 export const metadata = pageMeta('Boutique Mosaic Kids', 'Découvrez les kits de mosaïque Mosaic Kids.')
 
 export default async function ShopPage() {
-  const products = await getPublishedProducts()
+  const [products, content] = await Promise.all([getPublishedProducts(), getEditorial('page-boutique')])
   return (
+    <>
     <section className="wrap shop-page">
       <header className="shop-heading">
-        <p className="eyebrow">LA BOUTIQUE UNICA</p>
-        <h1>Mosaic Kids</h1>
-        <p>Des kits pour créer une mosaïque à la maison.</p>
+        <p className="eyebrow">{content.text('eyebrow')}</p>
+        <h1>{content.text('title')}</h1>
+        <p>{content.text('introduction')}</p>
       </header>
       {products.length ? (
         <ul className="shop-grid">
@@ -33,11 +36,13 @@ export default async function ShopPage() {
         </ul>
       ) : (
         <div className="shop-empty">
-          <h2>Les kits arrivent.</h2>
-          <p>Les kits Mosaic Kids seront présentés ici dès leur publication.</p>
+          <h2>{content.text('emptyTitle')}</h2>
+          <p>{content.text('emptyText')}</p>
           <Link href="/ateliers/pixel-kids/" className="text-link">Découvrir l’atelier Pixel Kids</Link>
         </div>
       )}
     </section>
+    <EditorialSections sections={content.extraSections} />
+    </>
   )
 }

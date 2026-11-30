@@ -6,6 +6,7 @@ import * as migration_20261108_161100_reservation_hold_expiry from './20261108_1
 import * as migration_20261108_220000_stripe_booking from './20261108_220000_stripe_booking';
 import * as migration_20261119_132320_realisations from './20261119_132320_realisations';
 import * as migration_20261119_135755_mosaic_kids_products from './20261119_135755_mosaic_kids_products';
+import * as migration_20261130_101710_editorial_pages from './20261130_101710_editorial_pages';
 
 export const migrations = [
   {
@@ -46,6 +47,11 @@ export const migrations = [
   {
     up: migration_20261119_135755_mosaic_kids_products.up,
     down: migration_20261119_135755_mosaic_kids_products.down,
-    name: '20261119_135755_mosaic_kids_products'
+    name: '20261119_135755_mosaic_kids_products',
+  },
+  {
+    up: migration_20261130_101710_editorial_pages.up,
+    down: migration_20261130_101710_editorial_pages.down,
+    name: '20261130_101710_editorial_pages'
   },
 ];

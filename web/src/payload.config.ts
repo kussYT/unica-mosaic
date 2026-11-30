@@ -6,6 +6,7 @@ import { buildConfig } from 'payload'
 import { fileURLToPath } from 'url'
 import sharp from 'sharp'
 
+import { EditorialPages } from './collections/EditorialPages'
 import { Media } from './collections/Media'
 import { Products } from './collections/Products'
 import { Realisations } from './collections/Realisations'
@@ -26,8 +27,18 @@ if (databaseFailure) throw new Error(databaseFailure)
 export default buildConfig({
   admin: {
     user: Users.slug,
+    theme: 'light',
     components: {
-      beforeDashboard: ['./components/admin/MarieDashboard#MarieDashboard'],
+      beforeNavLinks: ['./components/admin/StoreNavigation#StoreNavigation'],
+      views: {
+        dashboard: { Component: './components/admin/MarieDashboard#MarieDashboard' },
+        magasin: {
+          Component: './components/admin/StoreView#StoreView',
+          path: '/magasin',
+          exact: true,
+          meta: { title: 'En magasin' },
+        },
+      },
       graphics: {
         Logo: './components/admin/UnicaGraphics#UnicaLogo',
         Icon: './components/admin/UnicaGraphics#UnicaIcon',
@@ -41,6 +52,7 @@ export default buildConfig({
     },
   },
   collections: [Users, Media, Workshops, Sessions, Reservations, Realisations, Products],
+  globals: EditorialPages,
   i18n: {
     supportedLanguages: { fr },
     fallbackLanguage: 'fr',

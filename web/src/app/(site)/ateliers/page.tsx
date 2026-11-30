@@ -1,3 +1,5 @@
+import { EditorialLines, EditorialPhoto, EditorialSections } from '@/components/EditorialContent'
+import { getEditorial } from '@/lib/editorial'
 import { Agenda } from '@/components/Agenda'
 import { ArrowDown, ArrowRight } from '@/components/Icons'
 import { CallToAction } from '@/components/CallToAction'
@@ -15,22 +17,22 @@ export const metadata = pageMeta(
 export const dynamic = 'force-dynamic'
 
 export default async function WorkshopsPage() {
-  const workshops = await getPublicWorkshops()
-  const sessions = await getUpcomingSessions()
+  const [workshops, sessions, content] = await Promise.all([
+    getPublicWorkshops(), getUpcomingSessions(), getEditorial('page-ateliers'),
+  ])
+  const photo = content.image('photo')
   return (
     <>
       <section className="page-hero pink-hero workshop-catalogue-hero">
         <div className="wrap split">
           <div>
-            <p className="eyebrow">DU TEMPS POUR CRÉER. DU PLAISIR À PARTAGER.</p>
+            <p className="eyebrow">{content.text('eyebrow')}</p>
             <h1>
-              On recolle.
+              <EditorialLines text={content.text('title')} />
               <br />
-              On crée.
-              <br />
-              <em>On se retrouve.</em>
+              <em>{content.text('accent')}</em>
             </h1>
-            <p>Choisir ses couleurs, assembler ses idées et voir naître quelque chose de ses mains. Bienvenue aux ateliers UNICA.</p>
+            <p>{content.text('introduction')}</p>
             <a className="button button-yellow" href="#les-ateliers">
               Trouver mon atelier <span aria-hidden="true"><ArrowDown /></span>
             </a>
@@ -38,20 +40,22 @@ export default async function WorkshopsPage() {
               Voir les prochaines dates
             </a>
           </div>
-          <Photo name="atelier-partage" alt="Des participantes sourient et créent ensemble à l’atelier UNICA." eager className="hero-portrait" />
+          {photo
+            ? <EditorialPhoto photo={photo} eager className="hero-portrait" />
+            : <Photo name="atelier-partage" alt="Des participantes sourient et créent ensemble à l’atelier UNICA." eager className="hero-portrait" />}
         </div>
       </section>
       <section className="section wrap" id="les-ateliers">
         <div className="section-heading">
           <div>
-            <p className="eyebrow">LES ATELIERS UNICA</p>
+            <p className="eyebrow">{content.text('listEyebrow')}</p>
             <h2>
-              À chacun
+              {content.text('listTitle')}
               <br />
-              <em>son petit morceau.</em>
+              <em>{content.text('listAccent')}</em>
             </h2>
           </div>
-          <p>Des univers différents, un même plaisir : faire de ses mains. Découvrez l’esprit de chaque atelier.</p>
+          <p>{content.text('listText')}</p>
         </div>
         <div className="workshop-grid">
           {workshops.map((workshop, index) => (
@@ -62,54 +66,55 @@ export default async function WorkshopsPage() {
       </section>
       <Agenda sessions={sessions} />
       <section className="steps-section section wrap">
-        <p className="eyebrow">L’ESPRIT D’UN ATELIER</p>
-        <h2>Un morceau après l’autre.</h2>
+        <p className="eyebrow">{content.text('stepsEyebrow')}</p>
+        <h2>{content.text('stepsTitle')}</h2>
         <div className="steps">
           <article>
             <span>01</span>
-            <h3>On s’inspire</h3>
-            <p>Des matières, des couleurs et des exemples pour laisser venir les idées.</p>
+            <h3>{content.text('stepOne')}</h3>
+            <p>{content.text('stepOneText')}</p>
           </article>
           <article>
             <span>02</span>
-            <h3>On compose</h3>
-            <p>On découvre le geste, on assemble et on donne sa propre personnalité à la création.</p>
+            <h3>{content.text('stepTwo')}</h3>
+            <p>{content.text('stepTwoText')}</p>
           </article>
           <article>
             <span>03</span>
-            <h3>On partage</h3>
-            <p>Un moment autour de la table, des échanges et le plaisir de voir son idée prendre forme.</p>
+            <h3>{content.text('stepThree')}</h3>
+            <p>{content.text('stepThreeText')}</p>
           </article>
         </div>
       </section>
       <section className="faq-section section wrap">
         <div>
-          <p className="eyebrow">AVANT DE SE LANCER</p>
+          <p className="eyebrow">{content.text('faqEyebrow')}</p>
           <h2>
-            Les petites
+            {content.text('faqTitle')}
             <br />
-            <em>questions.</em>
+            <em>{content.text('faqAccent')}</em>
           </h2>
         </div>
         <div className="faq-list">
           <details>
-            <summary>Comment connaître les prochaines dates ?</summary>
-            <p>Les dates confirmées sont listées dans l’agenda de cette page. S’il est vide, aucune session n’est programmée.</p>
+            <summary>{content.text('dateQuestion')}</summary>
+            <p>{content.text('dateAnswer')}</p>
           </details>
           <details>
-            <summary>Quel atelier choisir pour un enfant ?</summary>
-            <p>Pixel Kids est l’univers dédié aux enfants. L’âge conseillé et les conditions d’accompagnement seront précisés pour chaque séance.</p>
+            <summary>{content.text('kidsQuestion')}</summary>
+            <p>{content.text('kidsAnswer')}</p>
           </details>
           <details>
-            <summary>Peut-on imaginer un atelier en groupe ?</summary>
-            <p>Une envie de moment créatif à plusieurs ? Préparez votre demande en indiquant l’occasion, le nombre de participants et la période souhaitée.</p>
+            <summary>{content.text('groupQuestion')}</summary>
+            <p>{content.text('groupAnswer')}</p>
             <a className="text-link" href="/contact/?sujet=Atelier%20priv%C3%A9#formulaire">
               Préparer mon projet de groupe <span aria-hidden="true"><ArrowRight /></span>
             </a>
           </details>
         </div>
       </section>
-      <CallToAction title="Une envie de créer à plusieurs ?" text="Un anniversaire, une occasion particulière ou simplement le plaisir de se retrouver autour d’une table." />
+      <EditorialSections sections={content.extraSections} />
+      <CallToAction title={content.text('contactTitle')} text={content.text('contactText')} />
     </>
   )
 }

@@ -1,15 +1,15 @@
 'use client'
 
-import { useMemo, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 
 import { formatEuros } from '@/lib/calendar'
 
-type PaymentChoice = 'deposit' | 'full'
+import { bookingContactLink, computeBookingQuote, offersDeposit, type PaymentChoice } from '@/lib/booking-pricing'
 
 export type BookingFormSession = {
   sessionId: string
   workshopTitle: string
-  workshopSlug: string
+  startsAt: string
   whenLabel: string
   place: string | null
   remainingSeats: number
@@ -19,9 +19,10 @@ export type BookingFormSession = {
 
 export function BookingForm({
   session,
-  initialPaymentChoice = 'deposit',
-}: { session: BookingFormSession; initialPaymentChoice?: PaymentChoice }) {
-  const [participants, setParticipants] = useState(1)
+  checkoutAvailable,
+  initialPaymentChoice,
+}: { session: BookingFormSession; checkoutAvailable: boolean; initialPaymentChoice: PaymentChoice }) {
+  const [participants, setParticipants] = useState('1')
   const [paymentChoice, setPaymentChoice] = useState<PaymentChoice>(initialPaymentChoice)
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
@@ -30,24 +31,25 @@ export function BookingForm({
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
 
-  const quote = useMemo(() => {
-    const totalCents = session.unitPriceCents * participants
-    const depositCents = session.unitDepositCents * participants
-    const chargeNowCents = paymentChoice === 'full' ? totalCents : depositCents
-    return {
-      totalCents,
-      depositCents,
-      chargeNowCents,
-      balanceAfterCents: Math.max(0, totalCents - chargeNowCents),
+  const seats = Number(participants)
+  const validQuantity = Number.isSafeInteger(seats) && seats >= 1 && seats <= session.remainingSeats
+  const canPayDeposit = offersDeposit(session.unitPriceCents, session.unitDepositCents)
+  let quote: ReturnType<typeof computeBookingQuote> | null = null
+  if (validQuantity) {
+    try {
+      quote = computeBookingQuote({ ...session, participants: seats, paymentChoice })
+    } catch {
+      // Invalid totals cannot be submitted.
     }
-  }, [participants, paymentChoice, session.unitDepositCents, session.unitPriceCents])
+  }
 
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault()
+    if (!checkoutAvailable || !quote || pending) return
     setError(null)
     setPending(true)
     try {
-      const response = await fetch('/api/checkout', {
+      const response = await fetch('/api/checkout/', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
@@ -56,7 +58,7 @@ export function BookingForm({
           lastName,
           email,
           phone,
-          participants,
+          participants: seats,
           paymentChoice,
         }),
       })
@@ -72,43 +74,30 @@ export function BookingForm({
   }
 
   return (
-    <form className="booking-form" onSubmit={onSubmit} noValidate>
-      <div className="booking-summary" aria-live="polite">
-        <p className="eyebrow">RÉCAPITULATIF</p>
+    <form className="booking-form" onSubmit={onSubmit}>
+      <div className="booking-summary">
         <h2>{session.workshopTitle}</h2>
         <p>{session.whenLabel}</p>
-        {session.place ? <p>{session.place}</p> : null}
-        <ul>
-          <li>{participants} participant{participants > 1 ? 's' : ''}</li>
-          <li>Prix total {formatEuros(quote.totalCents)}</li>
-          <li>À régler maintenant {formatEuros(quote.chargeNowCents)}</li>
-          <li>
-            {quote.balanceAfterCents > 0
-              ? `Solde sur place ${formatEuros(quote.balanceAfterCents)}`
-              : 'Aucun solde sur place'}
-          </li>
-          <li>{session.remainingSeats} place{session.remainingSeats > 1 ? 's' : ''} encore disponible{session.remainingSeats > 1 ? 's' : ''}</li>
-        </ul>
+        {session.place && <p>{session.place}</p>}
+        <p>{session.remainingSeats} {session.remainingSeats === 1 ? 'place disponible' : 'places disponibles'}</p>
+      </div>
+      <label>
+        Nombre de places
+        <input name="participants" type="number" inputMode="numeric" min={1} max={session.remainingSeats}
+          step={1} value={participants} onChange={(event) => setParticipants(event.target.value)} required />
+      </label>
+      <div className="booking-summary booking-totals" aria-live="polite">
+        {quote ? (
+          <ul>
+            <li>Prix total <strong>{formatEuros(quote.totalCents)}</strong></li>
+            <li>À régler en ligne <strong>{formatEuros(quote.chargeNowCents)}</strong></li>
+            <li>Solde sur place <strong>{formatEuros(quote.balanceAfterCents)}</strong></li>
+          </ul>
+        ) : <p>{validQuantity ? 'Le total dépasse la limite autorisée.' : `Choisissez entre 1 et ${session.remainingSeats} places.`}</p>}
       </div>
 
-      <label>
-        Nombre de participants
-        <select
-          name="participants"
-          value={participants}
-          onChange={(event) => setParticipants(Number(event.target.value))}
-          required
-        >
-          {Array.from({ length: session.remainingSeats }, (_, index) => index + 1).map((value) => (
-            <option value={value} key={value}>
-              {value}
-            </option>
-          ))}
-        </select>
-      </label>
-
-      <fieldset>
-        <legend>Paiement</legend>
+      {canPayDeposit && <fieldset>
+        <legend>Mode de paiement</legend>
         <label className="booking-choice">
           <input
             type="radio"
@@ -135,55 +124,57 @@ export function BookingForm({
             <small>Aucun solde restant sur place.</small>
           </span>
         </label>
-      </fieldset>
+      </fieldset>}
 
-      <div className="booking-grid">
+      {checkoutAvailable && <>
+        <div className="booking-grid">
+          <label>
+            Prénom
+            <input
+              name="firstName"
+              autoComplete="given-name"
+              required
+              maxLength={80}
+              value={firstName}
+              onChange={(event) => setFirstName(event.target.value)}
+            />
+          </label>
+          <label>
+            Nom
+            <input
+              name="lastName"
+              autoComplete="family-name"
+              required
+              maxLength={80}
+              value={lastName}
+              onChange={(event) => setLastName(event.target.value)}
+            />
+          </label>
+        </div>
         <label>
-          Prénom
+          E-mail
           <input
-            name="firstName"
-            autoComplete="given-name"
+            type="email"
+            name="email"
+            autoComplete="email"
             required
-            maxLength={80}
-            value={firstName}
-            onChange={(event) => setFirstName(event.target.value)}
+            maxLength={200}
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
           />
         </label>
         <label>
-          Nom
+          Téléphone
           <input
-            name="lastName"
-            autoComplete="family-name"
-            required
-            maxLength={80}
-            value={lastName}
-            onChange={(event) => setLastName(event.target.value)}
+            type="tel"
+            name="phone"
+            autoComplete="tel"
+            maxLength={40}
+            value={phone}
+            onChange={(event) => setPhone(event.target.value)}
           />
         </label>
-      </div>
-      <label>
-        E-mail
-        <input
-          type="email"
-          name="email"
-          autoComplete="email"
-          required
-          maxLength={200}
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-        />
-      </label>
-      <label>
-        Téléphone
-        <input
-          type="tel"
-          name="phone"
-          autoComplete="tel"
-          maxLength={40}
-          value={phone}
-          onChange={(event) => setPhone(event.target.value)}
-        />
-      </label>
+      </>}
 
       {error ? (
         <p className="booking-error" role="alert">
@@ -191,12 +182,19 @@ export function BookingForm({
         </p>
       ) : null}
 
-      <button className="button" type="submit" disabled={pending}>
-        {pending ? 'Redirection vers le paiement…' : 'Continuer vers le paiement sécurisé'}
+      <button className="button" type="submit" disabled={!checkoutAvailable || !quote || pending}>
+        {pending ? 'Redirection vers le paiement…' : 'Continuer vers le paiement'}
       </button>
-      <p className="form-privacy">
-        Paiement par carte via Stripe Checkout. Aucun compte client n’est créé. Les places sont retenues pendant 30 minutes le temps du paiement.
-      </p>
+      {checkoutAvailable ? (
+        <p className="form-privacy">Les places sont temporairement retenues à l’ouverture du paiement par carte via Stripe.</p>
+      ) : (
+        <div className="booking-unavailable">
+          <p>Le paiement en ligne est indisponible pour le moment.</p>
+          <a className="text-link" href={bookingContactLink(session.workshopTitle, session.startsAt, validQuantity ? seats : undefined)}>
+            Contacter l’atelier
+          </a>
+        </div>
+      )}
     </form>
   )
 }

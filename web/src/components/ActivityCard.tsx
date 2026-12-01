@@ -1,28 +1,28 @@
 import type { CalendarSession } from '@/lib/calendar'
 import { parisTime } from '@/lib/calendar'
+import { bookingContactLink } from '@/lib/booking-pricing'
 import { Photo } from './Photo'
 
 export function canBookSession(session: Pick<CalendarSession, 'priceCents' | 'depositCents' | 'remainingSeats' | 'state'>) {
+  const price = session.priceCents ?? 0
+  const deposit = session.depositCents ?? -1
   return session.state === 'scheduled' && (session.remainingSeats ?? 0) > 0 &&
-    (session.priceCents ?? 0) > 0 && session.depositCents != null
+    Number.isSafeInteger(price) && price > 0 && Number.isSafeInteger(deposit) && deposit >= 0 && deposit <= price
 }
 
-export function reservationLink(session: CalendarSession, checkoutAvailable: boolean) {
-  if (checkoutAvailable && canBookSession(session)) {
-    const payment = session.depositCents === 0 ? '&payment=full' : ''
-    return { href: `/reserver/?session=${session.id}${payment}`, label: 'Réserver' }
+export function reservationLink(session: CalendarSession) {
+  if (canBookSession(session)) {
+    return { href: `/reserver/?session=${session.id}`, label: 'Réserver' }
   }
   if (session.state !== 'scheduled' || session.remainingSeats === 0) return null
-  const query = new URLSearchParams({ atelier: session.workshopTitle, date: session.startsAt })
-  return { href: `/contact/?${query}#formulaire`, label: 'Demander une réservation' }
+  return { href: bookingContactLink(session.workshopTitle, session.startsAt), label: 'Contacter l’atelier' }
 }
 
-export function ActivityCard({ session, checkoutAvailable, day }: {
+export function ActivityCard({ session, day }: {
   session: CalendarSession
-  checkoutAvailable: boolean
   day?: string
 }) {
-  const reserve = reservationLink(session, checkoutAvailable)
+  const reserve = reservationLink(session)
   return (
     <article className="activity-card">
       <div className="activity-photo">

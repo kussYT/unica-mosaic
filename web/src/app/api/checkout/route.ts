@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server'
 
 import config from '@payload-config'
 import { createCheckoutBooking, type PaymentChoice } from '@/lib/booking'
-import { stripeConfigured, stripeLiveKeyRejected } from '@/lib/stripe'
+import { siteUrl, stripeCheckoutConfigured, stripeLiveKeyRejected } from '@/lib/stripe'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -22,9 +22,9 @@ export async function POST(request: Request) {
   if (stripeLiveKeyRejected()) {
     return NextResponse.json({ error: 'Les clés Stripe live sont interdites.' }, { status: 503 })
   }
-  if (!stripeConfigured()) {
+  if (!stripeCheckoutConfigured()) {
     return NextResponse.json(
-      { error: 'Le paiement en ligne n’est pas encore configuré (clé Stripe de test manquante).' },
+      { error: 'Le paiement en ligne est indisponible pour le moment.' },
       { status: 503 },
     )
   }
@@ -36,10 +36,13 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Requête invalide.' }, { status: 400 })
   }
 
+  if (!body || typeof body !== 'object') {
+    return NextResponse.json({ error: 'Requête invalide.' }, { status: 400 })
+  }
   const participants = Number(body.participants)
   const paymentChoice = body.paymentChoice === 'full' ? 'full' : body.paymentChoice === 'deposit' ? 'deposit' : null
-  if (!body.sessionId || !paymentChoice) {
-    return NextResponse.json({ error: 'Session et mode de paiement requis.' }, { status: 400 })
+  if (!body.sessionId || !paymentChoice || !Number.isSafeInteger(participants) || participants < 1) {
+    return NextResponse.json({ error: 'Choisissez une date, un nombre de places et un mode de paiement.' }, { status: 400 })
   }
 
   try {
@@ -52,7 +55,7 @@ export async function POST(request: Request) {
       phone: body.phone ? String(body.phone) : '',
       participants,
       paymentChoice,
-    })
+    }, { origin: siteUrl(request.url) })
     return NextResponse.json({
       url: result.checkoutUrl,
       reservationId: result.reservationId,

@@ -2,10 +2,8 @@ import { ActivityCard, reservationLink } from '@/components/ActivityCard'
 import { formatEuros } from '@/lib/calendar'
 import type { CalendarSession } from '@/lib/calendar'
 import { formatSessionWhen } from '@/lib/catalogue'
-import { stripeConfigured } from '@/lib/stripe'
 
 export function Agenda({ sessions, detail = false }: { sessions: CalendarSession[]; detail?: boolean }) {
-  const checkoutAvailable = stripeConfigured()
   const dayFormat = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', weekday: 'short', day: 'numeric', month: 'short' })
   return (
     <section className="section wrap agenda" id="agenda" aria-label="Prochaines sessions">
@@ -20,7 +18,7 @@ export function Agenda({ sessions, detail = false }: { sessions: CalendarSession
       ) : detail ? (
         <ol className="agenda-list agenda-details">
           {sessions.map((session) => {
-            const reserve = reservationLink(session, checkoutAvailable)
+            const reserve = reservationLink(session)
             return (
               <li key={session.id} id={`date-${session.id}`}>
                 <h3><time dateTime={session.startsAt}>{formatSessionWhen(session.startsAt, session.endsAt)}</time></h3>
@@ -40,7 +38,7 @@ export function Agenda({ sessions, detail = false }: { sessions: CalendarSession
         <ol className="agenda-list agenda-activities">
           {sessions.map((session) => (
             <li key={session.id}>
-              <ActivityCard session={session} checkoutAvailable={checkoutAvailable} day={dayFormat.format(new Date(session.startsAt))} />
+              <ActivityCard session={session} day={dayFormat.format(new Date(session.startsAt))} />
             </li>
           ))}
         </ol>

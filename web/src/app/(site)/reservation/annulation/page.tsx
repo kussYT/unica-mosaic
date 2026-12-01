@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { getPayload } from 'payload'
 
 import config from '@payload-config'
+import { canCancelBooking } from '@/lib/booking-cancel'
 import { pageMeta } from '@/lib/meta'
 import { expireCheckoutReservation } from '@/lib/stripe-fulfillment'
 import { getStripe, stripeConfigured } from '@/lib/stripe'
@@ -14,12 +15,12 @@ export const metadata: Metadata = pageMeta(
   'Vous avez quitté Stripe Checkout avant la fin du paiement.',
 )
 
-type Args = { searchParams: Promise<{ reservation?: string }> }
+type Args = { searchParams: Promise<{ reservation?: string; token?: string }> }
 
 export default async function ReservationCancelPage({ searchParams }: Args) {
-  const { reservation: reservationId } = await searchParams
+  const { reservation: reservationId, token } = await searchParams
 
-  if (reservationId && stripeConfigured()) {
+  if (typeof reservationId === 'string' && stripeConfigured() && canCancelBooking(reservationId, token, process.env.PAYLOAD_SECRET || '')) {
     try {
       const payload = await getPayload({ config })
       const doc = await payload.findByID({
@@ -29,11 +30,12 @@ export default async function ReservationCancelPage({ searchParams }: Args) {
         overrideAccess: true,
       })
       if (doc?.stripeCheckoutSessionId && doc.status === 'held') {
-        const checkout = await getStripe().checkout.sessions.retrieve(doc.stripeCheckoutSessionId)
-        if (checkout.status === 'open') {
-          await getStripe().checkout.sessions.expire(doc.stripeCheckoutSessionId)
+        const stripe = getStripe()
+        const checkout = await stripe.checkout.sessions.retrieve(doc.stripeCheckoutSessionId)
+        const closed = checkout.status === 'open' ? await stripe.checkout.sessions.expire(checkout.id) : checkout
+        if (closed.status === 'expired' || closed.payment_status === 'paid') {
+          await expireCheckoutReservation(payload, closed)
         }
-        await expireCheckoutReservation(payload, checkout)
       }
     } catch (error) {
       console.error('Annulation checkout', error)
@@ -45,8 +47,7 @@ export default async function ReservationCancelPage({ searchParams }: Args) {
       <p className="eyebrow">RÉSERVATION</p>
       <h1>Paiement non finalisé</h1>
       <p>
-        Aucun montant n’a été encaissé. La retenue de places est libérée dès que Stripe confirme l’expiration de la
-        session de paiement.
+        Si le paiement a été interrompu, les places redeviennent disponibles dès que la session de paiement expire.
       </p>
       <p>
         <a className="button" href="/#calendrier">

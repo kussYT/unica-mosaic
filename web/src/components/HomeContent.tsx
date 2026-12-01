@@ -14,7 +14,7 @@ import type { PublicWorkshop } from '@/lib/catalogue'
 import { useEditorial } from '@/components/LiveEditorial'
 import type { EditorialData } from '@/data/editorial-content'
 
-export function HomeContent({ saved, workshops, sessions, checkoutAvailable }: { saved: EditorialData; workshops: PublicWorkshop[]; sessions: CalendarSession[]; checkoutAvailable: boolean }) {
+export function HomeContent({ saved, workshops, sessions }: { saved: EditorialData; workshops: PublicWorkshop[]; sessions: CalendarSession[] }) {
   const content = useEditorial('page-accueil', saved)
   return (
     <>
@@ -132,7 +132,7 @@ export function HomeContent({ saved, workshops, sessions, checkoutAvailable }: {
           </div>
         </div>
       </section>
-      <WorkshopCalendar sessions={sessions} checkoutAvailable={checkoutAvailable} heading={{
+      <WorkshopCalendar sessions={sessions} heading={{
         eyebrow: content.text('calendarEyebrow'),
         title: content.text('calendarTitle'),
         accent: content.text('calendarAccent'),

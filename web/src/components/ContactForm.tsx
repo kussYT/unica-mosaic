@@ -23,7 +23,9 @@ export function ContactForm({ email, privateSend }: { email: string; privateSend
   const date = Number.isFinite(startsAt) ? new Intl.DateTimeFormat('fr-FR', {
     timeZone: 'Europe/Paris', dateStyle: 'long', timeStyle: 'short',
   }).format(startsAt) : null
-  const bookingMessage = workshop ? `Je souhaite réserver pour l’atelier « ${workshop} »${date ? ` le ${date}` : ''}.` : undefined
+  const requestedPlaces = Number(search.get('places'))
+  const places = Number.isSafeInteger(requestedPlaces) && requestedPlaces > 0 ? ` ${requestedPlaces} ${requestedPlaces === 1 ? 'place' : 'places'}` : ''
+  const bookingMessage = workshop ? `Je souhaite réserver${places} pour l’atelier « ${workshop} »${date ? ` le ${date}` : ''}.` : undefined
   const [subject, setSubject] = useState(subjects[0])
   useEffect(() => {
     const initial = requested === 'Atelier en groupe' ? 'Atelier privé' : requested

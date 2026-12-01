@@ -21,9 +21,8 @@ const monthIndex = (year: number, month: number) => year * 12 + month
 
 export type CalendarHeading = { eyebrow: string; title: string; accent: string }
 
-export function WorkshopCalendar({ sessions, checkoutAvailable, heading }: {
+export function WorkshopCalendar({ sessions, heading }: {
   sessions: CalendarSession[]
-  checkoutAvailable: boolean
   heading: CalendarHeading
 }) {
   const today = useMemo(() => parisToday(), [])
@@ -187,7 +186,7 @@ export function WorkshopCalendar({ sessions, checkoutAvailable, heading }: {
               <div className="calendar-events">
                 {selectedParts ? <p className="eyebrow">{dayLabel(selectedParts[0], selectedParts[1], selectedParts[2])}</p> : null}
                 {chosen.map((session) => (
-                  <ActivityCard key={session.id} session={session} checkoutAvailable={checkoutAvailable} />
+                  <ActivityCard key={session.id} session={session} />
                 ))}
               </div>
             ) : (

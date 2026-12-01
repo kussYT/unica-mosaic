@@ -5,7 +5,7 @@ import { canBookSession, reservationLink } from '@/components/ActivityCard'
 import { Agenda } from '@/components/Agenda'
 import { ArrowLeft, ArrowNorthEast } from '@/components/Icons'
 import { Photo } from '@/components/Photo'
-import { stripeConfigured } from '@/lib/stripe'
+import { stripeCheckoutConfigured } from '@/lib/stripe'
 import { workshopFacts } from '@/data/site'
 import { formatDuration, formatEuros, getPublicWorkshops, getCalendarSessions } from '@/lib/catalogue'
 import { pageMeta } from '@/lib/meta'
@@ -57,9 +57,9 @@ export default async function WorkshopPage({ params }: Args) {
   const minutes = workshop.durationMinutes ?? facts?.durationMinutes
   const duration = minutes == null ? null : formatDuration(minutes)
   const video = workshopVideos[slug]
-  const checkoutAvailable = stripeConfigured()
-  const bookable = checkoutAvailable && sessions.some(canBookSession)
-  const request = sessions.map((session) => reservationLink(session, checkoutAvailable)).find(Boolean)
+  const checkoutAvailable = stripeCheckoutConfigured()
+  const bookable = sessions.filter(canBookSession)
+  const request = sessions.map((session) => reservationLink(session)).find(Boolean)
 
   return (
     <>
@@ -89,9 +89,9 @@ export default async function WorkshopPage({ params }: Args) {
             </p>
           )}
           {facts?.audience && <p className="workshop-audience">{facts.audience}</p>}
-          {bookable ? (
-            <a className="button" href="#agenda">
-              Voir les dates et réserver <span aria-hidden="true"><ArrowNorthEast /></span>
+          {bookable.length > 0 ? (
+            <a className="button" href={bookable.length === 1 ? reservationLink(bookable[0])?.href : '#agenda'}>
+              {bookable.length === 1 ? 'Réserver' : 'Choisir une date et réserver'} <span aria-hidden="true"><ArrowNorthEast /></span>
             </a>
           ) : request ? (
             <a className="button" href="#agenda">Choisir une date <span aria-hidden="true"><ArrowNorthEast /></span></a>

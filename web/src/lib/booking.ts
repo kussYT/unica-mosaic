@@ -1,9 +1,12 @@
 import type { Payload } from 'payload'
+import type Stripe from 'stripe'
 
 import { assertCanOccupy, getRemainingSeats } from '@/lib/availability'
 import { CHECKOUT_HOLD_MINUTES, getStripe, siteUrl } from '@/lib/stripe'
+import { computeBookingQuote, type PaymentChoice } from './booking-pricing'
+import { signBookingCancellation } from './booking-cancel'
 
-export type PaymentChoice = 'deposit' | 'full'
+export { computeBookingQuote, type PaymentChoice } from './booking-pricing'
 
 export type BookingQuote = {
   sessionId: number | string
@@ -32,42 +35,51 @@ export type BookingInput = {
   paymentChoice: PaymentChoice
 }
 
-const asId = (value: unknown): number | string | null => {
-  if (typeof value === 'number' || typeof value === 'string') return value
-  if (value && typeof value === 'object' && 'id' in value) {
-    const id = (value as { id: unknown }).id
-    if (typeof id === 'number' || typeof id === 'string') return id
-  }
-  return null
-}
+export class BookingUnavailableError extends Error {}
 
-export const computeBookingQuote = (args: {
-  participants: number
-  unitPriceCents: number
-  unitDepositCents: number
-  paymentChoice: PaymentChoice
-}) => {
-  const { participants, unitPriceCents, unitDepositCents, paymentChoice } = args
-  if (!Number.isInteger(participants) || participants < 1) {
-    throw new Error('Le nombre de participants doit être un entier supérieur à zéro.')
+export async function loadBookableSession(payload: Payload, sessionId: number | string) {
+  if (!/^[1-9]\d{0,9}$/.test(String(sessionId)) || Number(sessionId) > 2_147_483_647) {
+    throw new BookingUnavailableError('Cette date est introuvable.')
   }
-  if (!Number.isInteger(unitPriceCents) || unitPriceCents < 0) {
-    throw new Error('Le tarif de l’atelier n’est pas valide.')
+  const session = await payload.findByID({
+    collection: 'sessions',
+    id: sessionId,
+    depth: 1,
+    disableErrors: true,
+    overrideAccess: false,
+    context: { skipRemainingSeats: true },
+  })
+  if (!session || session._status !== 'published') {
+    throw new BookingUnavailableError('Cette date n’est plus disponible à la réservation.')
   }
-  if (!Number.isInteger(unitDepositCents) || unitDepositCents < 0 || unitDepositCents > unitPriceCents) {
-    throw new Error('L’acompte de l’atelier n’est pas valide.')
+  if (session.state === 'cancelled' || Date.parse(session.startsAt) <= Date.now()) {
+    throw new BookingUnavailableError('Cette date a déjà commencé ou a été annulée.')
   }
-  const totalCents = unitPriceCents * participants
-  const depositCents = unitDepositCents * participants
-  const chargeNowCents = paymentChoice === 'full' ? totalCents : depositCents
-  if (chargeNowCents < 1) {
-    throw new Error('Le montant à payer en ligne doit être supérieur à zéro.')
+
+  const workshop = typeof session.workshop === 'object' && session.workshop ? session.workshop : null
+  if (!workshop || workshop._status !== 'published') {
+    throw new BookingUnavailableError('Cet atelier n’est plus disponible.')
+  }
+  const price = workshop.priceCents ?? 0
+  const deposit = workshop.depositCents ?? -1
+  if (!Number.isSafeInteger(price) || price < 1 || !Number.isSafeInteger(deposit) || deposit < 0 || deposit > price) {
+    throw new BookingUnavailableError('Le tarif de cet atelier n’est pas encore confirmé.')
+  }
+
+  const remainingSeats = await getRemainingSeats(payload, session.id)
+  if (remainingSeats == null || remainingSeats < 1) {
+    throw new BookingUnavailableError('Cette date est complète.')
   }
   return {
-    totalCents,
-    depositCents,
-    chargeNowCents,
-    balanceAfterCents: Math.max(0, totalCents - chargeNowCents),
+    sessionId: session.id,
+    workshopTitle: workshop.slug === 'recolle-toi-meuf' ? 'Recolle-toi Meuf' : workshop.title,
+    workshopSlug: workshop.slug,
+    startsAt: String(session.startsAt),
+    endsAt: String(session.endsAt),
+    place: session.place || null,
+    unitPriceCents: price,
+    unitDepositCents: deposit,
+    remainingSeats,
   }
 }
 
@@ -77,59 +89,23 @@ export async function buildBookingQuote(
   participants: number,
   paymentChoice: PaymentChoice,
 ): Promise<BookingQuote> {
-  const session = await payload.findByID({
-    collection: 'sessions',
-    id: sessionId,
-    depth: 1,
-    overrideAccess: true,
-    context: { skipRemainingSeats: true },
-  })
-  if (!session || session._status !== 'published') {
-    throw new Error('Cette session n’est pas disponible à la réservation.')
+  const session = await loadBookableSession(payload, sessionId)
+  if (participants > session.remainingSeats) {
+    throw new BookingUnavailableError(`Il ne reste que ${session.remainingSeats} place${session.remainingSeats > 1 ? 's' : ''}.`)
   }
-  if (session.state === 'cancelled') throw new Error('Cette session est annulée.')
-  if (session.state === 'full') throw new Error('Cette session est complète.')
-  if (typeof session.capacity !== 'number') throw new Error('La capacité de la session n’est pas définie.')
-
-  const workshop = typeof session.workshop === 'object' && session.workshop ? session.workshop : null
-  if (!workshop || workshop._status !== 'published') {
-    throw new Error('L’atelier lié n’est pas publié.')
-  }
-  if (typeof workshop.priceCents !== 'number' || typeof workshop.depositCents !== 'number') {
-    throw new Error('Le tarif de cet atelier n’est pas encore confirmé.')
-  }
-
-  const remainingSeats = await getRemainingSeats(payload, session.id)
-  if (remainingSeats == null || remainingSeats < 1) {
-    throw new Error('Il ne reste plus de places pour cette session.')
-  }
-  if (participants > remainingSeats) {
-    throw new Error(`Il ne reste que ${remainingSeats} place${remainingSeats > 1 ? 's' : ''}.`)
-  }
-
-  const money = computeBookingQuote({
-    participants,
-    unitPriceCents: workshop.priceCents,
-    unitDepositCents: workshop.depositCents,
-    paymentChoice,
-  })
-
-  return {
-    sessionId: session.id,
-    workshopTitle: workshop.slug === 'recolle-toi-meuf' ? 'Recolle-toi Meuf' : workshop.title,
-    workshopSlug: workshop.slug,
-    startsAt: String(session.startsAt),
-    endsAt: String(session.endsAt),
-    place: session.place || null,
-    participants,
-    unitPriceCents: workshop.priceCents,
-    unitDepositCents: workshop.depositCents,
-    remainingSeats,
-    ...money,
-  }
+  const money = computeBookingQuote({ ...session, participants, paymentChoice })
+  return { ...session, participants, ...money }
 }
 
-export async function createCheckoutBooking(payload: Payload, input: BookingInput) {
+type CreateStripeSession = (params: Stripe.Checkout.SessionCreateParams, options: Stripe.RequestOptions) =>
+  Promise<Pick<Stripe.Checkout.Session, 'id' | 'url' | 'expires_at'>>
+
+export async function createCheckoutBooking(
+  payload: Payload,
+  input: BookingInput,
+  { origin = siteUrl(), createSession = (params, options) => getStripe().checkout.sessions.create(params, options) }:
+    { origin?: string; createSession?: CreateStripeSession } = {},
+) {
   const firstName = input.firstName.trim()
   const lastName = input.lastName.trim()
   const email = input.email.trim().toLowerCase()
@@ -140,7 +116,7 @@ export async function createCheckoutBooking(payload: Payload, input: BookingInpu
   const quote = await buildBookingQuote(payload, input.sessionId, input.participants, input.paymentChoice)
   await assertCanOccupy(payload, quote.sessionId, quote.participants)
 
-  const heldUntil = new Date(Date.now() + CHECKOUT_HOLD_MINUTES * 60_000).toISOString()
+  const heldUntil = new Date(Date.now() + (CHECKOUT_HOLD_MINUTES + 1) * 60_000).toISOString()
   const reservation = await payload.create({
     collection: 'reservations',
     overrideAccess: true,
@@ -164,23 +140,23 @@ export async function createCheckoutBooking(payload: Payload, input: BookingInpu
   })
 
   try {
-    const stripe = getStripe()
-    const expiresAt = Math.floor(Date.now() / 1000) + CHECKOUT_HOLD_MINUTES * 60
-    const checkout = await stripe.checkout.sessions.create(
+    const expiresAt = Math.ceil(Date.now() / 1000) + (CHECKOUT_HOLD_MINUTES + 1) * 60
+    const cancelToken = signBookingCancellation(reservation.id, payload.config.secret)
+    const checkout = await createSession(
       {
         mode: 'payment',
         expires_at: expiresAt,
-        success_url: `${siteUrl()}/reservation/retour?session_id={CHECKOUT_SESSION_ID}`,
-        cancel_url: `${siteUrl()}/reservation/annulation?reservation=${reservation.id}`,
+        success_url: `${origin}/reservation/retour/?session_id={CHECKOUT_SESSION_ID}`,
+        cancel_url: `${origin}/reservation/annulation/?reservation=${reservation.id}&token=${cancelToken}`,
         customer_email: email,
         client_reference_id: String(reservation.id),
         payment_method_types: ['card'],
         line_items: [
           {
-            quantity: 1,
+            quantity: quote.participants,
             price_data: {
               currency: 'eur',
-              unit_amount: quote.chargeNowCents,
+              unit_amount: input.paymentChoice === 'full' ? quote.unitPriceCents : quote.unitDepositCents,
               product_data: {
                 name:
                   input.paymentChoice === 'full'
@@ -216,7 +192,7 @@ export async function createCheckoutBooking(payload: Payload, input: BookingInpu
       context: { skipCapacityGuard: true },
       data: {
         stripeCheckoutSessionId: checkout.id,
-        heldUntil: new Date(expiresAt * 1000).toISOString(),
+        heldUntil: new Date(checkout.expires_at * 1000).toISOString(),
       },
     })
 
@@ -237,9 +213,3 @@ export async function createCheckoutBooking(payload: Payload, input: BookingInpu
     throw error
   }
 }
-
-export async function loadBookableSession(payload: Payload, sessionId: number | string) {
-  return buildBookingQuote(payload, sessionId, 1, 'deposit')
-}
-
-export { asId }

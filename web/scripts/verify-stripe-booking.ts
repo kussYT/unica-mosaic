@@ -2,7 +2,8 @@ import { getPayload } from 'payload'
 import Stripe from 'stripe'
 
 import config from '../src/payload.config.ts'
-import { computeBookingQuote } from '../src/lib/booking.ts'
+import { canCancelBooking } from '../src/lib/booking-cancel.ts'
+import { buildBookingQuote, computeBookingQuote, createCheckoutBooking } from '../src/lib/booking.ts'
 import { processStripeEvent } from '../src/lib/stripe-fulfillment.ts'
 import { stripeConfigured, stripeLiveKeyRejected } from '../src/lib/stripe.ts'
 import { getRemainingSeats } from '../src/lib/availability.ts'
@@ -67,6 +68,34 @@ try {
     },
   })
   sessionId = session.id
+  const mockCheckout = await createCheckoutBooking(payload, {
+    sessionId: session.id,
+    firstName: 'Contrôle',
+    lastName: 'Plusieurs places',
+    email: `checkout-${stamp}@unica.local`,
+    participants: 2,
+    paymentChoice: 'deposit',
+  }, {
+    origin: 'http://127.0.0.1:3016',
+    createSession: async (params, options) => {
+      assert(params.line_items?.[0]?.quantity === 2, 'Stripe reçoit deux places')
+      assert(params.line_items?.[0]?.price_data?.unit_amount === 1500, 'Stripe reçoit le montant par place')
+      assert((params.expires_at ?? 0) - Date.now() / 1000 > 1800, 'Stripe reçoit une marge au-delà du minimum')
+      assert(params.success_url?.startsWith('http://127.0.0.1:3016/reservation/retour/') === true, 'Retour sur le bon port')
+      const cancel = new URL(params.cancel_url!)
+      const id = cancel.searchParams.get('reservation') ?? ''
+      assert(canCancelBooking(id, cancel.searchParams.get('token'), payload.config.secret), 'Lien d’annulation signé')
+      assert(!canCancelBooking(id, null, payload.config.secret), 'Une annulation sans signature est refusée')
+      assert(Boolean(options.idempotencyKey), 'Clé d’idempotence Stripe')
+      return { id: `cs_test_multi_${stamp}`, url: 'https://checkout.stripe.com/test-mock', expires_at: params.expires_at! }
+    },
+  })
+  reservationIds.push(mockCheckout.reservationId)
+  assert(mockCheckout.quote.chargeNowCents === 3000 && mockCheckout.quote.balanceAfterCents === 7000, 'Montants pour deux places')
+  assert((await getRemainingSeats(payload, session.id)) === 0, 'Les deux places sont retenues')
+  await payload.update({ collection: 'reservations', id: mockCheckout.reservationId, overrideAccess: true, data: { status: 'cancelled' } })
+  const tooMany = await buildBookingQuote(payload, session.id, 3, 'full').catch(() => null)
+  assert(tooMany === null, 'Une commande qui dépasse la capacité est refusée')
 
   const held = await payload.create({
     collection: 'reservations',

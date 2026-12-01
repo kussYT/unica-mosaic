@@ -198,6 +198,7 @@ Thème de l’administration : logo UNICA, palette crème et prune, actions rose
 - [ ] Préparer un guide de mise à jour pour Marie.
 
 ## Journal
+- 1 décembre 2026 : version `596857b` déployée sur la préproduction UNICA. Migration du nom d’utilisateur appliquée, accueil accessible directement, noindex conservé et connexion Payload vérifiée après renouvellement du mot de passe admin. Stripe de test reste à configurer.
 - 1 décembre 2026 : bouton Réserver depuis le calendrier, l’agenda et la fiche. Quantité, acompte et paiement intégral vérifiés dans le navigateur, création Checkout simulée et capacité contrôlée par les tests. Paiement Stripe hébergé à vérifier lorsque la clé de test et le secret webhook seront configurés.
 - 1 décembre 2026 : tableau de bord en widgets, jauge des places de la prochaine date et menu rose translucide replié à l’ouverture. Contrôle navigateur sur ordinateur et à 390 px, y compris retour depuis Ateliers.
 - 1 décembre 2026 : raccourci Tableau de bord en haut du menu de l’administration, retour depuis la rubrique Ateliers vérifié dans le navigateur.

@@ -142,8 +142,3 @@ export const editorial = {
 } as const
 
 export type EditorialPage = keyof typeof editorial
-
-const [menu, footer] = editorial.navigation.sections
-export const frameDefaults = Object.fromEntries(
-  Object.entries({ ...menu.fields, ...footer.fields }).map(([key, [, value]]) => [key, value]),
-) as Record<keyof typeof menu.fields | keyof typeof footer.fields, string>

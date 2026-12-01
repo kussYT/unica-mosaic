@@ -83,7 +83,7 @@ export async function getPublicWorkshops(): Promise<PublicWorkshop[]> {
       sort: 'title',
     })
     for (const doc of result.docs) {
-      const first = Array.isArray(doc.gallery) ? mediaUrl(doc.gallery[0]) : null
+      const first = doc.gallery?.map(mediaUrl).find(Boolean)
       const current = catalogue.get(doc.slug)
       catalogue.set(doc.slug, {
         slug: doc.slug,
@@ -108,27 +108,13 @@ export async function getPublicWorkshops(): Promise<PublicWorkshop[]> {
   return [...catalogue.values()]
 }
 
-export async function getCalendarSessions(): Promise<CalendarSession[]> {
-  const [sessions, workshops] = await Promise.all([getUpcomingSessions(), getPublicWorkshops()])
+export async function getCalendarSessions(slug?: string): Promise<CalendarSession[]> {
+  const [sessions, workshops] = await Promise.all([getUpcomingSessions(slug), getPublicWorkshops()])
   const bySlug = new Map(workshops.map((workshop) => [workshop.slug, workshop]))
-  let remainingById = new Map<string, number | null>()
-  if (payloadConfigured() && sessions.length > 0) {
-    try {
-      const payload = await getPayload({ config })
-      remainingById = await getRemainingSeatsBySessionIds(
-        payload,
-        sessions.map((session) => session.id),
-      )
-    } catch (error) {
-      console.error('Disponibilités Payload indisponibles.', error)
-    }
-  }
   return sessions.map((session) => {
     const workshop = bySlug.get(session.workshopSlug)
-    const remainingSeats = remainingById.has(session.id) ? remainingById.get(session.id)! : null
     return {
       ...session,
-      state: effectiveCalendarState(session.state, remainingSeats),
       label: workshop?.label || 'ATELIER',
       summary: workshop?.intro || '',
       image: workshop?.image || null,
@@ -138,7 +124,6 @@ export async function getCalendarSessions(): Promise<CalendarSession[]> {
       priceCents: workshop?.priceCents ?? null,
       depositCents: workshop?.depositCents ?? null,
       durationMinutes: workshop?.durationMinutes ?? null,
-      remainingSeats,
     }
   })
 }
@@ -158,6 +143,7 @@ export async function getUpcomingSessions(slug?: string): Promise<PublicSession[
         and: [
           { startsAt: { greater_than_equal: now } },
           { state: { not_equals: 'cancelled' } },
+          ...(slug ? [{ 'workshop.slug': { equals: slug } }] : []),
         ],
       },
     })

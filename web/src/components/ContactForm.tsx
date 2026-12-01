@@ -16,11 +16,18 @@ const subjects = [
 ]
 
 export function ContactForm({ email, privateSend }: { email: string; privateSend: boolean }) {
-  const requested = useSearchParams().get('sujet')
+  const search = useSearchParams()
+  const requested = search.get('sujet') ?? search.get('atelier')
+  const workshop = search.get('atelier')?.slice(0, 120)
+  const startsAt = Date.parse(search.get('date') ?? '')
+  const date = Number.isFinite(startsAt) ? new Intl.DateTimeFormat('fr-FR', {
+    timeZone: 'Europe/Paris', dateStyle: 'long', timeStyle: 'short',
+  }).format(startsAt) : null
+  const bookingMessage = workshop ? `Je souhaite réserver pour l’atelier « ${workshop} »${date ? ` le ${date}` : ''}.` : undefined
   const [subject, setSubject] = useState(subjects[0])
   useEffect(() => {
     const initial = requested === 'Atelier en groupe' ? 'Atelier privé' : requested
-    if (initial && subjects.includes(initial)) setSubject(initial)
+    if (initial) setSubject(subjects.includes(initial) ? initial : 'Autre envie')
   }, [requested])
   const [draft, setDraft] = useState('')
   const [ready, setReady] = useState(false)
@@ -100,7 +107,7 @@ export function ContactForm({ email, privateSend }: { email: string; privateSend
         )}
         <label>
           Racontez-nous{' '}
-          <textarea name="message" rows={5} required minLength={10} maxLength={4000} placeholder="L’idée, les couleurs, l’occasion, la période souhaitée…" />
+          <textarea name="message" defaultValue={bookingMessage} rows={5} required minLength={10} maxLength={4000} placeholder="L’idée, les couleurs, l’occasion, la période souhaitée…" />
         </label>
         {sendsDirectly && <div hidden><label>Site web <input name="website" tabIndex={-1} autoComplete="off" /></label></div>}
         <button className="button" type="submit" disabled={sending}>

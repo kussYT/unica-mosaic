@@ -1,4 +1,10 @@
 import Link from 'next/link'
+import type { AdminViewServerProps } from 'payload'
+
+import { userRole } from '@/access/roles'
+import { formatSessionWhen } from '@/lib/catalogue'
+import { getRemainingSeatsBySessionIds } from '@/lib/availability'
+import { ReservationRows } from './ReservationRows'
 
 const operations = [
   { title: 'Ateliers et tarifs', description: 'Modifier une fiche, un prix ou un acompte.', href: '/admin/collections/workshops' },
@@ -18,14 +24,72 @@ const pages = [
   { title: 'Menu et pied de page', description: 'Intitulés des liens et signature.', href: '/admin/globals/navigation' },
 ]
 
-export function MarieDashboard() {
+export async function MarieDashboard({ payload, user }: AdminViewServerProps) {
+  if (!user || !userRole(user)) return null
+  const access = { user, overrideAccess: false as const }
+  const upcoming = { greater_than_equal: new Date().toISOString() }
+  const [dates, bookings, toCollect] = await Promise.all([
+    payload.find({ ...access, collection: 'sessions', depth: 1, limit: 5, sort: 'startsAt',
+      context: { skipRemainingSeats: true },
+      where: { startsAt: upcoming, _status: { equals: 'published' }, state: { not_equals: 'cancelled' } },
+    }),
+    payload.find({ ...access, collection: 'reservations', depth: 2, limit: 6, sort: '-createdAt',
+      context: { skipRemainingSeats: true },
+    }),
+    payload.count({ ...access, collection: 'reservations',
+      where: { status: { equals: 'confirmed' }, balanceCents: { greater_than: 0 }, 'session.startsAt': upcoming, 'session.state': { not_equals: 'cancelled' } },
+    }),
+  ])
+  const seats = await getRemainingSeatsBySessionIds(payload, dates.docs.map(({ id }) => id))
   return (
     <section className="unica-admin-home" aria-labelledby="unica-admin-title">
-      <p className="unica-admin-eyebrow">UNICA MOSAÏQUE</p>
-      <h1 id="unica-admin-title">L’atelier de Marie</h1>
-      <Link className="unica-admin-primary" href="/admin/magasin/">
-        Ouvrir le mode magasin <span aria-hidden="true">↗</span>
-      </Link>
+      <header className="marie-dashboard-hero">
+        <div>
+          <p className="unica-admin-eyebrow">UNICA MOSAÏQUE</p>
+          <h1 id="unica-admin-title">L’atelier de Marie</h1>
+          <p>Les prochaines dates et les réservations, d’un coup d’œil.</p>
+        </div>
+        <Link className="unica-admin-primary" href="/admin/magasin/">
+          Ouvrir le mode magasin <span aria-hidden="true">↗</span>
+        </Link>
+      </header>
+      <dl className="marie-dashboard-totals">
+        <div><dt>Dates à venir</dt><dd>{dates.totalDocs}</dd></div>
+        <div><dt>Réservations enregistrées</dt><dd>{bookings.totalDocs}</dd></div>
+        <div><dt>Soldes à encaisser pour les dates à venir</dt><dd>{toCollect.totalDocs}</dd></div>
+      </dl>
+      <div className="marie-dashboard-panels">
+        <section>
+          <div className="marie-panel-heading">
+            <h2>Prochaines dates</h2>
+            <Link href="/admin/magasin/?action=date">Ajouter une date</Link>
+          </div>
+          {!dates.docs.length && <p>Aucune date à venir.</p>}
+          <ul className="marie-dashboard-dates">
+            {dates.docs.map((date) => {
+              const workshop = typeof date.workshop === 'object' ? date.workshop : null
+              const places = seats.get(String(date.id))
+              return (
+                <li key={date.id}>
+                  <div>
+                    <time dateTime={date.startsAt}>{formatSessionWhen(date.startsAt, date.endsAt)}</time>
+                    <Link href={`/admin/collections/sessions/${date.id}/`}>{workshop?.title ?? 'Atelier'}</Link>
+                    <small>{places === 0 ? 'Complet' : places == null ? 'Capacité à renseigner' : `${places} / ${date.capacity} places libres`}</small>
+                  </div>
+                  {places != null && places > 0 && <Link className="marie-inline-action" href={`/admin/magasin/?session=${date.id}`}>Inscrire</Link>}
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+        <section>
+          <div className="marie-panel-heading">
+            <h2>Dernières réservations</h2>
+            <Link href="/admin/collections/reservations/">Tout voir</Link>
+          </div>
+          <ReservationRows reservations={bookings.docs} />
+        </section>
+      </div>
       <h2 className="unica-admin-dashboard-heading">Pages du site</h2>
       <ul className="unica-admin-grid">
         {pages.map(({ title, description, href }) => (

@@ -1,16 +1,20 @@
+import { ReservationClientLink as ReservationClientLink_eacb07888e70e88a3785a23558a32b6b } from '../../../components/admin/ReservationClientLink'
 import { UnicaIcon as UnicaIcon_700165220d97158bc16274a0089e939f } from '../../../components/admin/UnicaGraphics'
 import { UnicaLogo as UnicaLogo_700165220d97158bc16274a0089e939f } from '../../../components/admin/UnicaGraphics'
 import { StoreNavigation as StoreNavigation_90c174a142e1adefcaef24a53ef88c2f } from '../../../components/admin/StoreNavigation'
 import { MarieDashboard as MarieDashboard_3ea8dda027355680d5d6254578c17714 } from '../../../components/admin/MarieDashboard'
+import { ClientView as ClientView_0ea7f44e6e484c9145105732d2b211ab } from '../../../components/admin/ClientView'
 import { StoreView as StoreView_a0ce4eb9e5f511821f454068ac65774c } from '../../../components/admin/StoreView'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 
 /** @type import('payload').ImportMap */
 export const importMap = {
+  "./components/admin/ReservationClientLink#ReservationClientLink": ReservationClientLink_eacb07888e70e88a3785a23558a32b6b,
   "./components/admin/UnicaGraphics#UnicaIcon": UnicaIcon_700165220d97158bc16274a0089e939f,
   "./components/admin/UnicaGraphics#UnicaLogo": UnicaLogo_700165220d97158bc16274a0089e939f,
   "./components/admin/StoreNavigation#StoreNavigation": StoreNavigation_90c174a142e1adefcaef24a53ef88c2f,
   "./components/admin/MarieDashboard#MarieDashboard": MarieDashboard_3ea8dda027355680d5d6254578c17714,
+  "./components/admin/ClientView#ClientView": ClientView_0ea7f44e6e484c9145105732d2b211ab,
   "./components/admin/StoreView#StoreView": StoreView_a0ce4eb9e5f511821f454068ac65774c,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1
 }

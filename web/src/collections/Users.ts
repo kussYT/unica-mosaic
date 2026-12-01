@@ -6,7 +6,7 @@ export const Users: CollectionConfig = {
   slug: 'users',
   labels: { singular: 'Utilisateur', plural: 'Utilisateurs' },
   admin: { useAsTitle: 'email' },
-  auth: true,
+  auth: { loginWithUsername: { allowEmailLogin: true, requireEmail: true, requireUsername: false } },
   access: {
     create: isAdmin,
     delete: isAdmin,

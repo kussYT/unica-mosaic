@@ -2,6 +2,8 @@
 
 import { useEffect, useState, type ReactNode } from 'react'
 
+import { useEditorial } from './LiveEditorial'
+import type { EditorialData } from '@/data/editorial-content'
 import { ArrowNorthEast } from './Icons'
 import { usePathname } from 'next/navigation'
 
@@ -12,14 +14,15 @@ const nav = [
   { href: '/#studio', key: 'studio' },
 ] as const
 
-type FrameLabels = Record<(typeof nav)[number]['key'] | 'contact' | 'footerTitle' | 'footerAccent' | 'footerContact' | 'footerSignature', string>
+const defaultNavigation: EditorialData = {}
 
 function normalize(pathname: string) {
   if (!pathname || pathname === '/') return '/'
   return pathname.endsWith('/') ? pathname : `${pathname}/`
 }
 
-export function SiteFrame({ children, labels }: { children: ReactNode; labels: FrameLabels }) {
+export function SiteFrame({ children, savedNavigation = defaultNavigation }: { children: ReactNode; savedNavigation?: EditorialData }) {
+  const labels = useEditorial('navigation', savedNavigation)
   const pathname = normalize(usePathname() || '/')
   const [open, setOpen] = useState(false)
   const year = new Date().getFullYear()
@@ -48,7 +51,7 @@ export function SiteFrame({ children, labels }: { children: ReactNode; labels: F
       <a className="skip-link" href="#contenu">
         Aller au contenu
       </a>
-      <header className="site-header">
+      <header className="site-header" data-preview-section="navigation-0">
         <a className="brand" href="/" aria-label="UNICA — Accueil">
           <img src="/images/logo-unica-h.svg" alt="UNICA, créations mosaïques" width="770" height="225" />
         </a>
@@ -70,27 +73,27 @@ export function SiteFrame({ children, labels }: { children: ReactNode; labels: F
               aria-current={link.href !== '/#studio' && pathname.startsWith(link.href) ? 'page' : undefined}
               onClick={() => setOpen(false)}
             >
-              {labels[link.key]}
+              {labels.text(link.key)}
             </a>
           ))}
           <a className="button button-small" href="/contact/" onClick={() => setOpen(false)}>
-            {labels.contact} <span aria-hidden="true"><ArrowNorthEast /></span>
+            {labels.text('contact')} <span aria-hidden="true"><ArrowNorthEast /></span>
           </a>
         </nav>
       </header>
       <main id="contenu">{children}</main>
-      <footer className="site-footer">
+      <footer className="site-footer" data-preview-section="navigation-1">
         <div className="footer-top">
           <a className="footer-brand" href="/" aria-label="UNICA — Accueil">
             <img src="/images/logo-unica-h.svg" width="770" height="225" alt="UNICA" />
           </a>
           <p>
-            {labels.footerTitle}
+            {labels.text('footerTitle')}
             <br />
-            <em>{labels.footerAccent}</em>
+            <em>{labels.text('footerAccent')}</em>
           </p>
           <a className="text-link" href="/contact/">
-            {labels.footerContact} <span aria-hidden="true"><ArrowNorthEast /></span>
+            {labels.text('footerContact')} <span aria-hidden="true"><ArrowNorthEast /></span>
           </a>
         </div>
         <div className="footer-bottom">
@@ -100,7 +103,7 @@ export function SiteFrame({ children, labels }: { children: ReactNode; labels: F
             <a href="/ateliers/">Ateliers</a>
             <a href="/contact/">Contact</a>
           </nav>
-          <span>{labels.footerSignature}</span>
+          <span>{labels.text('footerSignature')}</span>
         </div>
       </footer>
     </>

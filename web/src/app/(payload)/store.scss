@@ -47,7 +47,7 @@
   border-radius: 999px;
   background: var(--unica-paper);
 }
-.unica-store button[aria-pressed='true'] { background: var(--unica-yellow); }
+
 .unica-store button:disabled { cursor: default; opacity: .55; }
 .unica-store :is(a, button, select, input):focus-visible { outline: 3px solid #a9005d; outline-offset: 3px; }
 .unica-store-panel {
@@ -80,8 +80,35 @@
 .unica-store-feedback .is-success { color: #164932; background: #ddf2e5; }
 .unica-store-feedback .is-error { color: #771641; background: var(--unica-blush); }
 
+.unica-store-choices { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.unica-store .unica-store-choices button {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  text-align: left;
+  min-height: 120px;
+  padding: 1rem;
+  gap: .6rem;
+  border: 1px solid var(--unica-line);
+  border-radius: 20px;
+}
+.unica-store-choices button:first-child { background: var(--unica-yellow); }
+.unica-store-choices button:last-child { background: var(--unica-blush); }
+.unica-store-choices strong { display: block; font-size: 1rem; }
+.unica-store-choices small { display: block; margin-top: .5rem; font-size: .83rem; font-weight: 400; line-height: 1.45; }
+.unica-store-choices b { font-size: 1.25rem; }
+.unica-store .unica-store-change {
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--unica-plum);
+  margin: -.5rem 0 .65rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.unica-store-note { font-size: .88rem; }
 @media (max-width: 640px) {
-  .unica-store-choices { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; }
-  .unica-store-choices button { border-radius: 12px; padding: .4rem; font-size: .75rem; }
+  .unica-store-choices { grid-template-columns: minmax(0, 1fr); gap: .65rem; }
+  .unica-store .unica-store-choices button { min-height: 84px; align-items: center; }
   .unica-store-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

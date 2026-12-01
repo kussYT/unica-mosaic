@@ -3,6 +3,15 @@ import type { Field, GlobalConfig, Tab } from 'payload'
 import { isStaff } from '../access/roles'
 import { editorial, type EditorialPage } from '../data/editorial'
 
+const previewPath: Record<EditorialPage, string> = {
+  'page-accueil': '/',
+  'page-ateliers': '/ateliers/',
+  'page-creations': '/realisations/',
+  'page-boutique': '/boutique/',
+  'page-contact': '/contact/',
+  navigation: '/',
+}
+
 function image(name: string, label: string, hasMany = false): Field {
   return {
     name, label, type: 'upload', relationTo: 'media', hasMany,
@@ -46,7 +55,14 @@ export const EditorialPages: GlobalConfig[] = (Object.entries(editorial) as
   return {
     slug,
     label: page.label,
-    admin: { group: 'Pages du site' },
+    admin: {
+      group: 'Pages du site',
+      livePreview: {
+        openByDefault: true,
+        url: `${previewPath[slug]}?apercu=${slug}`,
+        breakpoints: [{ label: 'Mobile', name: 'mobile', width: 390, height: 844 }],
+      },
+    },
     access: { read: () => true, update: isStaff },
     fields: [{ type: 'tabs', tabs }],
   }

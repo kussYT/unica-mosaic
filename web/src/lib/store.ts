@@ -56,7 +56,7 @@ export async function createStoreReservation(payload: Payload, user: TypedUser, 
   const participants = positiveInteger(field(form, 'participants'), 'Indiquez le nombre de participants.')
   const firstName = field(form, 'firstName')
   const lastName = field(form, 'lastName')
-  const email = field(form, 'email', 254)
+  const email = field(form, 'email', 254).toLowerCase()
   if (!firstName || !lastName) throw new StoreInputError('Renseignez le prénom et le nom.')
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new StoreInputError('Vérifiez l’adresse e-mail.')
   const { docs: [date] } = await payload.find({

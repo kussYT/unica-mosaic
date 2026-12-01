@@ -1,4 +1,4 @@
-import type { EditorialImage } from '@/lib/editorial'
+import type { EditorialImage } from '@/data/editorial-content'
 import { homePaths } from '@/data/site'
 import { ArrowRight } from './Icons'
 

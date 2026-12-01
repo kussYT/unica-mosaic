@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import type { EditorialImage } from '@/lib/editorial'
+import type { EditorialImage } from '@/data/editorial-content'
 
 type PhotoCarouselProps = {
   names: string[]

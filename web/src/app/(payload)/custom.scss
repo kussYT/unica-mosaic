@@ -98,20 +98,32 @@
   font-family: var(--font-serif);
 }
 
-.unica-store-nav {
-  display: inline-flex;
-  align-items: center;
-  gap: .5rem;
-  padding: .55rem .8rem;
+.unica-nav-shortcuts {
+  display: grid;
+  gap: .45rem;
   margin-block: .75rem 1rem;
-  border-radius: 999px;
-  background: var(--unica-admin-yellow);
+}
+
+.unica-dashboard-nav,
+.unica-store-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  padding: .55rem .8rem;
+  border-radius: 12px;
   color: var(--unica-admin-plum);
   font-weight: 700;
   text-decoration: none;
 }
 
-.unica-store-nav:hover { text-decoration: underline; }
+.unica-dashboard-nav { background: var(--unica-admin-blush); }
+.unica-store-nav { background: var(--unica-admin-yellow); }
+
+.unica-nav-shortcuts a:hover {
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
 .unica-admin-logo { display: block; width: min(260px, 70vw); height: auto; }
 .unica-admin-icon { display: block; width: 30px; height: 30px; object-fit: contain; }
 .unica-admin-home { border-top: 4px solid var(--unica-admin-rose); }

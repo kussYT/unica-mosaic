@@ -198,6 +198,7 @@ Thème de l’administration : logo UNICA, palette crème et prune, actions rose
 - [ ] Préparer un guide de mise à jour pour Marie.
 
 ## Journal
+- 1 décembre 2026 : raccourci Tableau de bord en haut du menu de l’administration, retour depuis la rubrique Ateliers vérifié dans le navigateur.
 - 1 décembre 2026 : aperçu en direct des pages éditoriales, tableau de bord dates/réservations/paiements, fiches clients, mode magasin en trois actions et cartes d’activité compactes. Démonstration isolée en local avant validation.
 - 30 novembre 2026 : thème clair UNICA appliqué à tout Payload, y compris avec une préférence sombre enregistrée. Menu, tableau de bord et formulaire Accueil vérifiés en local.
 - 30 novembre 2026 : back-office par page, textes et médias éditables, blocs complémentaires et mode magasin pour les dates, réservations manuelles et stocks. Migration locale, build, verify, contrôles HTTP authentifiés et tests de concurrence réussis.

@@ -1,3 +1,5 @@
+@use './dashboard';
+
 .unica-admin-home {
   margin-bottom: 2rem;
   padding: clamp(1rem, 3vw, 2rem);
@@ -161,55 +163,6 @@
 .pill--style-warning { background: #fff0c2; color: #634700; }
 .pill--style-error { background: #f9dfeb; color: #771641; }
 
-.marie-dashboard-hero {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: .75rem 1.4rem;
-  background: var(--unica-admin-blush);
-  border-radius: 18px;
-  padding: clamp(1rem, 3vw, 2rem);
-}
-.unica-admin-home .marie-dashboard-hero h1 {
-  font-size: clamp(2.5rem, 6vw, 4.1rem);
-  line-height: .96;
-  letter-spacing: -.045em;
-}
-.marie-dashboard-hero p { margin-block: .4rem; }
-.marie-dashboard-hero .unica-admin-primary { margin: 0; gap: .5rem; }
-.marie-dashboard-totals, .marie-dashboard-panels {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: .75rem;
-  margin: .85rem 0;
-}
-.marie-dashboard-totals > div, .marie-dashboard-panels > section {
-  min-width: 0;
-  border: 1px solid var(--theme-border-color);
-  background: var(--unica-admin-paper);
-  border-radius: 16px;
-  padding: 1.05rem;
-}
-.marie-dashboard-totals dt { font-weight: 600; }
-.marie-dashboard-totals dd {
-  margin: .2rem 0 0;
-  font: 500 2.45rem/.9 var(--font-serif);
-}
-.marie-dashboard-panels { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); }
-.marie-panel-heading {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: .3rem .6rem;
-  margin-bottom: .65rem;
-}
-.marie-panel-heading h2 {
-  margin: 0;
-  font: 500 2.1rem/1 var(--font-serif);
-}
-.marie-panel-heading a { font-weight: 700; }
 .marie-dashboard-dates, .marie-reservation-list { list-style: none; margin: 0; padding: 0; }
 .marie-dashboard-dates li, .marie-reservation-list li {
   border-top: 1px solid var(--theme-border-color);
@@ -236,12 +189,6 @@
 .marie-payment--muted { background: var(--unica-admin-blush); }
 .marie-client { max-width: 880px; margin-inline: auto; }
 .marie-client .unica-admin-eyebrow { margin-top: 1.5rem; }
-@media (max-width: 1080px) {
-  .marie-dashboard-panels { grid-template-columns: minmax(0, 1fr); }
-}
 @media (max-width: 540px) {
-  .marie-dashboard-totals { grid-template-columns: minmax(0, 1fr); gap: .45rem; }
-  .marie-dashboard-totals > div { display: flex; justify-content: space-between; gap: .6rem; align-items: center; }
-  .marie-dashboard-totals dd { font-size: 2rem; }
   .marie-client { margin-inline: var(--gutter-h); }
 }

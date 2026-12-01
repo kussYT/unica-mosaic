@@ -1,9 +1,11 @@
 import Link from 'next/link'
+import type { CSSProperties } from 'react'
 import type { AdminViewServerProps } from 'payload'
 
 import { userRole } from '@/access/roles'
 import { formatSessionWhen } from '@/lib/catalogue'
 import { getRemainingSeatsBySessionIds } from '@/lib/availability'
+import { DashboardMenu } from './DashboardMenu'
 import { ReservationRows } from './ReservationRows'
 
 const operations = [
@@ -27,7 +29,8 @@ const pages = [
 export async function MarieDashboard({ payload, user }: AdminViewServerProps) {
   if (!user || !userRole(user)) return null
   const access = { user, overrideAccess: false as const }
-  const upcoming = { greater_than_equal: new Date().toISOString() }
+  const now = new Date()
+  const upcoming = { greater_than_equal: now.toISOString() }
   const [dates, bookings, toCollect] = await Promise.all([
     payload.find({ ...access, collection: 'sessions', depth: 1, limit: 5, sort: 'startsAt',
       context: { skipRemainingSeats: true },
@@ -41,22 +44,32 @@ export async function MarieDashboard({ payload, user }: AdminViewServerProps) {
     }),
   ])
   const seats = await getRemainingSeatsBySessionIds(payload, dates.docs.map(({ id }) => id))
+  const nextDate = dates.docs[0]
+  const capacity = nextDate?.capacity ?? 0
+  const available = nextDate ? seats.get(String(nextDate.id)) : null
+  const today = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', dateStyle: 'full' }).format(now)
   return (
-    <section className="unica-admin-home" aria-labelledby="unica-admin-title">
+    <section className="unica-admin-home marie-dashboard" aria-labelledby="unica-admin-title">
+      <DashboardMenu />
       <header className="marie-dashboard-hero">
         <div>
-          <p className="unica-admin-eyebrow">UNICA MOSAÏQUE</p>
+          <p className="marie-dashboard-today"><time dateTime={now.toISOString()}>{today}</time></p>
           <h1 id="unica-admin-title">L’atelier de Marie</h1>
-          <p>Les prochaines dates et les réservations, d’un coup d’œil.</p>
         </div>
         <Link className="unica-admin-primary" href="/admin/magasin/">
-          Ouvrir le mode magasin <span aria-hidden="true">↗</span>
+          En magasin <span aria-hidden="true">↗</span>
         </Link>
       </header>
       <dl className="marie-dashboard-totals">
-        <div><dt>Dates à venir</dt><dd>{dates.totalDocs}</dd></div>
-        <div><dt>Réservations enregistrées</dt><dd>{bookings.totalDocs}</dd></div>
-        <div><dt>Soldes à encaisser pour les dates à venir</dt><dd>{toCollect.totalDocs}</dd></div>
+        <div className="marie-metric marie-metric--calendar">
+          <dt>Dates à venir</dt><dd>{dates.totalDocs}</dd>
+        </div>
+        <div className="marie-metric marie-metric--bookings">
+          <dt>Réservations enregistrées</dt><dd>{bookings.totalDocs}</dd>
+        </div>
+        <div className="marie-metric marie-metric--balance">
+          <dt>Soldes à encaisser</dt><dd>{toCollect.totalDocs}</dd><small>Sur les prochaines dates</small>
+        </div>
       </dl>
       <div className="marie-dashboard-panels">
         <section>
@@ -64,6 +77,13 @@ export async function MarieDashboard({ payload, user }: AdminViewServerProps) {
             <h2>Prochaines dates</h2>
             <Link href="/admin/magasin/?action=date">Ajouter une date</Link>
           </div>
+          {capacity > 0 && available != null && (
+            <div className="marie-next-capacity">
+              <span className="marie-capacity-ring" aria-hidden="true"
+                style={{ '--seats-free': `${Math.min(100, available / capacity * 100)}%` } as CSSProperties} />
+              <div><strong>{available} / {capacity}</strong><span>Places libres à la prochaine date</span></div>
+            </div>
+          )}
           {!dates.docs.length && <p>Aucune date à venir.</p>}
           <ul className="marie-dashboard-dates">
             {dates.docs.map((date) => {
@@ -74,7 +94,7 @@ export async function MarieDashboard({ payload, user }: AdminViewServerProps) {
                   <div>
                     <time dateTime={date.startsAt}>{formatSessionWhen(date.startsAt, date.endsAt)}</time>
                     <Link href={`/admin/collections/sessions/${date.id}/`}>{workshop?.title ?? 'Atelier'}</Link>
-                    <small>{places === 0 ? 'Complet' : places == null ? 'Capacité à renseigner' : `${places} / ${date.capacity} places libres`}</small>
+                    <small>{places === 0 ? 'Complet' : places == null ? 'Capacité à renseigner' : `${places} / ${date.capacity} ${places === 1 ? 'place libre' : 'places libres'}`}</small>
                   </div>
                   {places != null && places > 0 && <Link className="marie-inline-action" href={`/admin/magasin/?session=${date.id}`}>Inscrire</Link>}
                 </li>

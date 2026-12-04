@@ -69,8 +69,18 @@ npm run assets -- "C:/chemin/vers/Assets-Classes"
 ```
 Montserrat et Cormorant Garamond sont hébergées localement via Fontsource (licences dans leurs packages). Cormorant remplace provisoirement Arsenica.
 
+## VPS de Marie
+
+Le site n’accepte sa base que si `UNICA_RUNTIME=production` et que `DATABASE_URL` vise `unica_mosaic` sur `127.0.0.1:5432`. Une adresse distante, la base de préproduction et les autres bases du serveur sont refusées. Le modèle est `deploy/production/env.example`, le service `deploy/production/unica-mosaic.service` écoute sur `127.0.0.1:3030`.
+
+Avant de démarrer, `npm run check:reception` dans `web/` liste les clés manquantes sans les afficher. Stripe a besoin de `STRIPE_SECRET_KEY`, de `STRIPE_WEBHOOK_SECRET` pour les ateliers et de `STRIPE_PRODUCT_WEBHOOK_SECRET` pour les kits. Une clé `sk_live_` n’est prise que si `NODE_ENV=production` et `STRIPE_ALLOW_LIVE=true`. Les deux webhooks Stripe reçoivent `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed` et `checkout.session.expired`, sur `/api/stripe/webhook` et `/api/stripe/product-webhook`.
+
+Resend a besoin de `RESEND_API_KEY`, d’un expéditeur (`BOOKING_FROM_EMAIL` ou `CONTACT_FROM_EMAIL`), de `BOOKING_NOTIFY_EMAIL`, et pour le formulaire privé de `CONTACT_FROM_EMAIL`, `CONTACT_TO_EMAIL` et `CONTACT_PUBLIC_ORIGIN`. Sans ces valeurs, aucun paiement ni aucun e-mail n’est annoncé comme réussi.
+
+Le premier compte Marie se crée une fois, avec `npm run seed:admin`, après avoir posé `PAYLOAD_ADMIN_EMAIL` et un mot de passe d’au moins 12 caractères. `noindex` reste jusqu’au lancement validé.
+
 ## Contact et publication
-Le formulaire conserve les données seulement dans la page et produit un brouillon copiable/téléchargeable. Renseigner site.email prépare un e-mail dans la messagerie du visiteur, sans l'envoyer automatiquement. Service d'envoi serveur et réservation restent à réaliser.
+Le formulaire privé envoie par Resend seulement lorsque la clé, l’expéditeur et le destinataire sont présents. Sinon il reste un brouillon local, sans succès annoncé. Les réservations d’atelier et les kits passent par Stripe Checkout.
 Version locale avec noindex et robots bloquant l'indexation. Domaine, SEO final, coordonnées, mentions légales et contenus à valider.
 
 La préproduction est `https://unica-preview.versatech-dev.fr`. Les pages du site sont accessibles sans connexion, avec `noindex` et `robots.txt` conservés. Le back-office `/admin/` utilise les comptes Payload. Le service systemd `unica-mosaic-preview` écoute seulement sur `127.0.0.1:3028`. Son dossier est `/var/www/unica-mosaic-preview`, son environnement `/etc/unica-mosaic-preview.env`, et les identifiants Payload sont dans `/etc/unica-mosaic-preview.access`, lisible seulement par root. Node 24.22.2 est isolé dans `/opt/node-v24.22.2` ; le Node déjà présent n’a pas été remplacé.

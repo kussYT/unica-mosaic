@@ -198,6 +198,7 @@ Thème de l’administration : logo UNICA, palette crème et prune, actions rose
 - [ ] Préparer un guide de mise à jour pour Marie.
 
 ## Journal
+- 4 décembre 2026 : le serveur de Marie accepte uniquement la base `unica_mosaic` sur `127.0.0.1:5432` quand `UNICA_RUNTIME=production`. `npm run check:reception` liste les clés Stripe, Resend et Payload manquantes sans les afficher. Le paiement d’un kit reste fermé tant que son webhook manque. `noindex` conservé. Aucun déploiement.
 - 1 décembre 2026 : version `596857b` déployée sur la préproduction UNICA. Migration du nom d’utilisateur appliquée, accueil accessible directement, noindex conservé et connexion Payload vérifiée après renouvellement du mot de passe admin. Stripe de test reste à configurer.
 - 1 décembre 2026 : bouton Réserver depuis le calendrier, l’agenda et la fiche. Quantité, acompte et paiement intégral vérifiés dans le navigateur, création Checkout simulée et capacité contrôlée par les tests. Paiement Stripe hébergé à vérifier lorsque la clé de test et le secret webhook seront configurés.
 - 1 décembre 2026 : tableau de bord en widgets, jauge des places de la prochaine date et menu rose translucide replié à l’ouverture. Contrôle navigateur sur ordinateur et à 390 px, y compris retour depuis Ateliers.

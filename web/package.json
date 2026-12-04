@@ -15,6 +15,7 @@
     "migrate": "cross-env NODE_OPTIONS=--no-deprecation payload migrate",
     "migrate:create": "cross-env NODE_OPTIONS=--no-deprecation payload migrate:create",
     "seed:admin": "cross-env NODE_OPTIONS=--no-deprecation node --env-file=.env --import tsx ./scripts/ensure-admin.ts",
+    "check:reception": "node --import tsx ./scripts/check-reception.ts",
     "seed:workshops": "cross-env NODE_OPTIONS=--no-deprecation node --env-file=.env --import tsx ./scripts/seed-workshops.ts",
     "verify:mail-resend": "node --import tsx ./scripts/verify-mail-resend.ts",
     "verify": "node --env-file=.env ./scripts/verify.mjs && node --env-file=.env --import tsx ./scripts/verify-catalog.ts && node --env-file=.env --import tsx ./scripts/verify-reservations.ts && node --env-file=.env --import tsx ./scripts/verify-stripe-booking.ts && node --env-file=.env --conditions=react-server --import tsx ./scripts/verify-kit-order.ts && node --import tsx ./scripts/verify-mail-resend.ts"

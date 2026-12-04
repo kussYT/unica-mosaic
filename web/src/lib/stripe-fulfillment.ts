@@ -1,6 +1,7 @@
 import type { Payload } from 'payload'
 import type Stripe from 'stripe'
 
+import { settlementForStripeAmount } from '@/lib/booking'
 import { formatMoney, sendBookingEmails } from '@/lib/mail'
 import { getStripe, stripeConfigured } from '@/lib/stripe'
 
@@ -75,6 +76,18 @@ export async function confirmPaidReservation(
       ? checkoutSession.payment_intent
       : checkoutSession.payment_intent?.id || null
 
+  if (checkoutSession.payment_status !== 'paid') {
+    return { reservation, unpaid: true as const }
+  }
+
+  if (
+    reservation.paymentStatus === 'exception' &&
+    paymentIntent &&
+    reservation.stripePaymentIntentId === paymentIntent
+  ) {
+    return { reservation, exception: true as const }
+  }
+
   if (reservation.status === 'confirmed' && reservation.paymentStatus === 'paid') {
     if (reservation.stripePaymentIntentId && paymentIntent && reservation.stripePaymentIntentId === paymentIntent) {
       return { reservation, alreadyConfirmed: true as const }
@@ -83,6 +96,8 @@ export async function confirmPaidReservation(
       return { reservation, alreadyConfirmed: true as const }
     }
   }
+
+  const note = (line: string) => [reservation.adminNote, line].filter(Boolean).join('\n')
 
   if (reservation.status === 'cancelled' || reservation.status === 'expired') {
     const updated = await payload.update({
@@ -94,19 +109,49 @@ export async function confirmPaidReservation(
         paymentStatus: 'exception',
         stripeCheckoutSessionId: checkoutSession.id,
         stripePaymentIntentId: paymentIntent || reservation.stripePaymentIntentId,
-        adminNote: [
-          reservation.adminNote,
+        adminNote: note(
           `Exception : paiement Stripe reçu (${formatMoney(paidCents)}) alors que la réservation était ${reservation.status}. Réconciliation manuelle requise.`,
-        ]
-          .filter(Boolean)
-          .join('\n'),
+        ),
       },
     })
     return { reservation: updated, exception: true as const }
   }
 
-  const total = typeof reservation.totalCents === 'number' ? reservation.totalCents : paidCents
-  const nextPaid = Math.min(total, Math.max(0, paidCents))
+  const settlement =
+    checkoutSession.currency === 'eur'
+      ? settlementForStripeAmount(
+          {
+            paymentMode: reservation.paymentMode,
+            totalCents: reservation.totalCents,
+            depositCents: reservation.depositCents,
+          },
+          paidCents,
+        )
+      : null
+
+  if (!settlement) {
+    if (reservation.status === 'confirmed' && reservation.paymentStatus === 'paid') {
+      return { reservation, alreadyConfirmed: true as const }
+    }
+    const expectedDeposit =
+      typeof reservation.depositCents === 'number' ? formatMoney(reservation.depositCents) : 'inconnu'
+    const expectedTotal = typeof reservation.totalCents === 'number' ? formatMoney(reservation.totalCents) : 'inconnu'
+    const updated = await payload.update({
+      collection: 'reservations',
+      id: reservation.id,
+      overrideAccess: true,
+      context: { skipCapacityGuard: true },
+      data: {
+        paymentStatus: 'exception',
+        stripeCheckoutSessionId: checkoutSession.id,
+        stripePaymentIntentId: paymentIntent || reservation.stripePaymentIntentId,
+        adminNote: note(
+          `Exception : Stripe indique ${formatMoney(paidCents)} (${checkoutSession.currency || 'devise absente'}), attendu l’acompte ${expectedDeposit} ou l’intégralité ${expectedTotal}. Place non confirmée.`,
+        ),
+      },
+    })
+    return { reservation: updated, amountMismatch: true as const }
+  }
 
   try {
     const updated = await payload.update({
@@ -116,8 +161,8 @@ export async function confirmPaidReservation(
       data: {
         status: 'confirmed',
         paymentStatus: 'paid',
-        paidCents: nextPaid,
-        balanceCents: Math.max(0, total - nextPaid),
+        paidCents: settlement.paidCents,
+        balanceCents: settlement.balanceCents,
         confirmedAt: reservation.confirmedAt || new Date().toISOString(),
         stripeCheckoutSessionId: checkoutSession.id,
         stripePaymentIntentId: paymentIntent,
@@ -137,8 +182,8 @@ export async function confirmPaidReservation(
             ? parisWhen(String(session.startsAt), String(session.endsAt))
             : 'Date à confirmer',
         participants: updated.participants,
-        paidCents: nextPaid,
-        balanceCents: Math.max(0, total - nextPaid),
+        paidCents: settlement.paidCents,
+        balanceCents: settlement.balanceCents,
         practicalInfo: workshop?.practicalInfo || session?.place || null,
       })
       await payload.update({
@@ -243,7 +288,7 @@ export async function reconcileHeldReservation(payload: Payload, reservation: {
   const stripe = getStripe()
   const checkout = await stripe.checkout.sessions.retrieve(checkoutId)
 
-  if (checkout.status === 'complete' && (checkout.payment_status === 'paid' || checkout.payment_status === 'no_payment_required')) {
+  if (checkout.status === 'complete' && checkout.payment_status === 'paid') {
     return (await confirmPaidReservation(payload, checkout)).reservation
   }
 
@@ -293,13 +338,16 @@ export async function processStripeEvent(payload: Payload, event: Stripe.Event) 
   switch (event.type) {
     case 'checkout.session.completed': {
       const session = event.data.object as Stripe.Checkout.Session
-      if (session.payment_status === 'paid' || session.payment_status === 'no_payment_required') {
+      if (session.payment_status === 'paid') {
         return confirmPaidReservation(payload, session)
       }
       return { pendingAsync: true as const, session }
     }
     case 'checkout.session.async_payment_succeeded': {
       const session = event.data.object as Stripe.Checkout.Session
+      if (session.payment_status !== 'paid') {
+        return { pendingAsync: true as const, session }
+      }
       return confirmPaidReservation(payload, session)
     }
     case 'checkout.session.async_payment_failed': {

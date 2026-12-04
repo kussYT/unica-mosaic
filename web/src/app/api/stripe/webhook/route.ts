@@ -10,7 +10,10 @@ export const dynamic = 'force-dynamic'
 
 export async function POST(request: Request) {
   if (stripeLiveKeyRejected()) {
-    return NextResponse.json({ error: 'Clé live refusée.' }, { status: 503 })
+    return NextResponse.json(
+      { error: 'Clé Stripe live refusée. Elle n’est acceptée que si NODE_ENV=production et STRIPE_ALLOW_LIVE=true.' },
+      { status: 503 },
+    )
   }
   if (!stripeConfigured()) {
     return NextResponse.json({ error: 'Stripe non configuré.' }, { status: 503 })

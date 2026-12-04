@@ -17,6 +17,15 @@ export const metadata: Metadata = pageMeta(
 
 type Args = { searchParams: Promise<{ session_id?: string }> }
 
+function customerMailNotice(note: string | null | undefined) {
+  if (!note) return null
+  if (note.includes('E-mail client non envoyé')) return 'L’e-mail de confirmation n’a pas pu être envoyé.'
+  if (note.includes('E-mail client envoyé.')) {
+    return 'Un e-mail de confirmation a été envoyé à l’adresse indiquée lors de la réservation.'
+  }
+  return null
+}
+
 export default async function ReservationReturnPage({ searchParams }: Args) {
   const { session_id: checkoutId } = await searchParams
 
@@ -53,6 +62,7 @@ export default async function ReservationReturnPage({ searchParams }: Args) {
     reservation?.status === 'confirmed' ||
     checkout.payment_status === 'paid' ||
     checkout.payment_status === 'no_payment_required'
+  const mailNotice = confirmed ? customerMailNotice(reservation?.adminNote) : null
 
   return (
     <section className="section wrap booking-page">
@@ -60,7 +70,8 @@ export default async function ReservationReturnPage({ searchParams }: Args) {
       <h1>{confirmed ? 'Merci' : 'Paiement reçu'}</h1>
       {confirmed ? (
         <>
-          <p>Votre réservation est enregistrée. Un e-mail de confirmation sera envoyé lorsque le service d’envoi sera branché.</p>
+          <p>Votre réservation est enregistrée.</p>
+          {mailNotice ? <p>{mailNotice}</p> : null}
           <ul className="booking-result">
             <li>Référence interne : {reservation?.id ?? '—'}</li>
             <li>Montant réglé en ligne : {formatEuros(paid)}</li>

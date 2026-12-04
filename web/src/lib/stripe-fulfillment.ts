@@ -130,7 +130,8 @@ export async function confirmPaidReservation(
         session && typeof session.workshop === 'object' && session.workshop ? session.workshop : null
       const mail = await sendBookingEmails({
         toCustomer: updated.email,
-        customerName: `${updated.firstName} ${updated.lastName}`,
+        firstName: updated.firstName,
+        lastName: updated.lastName,
         workshopTitle: workshop?.title || 'Atelier UNICA',
         whenLabel:
           session?.startsAt && session?.endsAt
@@ -150,8 +151,8 @@ export async function confirmPaidReservation(
           confirmationEmailSentAt: new Date().toISOString(),
           adminNote: [
             updated.adminNote,
-            !mail.customer.sent ? `E-mail client non envoyé : ${mail.customer.reason}` : null,
-            !mail.staff.sent ? `Notification Marie non envoyée : ${mail.staff.reason}` : null,
+            mail.customer.sent ? 'E-mail client envoyé.' : `E-mail client non envoyé : ${mail.customer.reason ?? 'raison inconnue.'}`,
+            mail.staff.sent ? 'Notification Marie envoyée.' : `Notification Marie non envoyée : ${mail.staff.reason ?? 'raison inconnue.'}`,
           ]
             .filter(Boolean)
             .join('\n'),

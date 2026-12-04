@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server'
 
 import config from '@payload-config'
 import { KitOrderError, startKitCheckout } from '@/lib/kit-order'
-import { stripeConfigured, stripeLiveKeyRejected } from '@/lib/stripe'
+import { stripeConfigured, stripeKitCheckoutConfigured, stripeLiveKeyRejected } from '@/lib/stripe'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -18,7 +18,13 @@ export async function POST(request: Request) {
   }
   if (!stripeConfigured()) {
     return NextResponse.json(
-      { error: 'Le paiement en ligne n’est pas encore configuré (clé Stripe de test manquante).' },
+      { error: 'Le paiement en ligne n’est pas encore configuré (clé Stripe manquante).' },
+      { status: 503 },
+    )
+  }
+  if (!stripeKitCheckoutConfigured()) {
+    return NextResponse.json(
+      { error: 'Le paiement du kit n’est pas encore ouvert : le webhook des kits manque.' },
       { status: 503 },
     )
   }

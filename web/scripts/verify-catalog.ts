@@ -15,6 +15,10 @@ assert(databaseTargetError('postgresql://unica_preview:secret@127.0.0.1:5432/uni
 assert(databaseTargetError('postgresql://unica_preview:secret@127.0.0.1:5432/unica_mosaic_preview', undefined, 'production') !== null, 'La préproduction est acceptée sans mode dédié')
 assert(databaseTargetError('postgresql://unica_preview:secret@51.210.244.3:5432/unica_mosaic_preview', 'preview', 'production') !== null, 'Une base distante est acceptée')
 assert(databaseTargetError('postgresql://unica_local:secret@127.0.0.1:5432/versatech_os', 'preview', 'production') !== null, 'Une autre base locale est acceptée')
+assert(databaseTargetError('postgresql://unica:secret@127.0.0.1:5432/unica_mosaic', 'production', 'production') === null, 'La base de production locale est refusée')
+assert(databaseTargetError('postgresql://unica:secret@127.0.0.1:5432/unica_mosaic_preview', 'production', 'production') !== null, 'La préproduction est acceptée comme production')
+assert(databaseTargetError('postgresql://unica:secret@127.0.0.1:5433/unica_mosaic_local', 'production', 'production') !== null, 'La base de développement est acceptée comme production')
+assert(databaseTargetError('postgresql://unica:secret@51.210.244.3:5432/unica_mosaic', 'production', 'production') !== null, 'Une base de production distante est acceptée')
 
 const payload = await getPayload({ config })
 const stamp = Date.now()

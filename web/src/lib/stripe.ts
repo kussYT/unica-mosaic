@@ -19,6 +19,9 @@ export const stripeConfigured = () => {
 export const stripeCheckoutConfigured = () =>
   stripeConfigured() && Boolean(process.env.STRIPE_WEBHOOK_SECRET?.startsWith('whsec_'))
 
+export const stripeKitCheckoutConfigured = () =>
+  stripeConfigured() && Boolean(process.env.STRIPE_PRODUCT_WEBHOOK_SECRET?.startsWith('whsec_'))
+
 export const getStripe = () => {
   if (stripeLiveKeyRejected()) {
     throw new Error(

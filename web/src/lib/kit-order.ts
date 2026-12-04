@@ -3,7 +3,10 @@ import type Stripe from 'stripe'
 
 import { formatEuros } from '@/lib/calendar'
 import { orderMailConfig, sendKitOrderEmails } from '@/lib/order-mail'
+import { sellableAfterHolds } from '@/lib/product-inventory'
 import { CHECKOUT_HOLD_MINUTES, getStripe, siteUrl } from '@/lib/stripe'
+
+export { sellableAfterHolds }
 
 export const KIT_KIND = 'mosaic-kit'
 export const KIT_HANDOVER = 'Remise à confirmer avec l’atelier. Aucun montant de livraison n’est ajouté.'
@@ -143,6 +146,33 @@ const poolOf = (payload: Payload) =>
     }
   ).pool
 
+const HOLD_GRACE_MS = 60_000
+
+const holdDeadline = (fromMs = Date.now()) =>
+  new Date(fromMs + CHECKOUT_HOLD_MINUTES * 60_000 + HOLD_GRACE_MS)
+
+const heldByOthers = async (client: QueryClient, productId: number, excludeOrderId: number | null) => {
+  const { rows } = await client.query<{ held: unknown }>(
+    `SELECT COALESCE(SUM(quantity), 0)::int AS held
+     FROM kit_stock_holds
+     WHERE product_id = $1
+       AND released_at IS NULL
+       AND held_until > NOW()
+       AND ($2::integer IS NULL OR order_id <> $2)`,
+    [productId, excludeOrderId],
+  )
+  return asInt(rows[0]?.held)
+}
+
+const releaseKitHold = async (client: { query: QueryClient['query'] }, orderId: number) => {
+  await client.query(
+    `UPDATE kit_stock_holds
+     SET released_at = COALESCE(released_at, NOW())
+     WHERE order_id = $1 AND released_at IS NULL`,
+    [orderId],
+  )
+}
+
 const paymentIntentId = (checkout: Stripe.Checkout.Session) => {
   if (typeof checkout.payment_intent === 'string') return checkout.payment_intent
   return checkout.payment_intent?.id || null
@@ -171,7 +201,7 @@ export const exceptionSentence = (reason: ExceptionReason | null) => {
   return 'Le kit n’était plus disponible au moment de la confirmation. La commande n’est pas acceptée et le stock n’a pas changé.'
 }
 
-const lockPublishedKit = async (client: QueryClient, productId: number) => {
+const lockPublishedKit = async (client: QueryClient, productId: number, excludeOrderId: number | null = null) => {
   const { rows } = await client.query<{
     id: number
     title: string
@@ -180,7 +210,7 @@ const lockPublishedKit = async (client: QueryClient, productId: number) => {
     stock: unknown
     status: string | null
   }>(
-    `SELECT id, title, slug, price_cents, stock, _status AS status
+    `SELECT id, title, slug, price_cents, stock::int AS stock, _status AS status
      FROM products WHERE id = $1 FOR UPDATE`,
     [productId],
   )
@@ -194,8 +224,10 @@ const lockPublishedKit = async (client: QueryClient, productId: number) => {
     [productId],
   )
   const available = inventory.rows[0] ? asInt(inventory.rows[0].stock) : catalogStock
-  if (available === null || available < 0) return null
-  return { id: product.id, title: product.title, slug: product.slug, priceCents, stock: available }
+  const held = await heldByOthers(client, productId, excludeOrderId)
+  const sellable = available === null ? null : held === null ? null : sellableAfterHolds(available, held)
+  if (available === null || available < 0 || sellable === null) return null
+  return { id: product.id, title: product.title, slug: product.slug, priceCents, inventory: available, sellable }
 }
 
 export async function readKitForSale(payload: Payload, productId: number, quantity: number) {
@@ -204,7 +236,7 @@ export async function readKitForSale(payload: Payload, productId: number, quanti
   try {
     await client.query('BEGIN')
     const product = await lockPublishedKit(client, productId)
-    if (!product || stockAfterSale(product.stock, quantity) === null) {
+    if (!product || stockAfterSale(product.sellable, quantity) === null) {
       await client.query('ROLLBACK')
       closed = true
       if (!product) throw new KitOrderError('Ce kit n’est pas en vente.')
@@ -212,7 +244,13 @@ export async function readKitForSale(payload: Payload, productId: number, quanti
     }
     await client.query('COMMIT')
     closed = true
-    return product
+    return {
+      id: product.id,
+      title: product.title,
+      slug: product.slug,
+      priceCents: product.priceCents,
+      stock: product.sellable,
+    }
   } catch (error) {
     if (!closed) await client.query('ROLLBACK').catch(() => null)
     throw error
@@ -377,6 +415,7 @@ export async function applyPaidKitCheckout(payload: Payload, checkout: Stripe.Ch
       throw new KitOrderError('Commande introuvable.')
     }
     if (row.payment_status === 'paid' || row.payment_status === 'exception') {
+      await releaseKitHold(client, row.id)
       view = await viewFromRow(client, row)
       await client.query('COMMIT')
     } else {
@@ -397,6 +436,7 @@ export async function applyPaidKitCheckout(payload: Payload, checkout: Stripe.Ch
 
       if (!sameSession) {
         await markException(client, row, 'session', checkout, 'Session Stripe différente. Stock inchangé.')
+        await releaseKitHold(client, row.id)
       } else if (!amountOk || quantity === null) {
         await markException(
           client,
@@ -405,14 +445,18 @@ export async function applyPaidKitCheckout(payload: Payload, checkout: Stripe.Ch
           checkout,
           `Montant reçu ${formatEuros(typeof checkout.amount_total === 'number' ? checkout.amount_total : 0)} différent du prix du kit. Stock inchangé.`,
         )
+        await releaseKitHold(client, row.id)
       } else if (!row.product_id) {
         await markException(client, row, 'unavailable', checkout, 'Kit introuvable au moment du paiement. Stock inchangé.')
+        await releaseKitHold(client, row.id)
       } else {
-        const product = await lockPublishedKit(client, row.product_id)
-        const next = product ? stockAfterSale(product.stock, quantity) : null
+        const product = await lockPublishedKit(client, row.product_id, row.id)
+        const nextInventory = product ? stockAfterSale(product.inventory, quantity) : null
+        const reserved = product ? stockAfterSale(product.sellable, quantity) : null
         if (!product) {
           await markException(client, row, 'unavailable', checkout, 'Kit plus en vente au moment du paiement. Stock inchangé.')
-        } else if (next === null) {
+          await releaseKitHold(client, row.id)
+        } else if (reserved === null || nextInventory === null) {
           await markException(
             client,
             row,
@@ -420,11 +464,13 @@ export async function applyPaidKitCheckout(payload: Payload, checkout: Stripe.Ch
             checkout,
             'Paiement reçu, stock insuffisant. Aucune quantité retirée, stock non négatif.',
           )
+          await releaseKitHold(client, row.id)
         } else {
+          // Baisse du stock inventaire, pas du stock affichable : les autres retenues restent comptées à part.
           await client.query(
             `INSERT INTO product_inventory (product_id, stock) VALUES ($1, $2)
              ON CONFLICT (product_id) DO UPDATE SET stock = EXCLUDED.stock`,
-            [product.id, next],
+            [product.id, nextInventory],
           )
           await client.query(
             `UPDATE orders SET
@@ -437,6 +483,7 @@ export async function applyPaidKitCheckout(payload: Payload, checkout: Stripe.Ch
              WHERE id = $1`,
             [row.id, checkout.id, intent],
           )
+          await releaseKitHold(client, row.id)
         }
       }
       const fresh = await loadOrderRow(client, orderId)
@@ -469,9 +516,12 @@ export async function closeUnpaidKitCheckout(payload: Payload, checkout: Stripe.
     depth: 0,
     overrideAccess: true,
   }).catch(() => null)
-  if (!current || current.paymentStatus !== 'pending') return current
+  if (!current || current.paymentStatus !== 'pending') {
+    if (current) await releaseKitHold(poolOf(payload), orderId)
+    return current
+  }
   if (checkout.status !== 'expired' && checkout.payment_status !== 'unpaid') return current
-  return payload.update({
+  const updated = await payload.update({
     collection: 'orders',
     id: orderId,
     overrideAccess: true,
@@ -481,27 +531,58 @@ export async function closeUnpaidKitCheckout(payload: Payload, checkout: Stripe.
       adminNote: 'Paiement non abouti. Stock inchangé.',
     },
   })
+  await releaseKitHold(poolOf(payload), orderId)
+  return updated
+}
+
+export async function holdKitForCheckout(payload: Payload, input: Parameters<typeof parseKitBuyer>[0]) {
+  const buyer = parseKitBuyer(input)
+  const client = await poolOf(payload).connect()
+  let closed = false
+  try {
+    await client.query('BEGIN')
+    const product = await lockPublishedKit(client, buyer.productId)
+    if (!product || stockAfterSale(product.sellable, buyer.quantity) === null) {
+      await client.query('ROLLBACK')
+      closed = true
+      if (!product) throw new KitOrderError('Ce kit n’est pas en vente.')
+      throw new KitOrderError('Le stock est insuffisant pour cette quantité.', 409)
+    }
+    const amountCents = kitAmountCents(product.priceCents, buyer.quantity)
+    const inserted = await client.query<{ id: number }>(
+      `INSERT INTO orders (
+         product_id, quantity, first_name, last_name, email, phone, amount_cents,
+         payment_status, created_at, updated_at
+       ) VALUES ($1, $2, $3, $4, $5, $6, $7, 'pending', NOW(), NOW())
+       RETURNING id`,
+      [product.id, buyer.quantity, buyer.firstName, buyer.lastName, buyer.email, buyer.phone, amountCents],
+    )
+    const orderId = asInt(inserted.rows[0]?.id)
+    if (orderId === null) throw new KitOrderError('La commande n’a pas pu être ouverte.', 500)
+    await client.query(
+      `INSERT INTO kit_stock_holds (order_id, product_id, quantity, held_until)
+       VALUES ($1, $2, $3, $4)`,
+      [orderId, product.id, buyer.quantity, holdDeadline()],
+    )
+    await client.query('COMMIT')
+    closed = true
+    return {
+      orderId,
+      amountCents,
+      quantity: buyer.quantity,
+      email: buyer.email,
+      product: { id: product.id, title: product.title, priceCents: product.priceCents },
+    }
+  } catch (error) {
+    if (!closed) await client.query('ROLLBACK').catch(() => null)
+    throw error
+  } finally {
+    client.release()
+  }
 }
 
 export async function startKitCheckout(payload: Payload, input: Parameters<typeof parseKitBuyer>[0]) {
-  const buyer = parseKitBuyer(input)
-  const product = await readKitForSale(payload, buyer.productId, buyer.quantity)
-  const amountCents = kitAmountCents(product.priceCents, buyer.quantity)
-  const order = await payload.create({
-    collection: 'orders',
-    overrideAccess: true,
-    context: { kitCheckout: true },
-    data: {
-      product: product.id,
-      quantity: buyer.quantity,
-      firstName: buyer.firstName,
-      lastName: buyer.lastName,
-      email: buyer.email,
-      phone: buyer.phone,
-      amountCents,
-      paymentStatus: 'pending',
-    },
-  })
+  const held = await holdKitForCheckout(payload, input)
 
   try {
     const expiresAt = Math.floor(Date.now() / 1000) + CHECKOUT_HOLD_MINUTES * 60
@@ -510,18 +591,18 @@ export async function startKitCheckout(payload: Payload, input: Parameters<typeo
         mode: 'payment',
         expires_at: expiresAt,
         success_url: `${siteUrl()}/boutique/retour/?session_id={CHECKOUT_SESSION_ID}`,
-        cancel_url: `${siteUrl()}/boutique/annulation/?order=${order.id}`,
-        customer_email: buyer.email,
-        client_reference_id: String(order.id),
+        cancel_url: `${siteUrl()}/boutique/annulation/?order=${held.orderId}`,
+        customer_email: held.email,
+        client_reference_id: String(held.orderId),
         payment_method_types: ['card'],
         line_items: [
           {
-            quantity: buyer.quantity,
+            quantity: held.quantity,
             price_data: {
               currency: 'eur',
-              unit_amount: product.priceCents,
+              unit_amount: held.product.priceCents,
               product_data: {
-                name: product.title,
+                name: held.product.title,
                 description: `Paiement intégral. ${KIT_HANDOVER}`,
               },
             },
@@ -529,34 +610,42 @@ export async function startKitCheckout(payload: Payload, input: Parameters<typeo
         ],
         metadata: {
           kind: KIT_KIND,
-          orderId: String(order.id),
-          productId: String(product.id),
-          quantity: String(buyer.quantity),
-          amountCents: String(amountCents),
+          orderId: String(held.orderId),
+          productId: String(held.product.id),
+          quantity: String(held.quantity),
+          amountCents: String(held.amountCents),
         },
         payment_intent_data: {
           metadata: {
             kind: KIT_KIND,
-            orderId: String(order.id),
-            productId: String(product.id),
+            orderId: String(held.orderId),
+            productId: String(held.product.id),
           },
         },
       },
-      { idempotencyKey: `unica-kit-${order.id}` },
+      { idempotencyKey: `unica-kit-${held.orderId}` },
     )
     if (!checkout.url) throw new KitOrderError('Stripe n’a pas renvoyé d’URL de paiement.', 502)
     await payload.update({
       collection: 'orders',
-      id: order.id,
+      id: held.orderId,
       overrideAccess: true,
       context: { kitOrderWrite: true },
       data: { stripeCheckoutSessionId: checkout.id },
     })
-    return { url: checkout.url, orderId: order.id, amountCents }
+    if (typeof checkout.expires_at === 'number') {
+      await poolOf(payload).query(
+        `UPDATE kit_stock_holds
+         SET held_until = $2
+         WHERE order_id = $1 AND released_at IS NULL`,
+        [held.orderId, new Date(checkout.expires_at * 1000 + HOLD_GRACE_MS)],
+      ).catch(() => null)
+    }
+    return { url: checkout.url, orderId: held.orderId, amountCents: held.amountCents }
   } catch (error) {
     await payload.update({
       collection: 'orders',
-      id: order.id,
+      id: held.orderId,
       overrideAccess: true,
       context: { kitOrderWrite: true },
       data: {
@@ -564,6 +653,7 @@ export async function startKitCheckout(payload: Payload, input: Parameters<typeo
         adminNote: 'Paiement non ouvert : la session Stripe n’a pas été créée. Stock inchangé.',
       },
     }).catch(() => null)
+    await releaseKitHold(poolOf(payload), held.orderId).catch(() => null)
     throw error
   }
 }
@@ -576,9 +666,18 @@ export async function abandonKitCheckout(payload: Payload, orderId: number) {
     overrideAccess: true,
   }).catch(() => null)
   if (!order) return 'missing' as const
-  if (order.paymentStatus === 'paid') return 'paid' as const
-  if (order.paymentStatus === 'exception') return 'exception' as const
-  if (order.paymentStatus === 'failed') return 'failed' as const
+  if (order.paymentStatus === 'paid') {
+    await releaseKitHold(poolOf(payload), order.id)
+    return 'paid' as const
+  }
+  if (order.paymentStatus === 'exception') {
+    await releaseKitHold(poolOf(payload), order.id)
+    return 'exception' as const
+  }
+  if (order.paymentStatus === 'failed') {
+    await releaseKitHold(poolOf(payload), order.id)
+    return 'failed' as const
+  }
   if (!order.stripeCheckoutSessionId) {
     await payload.update({
       collection: 'orders',
@@ -587,6 +686,7 @@ export async function abandonKitCheckout(payload: Payload, orderId: number) {
       context: { kitOrderWrite: true },
       data: { paymentStatus: 'failed', adminNote: 'Paiement quitté avant Stripe. Stock inchangé.' },
     })
+    await releaseKitHold(poolOf(payload), order.id)
     return 'failed' as const
   }
 
@@ -606,6 +706,7 @@ export async function abandonKitCheckout(payload: Payload, orderId: number) {
     context: { kitOrderWrite: true },
     data: { paymentStatus: 'failed', adminNote: 'Paiement non terminé. Stock inchangé.' },
   })
+  await releaseKitHold(poolOf(payload), order.id)
   return 'failed' as const
 }
 

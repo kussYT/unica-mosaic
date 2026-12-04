@@ -9,7 +9,7 @@ import { getProductStocks } from '@/lib/product-inventory'
 
 import { StoreForms } from './StoreForms'
 
-export async function StoreView({ payload, user }: AdminViewServerProps) {
+export async function StoreView({ payload, user, searchParams }: AdminViewServerProps) {
   if (!user) redirect('/admin/login/?redirect=%2Fadmin%2Fmagasin%2F')
   if (!userRole(user)) notFound()
   const [workshops, dates, products] = await Promise.all([
@@ -37,12 +37,14 @@ export async function StoreView({ payload, user }: AdminViewServerProps) {
         <Link href="/admin/" className="unica-store-brand">
           <img src="/images/logo-unica-h.svg" alt="UNICA Mosaïque" width="770" height="225" />
         </Link>
-        <Link href="/admin/" className="unica-store-back">← Back-office complet</Link>
+        <Link href="/admin/" className="unica-store-back">← Tableau de bord</Link>
       </header>
       <div className="unica-store-body">
         <h1>En magasin<span>.</span></h1>
         <StoreForms
           today={parisToday().key}
+          requestedAction={typeof searchParams?.action === 'string' ? searchParams.action : undefined}
+          requestedSession={typeof searchParams?.session === 'string' ? searchParams.session : undefined}
           workshops={workshops.docs.map(({ id, title, slug }) => ({ id, label: slug === 'recolle-toi-meuf' ? 'Recolle-toi Meuf' : title }))}
           sessions={sessions}
           products={products.docs.map(({ id, title, stock }) => ({ id, label: title, stock: stocks.get(id) ?? stock }))}

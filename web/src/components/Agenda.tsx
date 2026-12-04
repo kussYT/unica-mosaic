@@ -1,46 +1,44 @@
-import { formatSessionWhen, type PublicSession } from '@/lib/catalogue'
-import { stripeConfigured } from '@/lib/stripe'
+import { ActivityCard, reservationLink } from '@/components/ActivityCard'
+import { formatEuros } from '@/lib/calendar'
+import type { CalendarSession } from '@/lib/calendar'
+import { formatSessionWhen } from '@/lib/catalogue'
 
-export function Agenda({ sessions, heading = true }: { sessions: PublicSession[]; heading?: boolean }) {
-  const checkoutAvailable = stripeConfigured()
+export function Agenda({ sessions, detail = false }: { sessions: CalendarSession[]; detail?: boolean }) {
+  const dayFormat = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', weekday: 'short', day: 'numeric', month: 'short' })
   return (
     <section className="section wrap agenda" id="agenda" aria-label="Prochaines sessions">
-      {heading ? (
-        <div className="section-heading">
-          <div>
-            <p className="eyebrow">LES PROCHAINES DATES</p>
-            <h2>
-              L’agenda
-              <br />
-              <em>de l’atelier.</em>
-            </h2>
-          </div>
-          <p>{checkoutAvailable ? 'Choisissez une date pour voir les places disponibles.' : 'Les prochaines dates sont affichées ici. La réservation en ligne est actuellement indisponible.'}</p>
+      <div className="section-heading">
+        <div>
+          <p className="eyebrow">LES PROCHAINES DATES</p>
+          <h2>{detail ? 'Choisir une date' : 'L’agenda de l’atelier.'}</h2>
         </div>
-      ) : null}
+      </div>
       {sessions.length === 0 ? (
         <p className="quiet-note">Aucune session n’est programmée pour le moment. Les dates confirmées apparaîtront ici.</p>
+      ) : detail ? (
+        <ol className="agenda-list agenda-details">
+          {sessions.map((session) => {
+            const reserve = reservationLink(session)
+            return (
+              <li key={session.id} id={`date-${session.id}`}>
+                <h3><time dateTime={session.startsAt}>{formatSessionWhen(session.startsAt, session.endsAt)}</time></h3>
+                {session.place && <p>{session.place}</p>}
+                <p>{[
+                  session.priceCents == null ? null : formatEuros(session.priceCents),
+                  session.depositCents ? `Acompte ${formatEuros(session.depositCents)}` : null,
+                  session.state === 'full' ? 'Complet' : session.remainingSeats == null ? null
+                    : `${session.remainingSeats} place${session.remainingSeats > 1 ? 's restantes' : ' restante'}`,
+                ].filter(Boolean).join(' · ')}</p>
+                {reserve && <a className="button button-small" href={reserve.href}>{reserve.label}</a>}
+              </li>
+            )
+          })}
+        </ol>
       ) : (
-        <ol className="agenda-list">
+        <ol className="agenda-list agenda-activities">
           {sessions.map((session) => (
             <li key={session.id}>
-              <time dateTime={session.startsAt}>{formatSessionWhen(session.startsAt, session.endsAt)}</time>
-              <a href={`/ateliers/${session.workshopSlug}/`}>{session.workshopTitle}</a>
-              {session.place ? <span>{session.place}</span> : null}
-              {session.capacity ? <span>{session.capacity} participants maximum</span> : null}
-              {typeof session.remainingSeats === 'number' ? (
-                <span>{session.remainingSeats} place{session.remainingSeats > 1 ? 's' : ''} restante{session.remainingSeats > 1 ? 's' : ''}</span>
-              ) : null}
-              {session.state === 'full' ? <strong>Session complète</strong> : null}
-              {checkoutAvailable && session.priceCents != null &&
-              session.depositCents != null &&
-              typeof session.remainingSeats === 'number' &&
-              session.remainingSeats > 0 &&
-              session.state === 'scheduled' ? (
-                <a className="button button-small" href={`/reserver?session=${session.id}`}>
-                  Réserver
-                </a>
-              ) : null}
+              <ActivityCard session={session} day={dayFormat.format(new Date(session.startsAt))} />
             </li>
           ))}
         </ol>

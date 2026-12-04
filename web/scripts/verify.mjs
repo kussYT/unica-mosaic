@@ -32,12 +32,16 @@ assert(home.text.includes('Le calendrier'), 'Le calendrier manque sur l’accuei
 const calendarDemo = process.env.VERIFY_CALENDAR_DEMO === '1'
 if (calendarDemo) {
   assert(home.text.includes('calendar-day has-session'), 'Les dates de démonstration ne sont pas signalées')
-  assert(home.text.includes('places restantes'), 'La disponibilité manque sur la carte')
-  if (process.env.STRIPE_SECRET_KEY?.startsWith('sk_test_')) {
-    assert(home.text.includes('payment=deposit') && home.text.includes('payment=full'), 'Le choix du paiement manque sur la carte')
-  } else {
-    assert(!home.text.includes('payment=deposit') && !home.text.includes('payment=full'), 'Paiement proposé sans Stripe de test')
-    assert(home.text.includes('Réservation en ligne indisponible'), 'État du paiement indisponible manquant')
+  assert(home.text.includes('activity-card') && home.text.includes('Voir plus'), 'La carte d’activité ou son lien manque')
+  const reservationPath = home.text.match(/href="(\/reserver\/\?session=\d+)"/)?.[1]
+  assert(Boolean(reservationPath), 'Le bouton Réserver doit ouvrir la commande')
+  if (reservationPath) {
+    const booking = await responseOf(reservationPath)
+    assert(booking.response.status === 200, 'La commande ne s’ouvre pas')
+    assert(booking.text.includes('Nombre de places') && booking.text.includes('Continuer vers le paiement'), 'La sélection des places ou le paiement manque')
+    const stripeReady = process.env.STRIPE_SECRET_KEY?.startsWith('sk_test_') &&
+      process.env.STRIPE_WEBHOOK_SECRET?.startsWith('whsec_')
+    if (!stripeReady) assert(booking.text.includes('Le paiement en ligne est indisponible'), 'État du paiement indisponible manquant')
   }
 } else {
   assert(!home.text.includes('€'), 'Un prix est apparu sur l’accueil')
@@ -60,7 +64,7 @@ assert(
     workshop.text.includes('Les places ne sont retenues qu’après démarrage du paiement Stripe.'),
   'La fiche atelier n’explique pas les conditions de réservation',
 )
-assert(!workshop.text.includes('Réserver'), 'La fiche atelier propose une réservation')
+if (!calendarDemo) assert(!workshop.text.includes('href="/reserver/?session='), 'La fiche atelier propose une réservation sans date')
 assert(!workshop.text.includes('Payer'), 'La fiche atelier propose un paiement')
 
 const workshopsPage = await responseOf('/ateliers/')

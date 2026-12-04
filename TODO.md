@@ -198,6 +198,11 @@ Thème de l’administration : logo UNICA, palette crème et prune, actions rose
 - [ ] Préparer un guide de mise à jour pour Marie.
 
 ## Journal
+- 1 décembre 2026 : version `596857b` déployée sur la préproduction UNICA. Migration du nom d’utilisateur appliquée, accueil accessible directement, noindex conservé et connexion Payload vérifiée après renouvellement du mot de passe admin. Stripe de test reste à configurer.
+- 1 décembre 2026 : bouton Réserver depuis le calendrier, l’agenda et la fiche. Quantité, acompte et paiement intégral vérifiés dans le navigateur, création Checkout simulée et capacité contrôlée par les tests. Paiement Stripe hébergé à vérifier lorsque la clé de test et le secret webhook seront configurés.
+- 1 décembre 2026 : tableau de bord en widgets, jauge des places de la prochaine date et menu rose translucide replié à l’ouverture. Contrôle navigateur sur ordinateur et à 390 px, y compris retour depuis Ateliers.
+- 1 décembre 2026 : raccourci Tableau de bord en haut du menu de l’administration, retour depuis la rubrique Ateliers vérifié dans le navigateur.
+- 1 décembre 2026 : aperçu en direct des pages éditoriales, tableau de bord dates/réservations/paiements, fiches clients, mode magasin en trois actions et cartes d’activité compactes. Démonstration isolée en local avant validation.
 - 30 novembre 2026 : thème clair UNICA appliqué à tout Payload, y compris avec une préférence sombre enregistrée. Menu, tableau de bord et formulaire Accueil vérifiés en local.
 - 30 novembre 2026 : back-office par page, textes et médias éditables, blocs complémentaires et mode magasin pour les dates, réservations manuelles et stocks. Migration locale, build, verify, contrôles HTTP authentifiés et tests de concurrence réussis.
 - 9 novembre 2026 : l’introduction vidéo se rejoue à chaque chargement ou actualisation de l’accueil. Elle ne revient pas pendant une navigation interne. Durée 5,53 s, bouton « Passer l’intro », Échap, fondu et mouvement réduit conservés. Contrôle local : F5 relance la vidéo, le retour depuis les ateliers ne la relance pas.

@@ -125,6 +125,7 @@ export const Reservations: CollectionConfig = {
   labels: { singular: 'Réservation', plural: 'Réservations' },
   admin: {
     useAsTitle: 'lastName',
+    components: { edit: { beforeDocumentControls: ['./components/admin/ReservationClientLink#ReservationClientLink'] } },
     group: 'Ateliers et inscriptions',
     defaultColumns: [
       'lastName',

@@ -7,8 +7,9 @@ import '@fontsource/cormorant-garamond/latin-500.css'
 import '@fontsource/cormorant-garamond/latin-500-italic.css'
 import '../../../../src/styles/global.css'
 import '@/styles/editorial.css'
+import '@/styles/activity.css'
 
-import { getEditorial } from '@/lib/editorial'
+import { getEditorialData } from '@/lib/editorial'
 import { SiteFrame } from '@/components/SiteFrame'
 
 export const viewport: Viewport = {
@@ -36,30 +37,19 @@ export const metadata: Metadata = {
 }
 
 export default async function SiteLayout({ children }: { children: ReactNode }) {
-  const content = await getEditorial('navigation')
-  const labels = {
-    creations: content.text('creations'),
-    workshops: content.text('workshops'),
-    shop: content.text('shop'),
-    studio: content.text('studio'),
-    contact: content.text('contact'),
-    footerTitle: content.text('footerTitle'),
-    footerAccent: content.text('footerAccent'),
-    footerContact: content.text('footerContact'),
-    footerSignature: content.text('footerSignature'),
-  }
+  const savedNavigation = await getEditorialData('navigation')
   return (
     <html lang="fr" suppressHydrationWarning>
       <head>
         <script
           dangerouslySetInnerHTML={{
             __html:
-              "(function(){var home=location.pathname==='/'||location.pathname==='';document.documentElement.classList.toggle('is-home',home);if(!home)return;if(location.hash){document.documentElement.classList.add('intro-seen');return;}var nav=performance.getEntriesByType('navigation')[0];var type=nav&&nav.type;var play=type==='reload';if(!play&&type!=='back_forward'){try{play=!document.referrer||new URL(document.referrer).origin!==location.origin;}catch(e){play=true;}}if(!play)document.documentElement.classList.add('intro-seen');})();",
+              "(function(){var home=location.pathname==='/'||location.pathname==='';document.documentElement.classList.toggle('is-home',home);if(!home)return;if(location.hash||new URLSearchParams(location.search).has('apercu')){document.documentElement.classList.add('intro-seen');return;}var nav=performance.getEntriesByType('navigation')[0];var type=nav&&nav.type;var play=type==='reload';if(!play&&type!=='back_forward'){try{play=!document.referrer||new URL(document.referrer).origin!==location.origin;}catch(e){play=true;}}if(!play)document.documentElement.classList.add('intro-seen');})();",
           }}
         />
       </head>
       <body>
-        <SiteFrame labels={labels}>{children}</SiteFrame>
+        <SiteFrame savedNavigation={savedNavigation}>{children}</SiteFrame>
       </body>
     </html>
   )

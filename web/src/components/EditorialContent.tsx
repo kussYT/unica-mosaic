@@ -1,5 +1,5 @@
 import { Fragment } from 'react'
-import type { EditorialImage, EditorialSection } from '@/lib/editorial'
+import type { EditorialImage, EditorialSection } from '@/data/editorial-content'
 
 export function EditorialLines({ text }: { text: string }) {
   return text.split('\n').map((line, index) => (
@@ -16,9 +16,9 @@ export function EditorialPhoto({ photo, className, eager }: {
     width={photo.width} height={photo.height} loading={eager ? 'eager' : 'lazy'} />
 }
 
-export function EditorialSections({ sections }: { sections: EditorialSection[] }) {
+export function EditorialSections({ sections, preview }: { sections: EditorialSection[]; preview?: string }) {
   return sections.map(({ id, title, text, photo }, index) => (
-    <section className={`section wrap editorial-section${photo ? ' split' : ''}`} key={id ?? index}>
+    <section className={`section wrap editorial-section${photo ? ' split' : ''}`} key={id ?? index} data-preview-section={index === 0 && preview ? `${preview}-blocs` : undefined}>
       <div>
         <h2>{title}</h2>
         {text && <p><EditorialLines text={text} /></p>}

@@ -49,27 +49,21 @@ export default async function ReservationReturnPage({ searchParams }: Args) {
       ? reservation.balanceCents
       : Math.max(0, (reservation?.totalCents || 0) - paid)
 
-  const confirmed =
-    reservation?.status === 'confirmed' ||
-    checkout.payment_status === 'paid' ||
-    checkout.payment_status === 'no_payment_required'
+  const confirmed = reservation?.status === 'confirmed' && reservation.paymentStatus !== 'exception'
 
   return (
     <section className="section wrap booking-page">
       <p className="eyebrow">RÉSERVATION</p>
-      <h1>{confirmed ? 'Merci' : 'Paiement reçu'}</h1>
+      <h1>{confirmed ? 'Réservation confirmée' : 'Paiement en cours de vérification'}</h1>
       {confirmed ? (
         <>
-          <p>Votre réservation est enregistrée. Un e-mail de confirmation sera envoyé lorsque le service d’envoi sera branché.</p>
+          <p>Votre réservation est enregistrée.</p>
           <ul className="booking-result">
             <li>Référence interne : {reservation?.id ?? '—'}</li>
             <li>Montant réglé en ligne : {formatEuros(paid)}</li>
             <li>
               {balance > 0 ? `Solde à régler sur place : ${formatEuros(balance)}` : 'Aucun solde sur place'}
             </li>
-            {reservation?.paymentStatus === 'exception' ? (
-              <li>Attention : une réconciliation manuelle est nécessaire. Marie a été alertée dans l’admin.</li>
-            ) : null}
           </ul>
         </>
       ) : (

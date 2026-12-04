@@ -1,12 +1,13 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
+import { canBookSession, reservationLink } from '@/components/ActivityCard'
 import { Agenda } from '@/components/Agenda'
 import { ArrowLeft, ArrowNorthEast } from '@/components/Icons'
 import { Photo } from '@/components/Photo'
-import { stripeConfigured } from '@/lib/stripe'
+import { stripeCheckoutConfigured } from '@/lib/stripe'
 import { workshopFacts } from '@/data/site'
-import { formatDuration, formatEuros, getPublicWorkshops, getUpcomingSessions } from '@/lib/catalogue'
+import { formatDuration, formatEuros, getPublicWorkshops, getCalendarSessions } from '@/lib/catalogue'
 import { pageMeta } from '@/lib/meta'
 import '@/styles/agenda.css'
 
@@ -49,14 +50,16 @@ export default async function WorkshopPage({ params }: Args) {
   const workshops = await getPublicWorkshops()
   const workshop = workshops.find((item) => item.slug === slug)
   if (!workshop) notFound()
-  const sessions = await getUpcomingSessions(slug)
+  const sessions = await getCalendarSessions(slug)
   const price = workshop.priceCents == null ? 'À confirmer' : formatEuros(workshop.priceCents)
   const deposit = workshop.depositCents == null ? null : formatEuros(workshop.depositCents)
   const facts = workshopFacts[slug]
   const minutes = workshop.durationMinutes ?? facts?.durationMinutes
   const duration = minutes == null ? null : formatDuration(minutes)
   const video = workshopVideos[slug]
-  const checkoutAvailable = stripeConfigured()
+  const checkoutAvailable = stripeCheckoutConfigured()
+  const bookable = sessions.filter(canBookSession)
+  const request = sessions.map((session) => reservationLink(session)).find(Boolean)
 
   return (
     <>
@@ -86,17 +89,12 @@ export default async function WorkshopPage({ params }: Args) {
             </p>
           )}
           {facts?.audience && <p className="workshop-audience">{facts.audience}</p>}
-          {checkoutAvailable && sessions.some(
-            (session) =>
-              session.priceCents != null &&
-              session.depositCents != null &&
-              typeof session.remainingSeats === 'number' &&
-              session.remainingSeats > 0 &&
-              session.state === 'scheduled',
-          ) ? (
-            <a className="button" href={`#agenda`}>
-              Voir les dates et réserver <span aria-hidden="true"><ArrowNorthEast /></span>
+          {bookable.length > 0 ? (
+            <a className="button" href={bookable.length === 1 ? reservationLink(bookable[0])?.href : '#agenda'}>
+              {bookable.length === 1 ? 'Réserver' : 'Choisir une date et réserver'} <span aria-hidden="true"><ArrowNorthEast /></span>
             </a>
+          ) : request ? (
+            <a className="button" href="#agenda">Choisir une date <span aria-hidden="true"><ArrowNorthEast /></span></a>
           ) : (
             <a className="button" href={`/contact/?sujet=${encodeURIComponent(workshop.name)}`}>
               Préparer ma demande <span aria-hidden="true"><ArrowNorthEast /></span>
@@ -150,7 +148,7 @@ export default async function WorkshopPage({ params }: Args) {
           </dl>
         </aside>
       </section>
-      <Agenda sessions={sessions} heading={false} />
+      <Agenda sessions={sessions} detail />
       <section className="section wrap other-workshops">
         <h2>
           Encore un peu <em>curieux ?</em>

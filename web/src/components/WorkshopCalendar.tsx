@@ -2,7 +2,7 @@
 
 import { useMemo, useState, type KeyboardEvent } from 'react'
 
-import { Photo } from '@/components/Photo'
+import { ActivityCard } from '@/components/ActivityCard'
 import { ArrowLeft, ArrowRight } from '@/components/Icons'
 import {
   WEEKDAYS,
@@ -10,11 +10,8 @@ import {
   dayAvailability,
   dayLabel,
   dayStatusLabel,
-  formatDuration,
-  formatEuros,
   monthLabel,
   parisDay,
-  parisTime,
   parisToday,
   shiftMonth,
   type CalendarSession,
@@ -24,9 +21,8 @@ const monthIndex = (year: number, month: number) => year * 12 + month
 
 export type CalendarHeading = { eyebrow: string; title: string; accent: string }
 
-export function WorkshopCalendar({ sessions, checkoutAvailable, heading }: {
+export function WorkshopCalendar({ sessions, heading }: {
   sessions: CalendarSession[]
-  checkoutAvailable: boolean
   heading: CalendarHeading
 }) {
   const today = useMemo(() => parisToday(), [])
@@ -190,56 +186,7 @@ export function WorkshopCalendar({ sessions, checkoutAvailable, heading }: {
               <div className="calendar-events">
                 {selectedParts ? <p className="eyebrow">{dayLabel(selectedParts[0], selectedParts[1], selectedParts[2])}</p> : null}
                 {chosen.map((session) => (
-                  <article className={`calendar-card tone-${session.tone}`} key={session.id}>
-                    <div className="calendar-photo">
-                      {session.imageUrl ? (
-                        <img src={session.imageUrl} alt={session.alt} />
-                      ) : session.image ? (
-                        <Photo name={session.image} alt={session.alt} sizes="(max-width: 900px) 90vw, 28vw" />
-                      ) : null}
-                    </div>
-                    <div className="calendar-copy">
-                      <p className="eyebrow">{session.label}</p>
-                      <h3>{session.workshopTitle}</h3>
-                      <p className="calendar-time">
-                        <time dateTime={session.startsAt}>{parisTime(session.startsAt)}</time>
-                        {' – '}
-                        <time dateTime={session.endsAt}>{parisTime(session.endsAt)}</time>
-                      </p>
-                      {session.summary ? <p>{session.summary}</p> : null}
-                      <ul>
-                        <li>{session.priceCents == null ? 'Tarif à confirmer' : formatEuros(session.priceCents)}</li>
-                        {session.depositCents != null ? <li>Acompte {formatEuros(session.depositCents)}</li> : null}
-                        {session.durationMinutes != null ? <li>{formatDuration(session.durationMinutes)}</li> : null}
-                        {session.place ? <li>{session.place}</li> : null}
-                        {session.capacity != null ? <li>{session.capacity} participants maximum</li> : null}
-                        {typeof session.remainingSeats === 'number' ? <li>{session.remainingSeats} places restantes</li> : null}
-                        {session.state === 'full' ? <li>Session complète</li> : null}
-                      </ul>
-                      <div className="calendar-actions">
-                        <a href={`/ateliers/${session.workshopSlug}/`}>Voir l’atelier</a>
-                        {checkoutAvailable && session.priceCents != null &&
-                        session.depositCents != null &&
-                        typeof session.remainingSeats === 'number' &&
-                        session.remainingSeats > 0 &&
-                        session.state === 'scheduled' ? (
-                          <>
-                            {session.depositCents > 0 && session.depositCents < session.priceCents ? (
-                              <a className="button button-small" href={`/reserver?session=${session.id}&payment=deposit`}>
-                                Choisir l’acompte
-                              </a>
-                            ) : null}
-                            <a className="button button-small" href={`/reserver?session=${session.id}&payment=full`}>
-                              Choisir le paiement intégral
-                            </a>
-                          </>
-                        ) : null}
-                      </div>
-                      {!checkoutAvailable && session.state === 'scheduled' && (
-                        <p>Réservation en ligne indisponible. <a href={`/contact/?sujet=${encodeURIComponent(session.workshopTitle)}#formulaire`}>Demander des informations</a></p>
-                      )}
-                    </div>
-                  </article>
+                  <ActivityCard key={session.id} session={session} />
                 ))}
               </div>
             ) : (

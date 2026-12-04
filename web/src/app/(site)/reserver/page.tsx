@@ -5,92 +5,70 @@ import { getPayload } from 'payload'
 import config from '@payload-config'
 import { BookingForm } from '@/components/BookingForm'
 import { ArrowLeft } from '@/components/Icons'
-import { buildBookingQuote } from '@/lib/booking'
+import { BookingUnavailableError, loadBookableSession } from '@/lib/booking'
+import { offersDeposit } from '@/lib/booking-pricing'
 import { formatSessionWhen } from '@/lib/catalogue'
 import { pageMeta } from '@/lib/meta'
-import { stripeConfigured, stripeLiveKeyRejected } from '@/lib/stripe'
+import { stripeCheckoutConfigured } from '@/lib/stripe'
 import '@/styles/booking.css'
 
 export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = pageMeta(
   'Réserver un atelier',
-  'Choisissez votre session, le nombre de participants et réglez l’acompte ou la totalité via Stripe.',
+  'Choisissez le nombre de participants et consultez le montant de votre réservation.',
 )
 
-type Args = { searchParams: Promise<{ session?: string; payment?: string }> }
+type Args = { searchParams: Promise<{ session?: string | string[]; payment?: string }> }
 
 export default async function ReservePage({ searchParams }: Args) {
   const { session: sessionId, payment } = await searchParams
-  const initialPaymentChoice = payment === 'full' ? 'full' : 'deposit'
-  if (!sessionId) notFound()
-
-  if (stripeLiveKeyRejected()) {
-    return (
-      <section className="section wrap booking-page">
-        <h1>Paiement indisponible</h1>
-        <p>Les clés Stripe live sont désactivées sur ce site.</p>
-      </section>
-    )
-  }
-
-  if (!stripeConfigured()) {
-    return (
-      <section className="section wrap booking-page">
-        <div className="wrap breadcrumb">
-          <a href="/#calendrier">
-            <ArrowLeft /> Retour au calendrier
-          </a>
-        </div>
-        <h1>Réservation bientôt disponible</h1>
-        <p>
-          Le parcours de paiement n’est pas encore branché (clé Stripe de test manquante). Les places ne sont pas
-          retenues depuis cette page.
-        </p>
-      </section>
-    )
-  }
-
+  if (typeof sessionId !== 'string') notFound()
+  const payload = await getPayload({ config })
   try {
-    const payload = await getPayload({ config })
-    const quote = await buildBookingQuote(payload, sessionId, 1, initialPaymentChoice)
+    const session = await loadBookableSession(payload, sessionId)
+    const checkoutAvailable = stripeCheckoutConfigured()
+    const initialPaymentChoice = payment !== 'full' && offersDeposit(session.unitPriceCents, session.unitDepositCents)
+      ? 'deposit'
+      : 'full'
     return (
       <section className="section wrap booking-page">
         <div className="breadcrumb">
-          <a href={`/ateliers/${quote.workshopSlug}/`}>
-            <ArrowLeft /> {quote.workshopTitle}
+          <a href={`/ateliers/${session.workshopSlug}/#date-${session.sessionId}`}>
+            <ArrowLeft /> {session.workshopTitle}
           </a>
         </div>
         <div className="booking-layout">
           <div>
             <p className="eyebrow">RÉSERVATION</p>
-            <h1>
-              Réserver
-              <br />
-              <em>votre place.</em>
-            </h1>
-            <p>
-              Les montants affichés viennent des tarifs publiés de l’atelier. Le paiement se poursuit sur Stripe
-              Checkout, en mode test uniquement.
-            </p>
+            <h1>Réserver<br /><em>vos places.</em></h1>
+            <p>Choisissez le nombre de places pour cette séance.</p>
           </div>
           <BookingForm
+            checkoutAvailable={checkoutAvailable}
             initialPaymentChoice={initialPaymentChoice}
             session={{
-              sessionId: String(quote.sessionId),
-              workshopTitle: quote.workshopTitle,
-              workshopSlug: quote.workshopSlug,
-              whenLabel: formatSessionWhen(quote.startsAt, quote.endsAt),
-              place: quote.place,
-              remainingSeats: quote.remainingSeats,
-              unitPriceCents: quote.unitPriceCents,
-              unitDepositCents: quote.unitDepositCents,
+              sessionId: String(session.sessionId),
+              workshopTitle: session.workshopTitle,
+              startsAt: session.startsAt,
+              whenLabel: formatSessionWhen(session.startsAt, session.endsAt),
+              place: session.place,
+              remainingSeats: session.remainingSeats,
+              unitPriceCents: session.unitPriceCents,
+              unitDepositCents: session.unitDepositCents,
             }}
           />
         </div>
       </section>
     )
-  } catch {
-    notFound()
+  } catch (error) {
+    if (!(error instanceof BookingUnavailableError)) throw error
+    return (
+      <section className="section wrap booking-page">
+        <h1>Date indisponible</h1>
+        <p>{error.message}</p>
+        <a className="button" href="/ateliers/#agenda">Voir les autres dates</a>
+      </section>
+    )
   }
 }

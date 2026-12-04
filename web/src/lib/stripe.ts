@@ -7,6 +7,9 @@ export const stripeConfigured = () => {
   return key.startsWith('sk_test_')
 }
 
+export const stripeCheckoutConfigured = () =>
+  stripeConfigured() && Boolean(process.env.STRIPE_WEBHOOK_SECRET?.startsWith('whsec_'))
+
 export const stripeLiveKeyRejected = () => {
   const key = process.env.STRIPE_SECRET_KEY || ''
   return key.startsWith('sk_live_')
@@ -24,7 +27,13 @@ export const getStripe = () => {
   })
 }
 
-export const siteUrl = () => {
-  const raw = process.env.NEXT_PUBLIC_SITE_URL || process.env.SITE_URL || 'http://127.0.0.1:3000'
-  return raw.replace(/\/$/, '')
+export const siteUrl = (requestUrl?: string) => {
+  const configured = process.env.SITE_URL || process.env.NEXT_PUBLIC_SITE_URL
+  if (configured) return new URL(configured).origin
+  if (process.env.UNICA_RUNTIME === 'preview') return 'https://unica-preview.versatech-dev.fr'
+  if (requestUrl) {
+    const url = new URL(requestUrl)
+    if (['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)) return url.origin
+  }
+  return 'http://127.0.0.1:3000'
 }

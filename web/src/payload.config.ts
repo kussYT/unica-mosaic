@@ -32,6 +32,12 @@ export default buildConfig({
       beforeNavLinks: ['./components/admin/StoreNavigation#StoreNavigation'],
       views: {
         dashboard: { Component: './components/admin/MarieDashboard#MarieDashboard' },
+        client: {
+          Component: './components/admin/ClientView#ClientView',
+          path: '/clients/:id',
+          exact: true,
+          meta: { title: 'Fiche client' },
+        },
         magasin: {
           Component: './components/admin/StoreView#StoreView',
           path: '/magasin',

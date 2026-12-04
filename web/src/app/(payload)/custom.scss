@@ -1,3 +1,5 @@
+@use './dashboard';
+
 .unica-admin-home {
   margin-bottom: 2rem;
   padding: clamp(1rem, 3vw, 2rem);
@@ -98,20 +100,32 @@
   font-family: var(--font-serif);
 }
 
-.unica-store-nav {
-  display: inline-flex;
-  align-items: center;
-  gap: .5rem;
-  padding: .55rem .8rem;
+.unica-nav-shortcuts {
+  display: grid;
+  gap: .45rem;
   margin-block: .75rem 1rem;
-  border-radius: 999px;
-  background: var(--unica-admin-yellow);
+}
+
+.unica-dashboard-nav,
+.unica-store-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  padding: .55rem .8rem;
+  border-radius: 12px;
   color: var(--unica-admin-plum);
   font-weight: 700;
   text-decoration: none;
 }
 
-.unica-store-nav:hover { text-decoration: underline; }
+.unica-dashboard-nav { background: var(--unica-admin-blush); }
+.unica-store-nav { background: var(--unica-admin-yellow); }
+
+.unica-nav-shortcuts a:hover {
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
 .unica-admin-logo { display: block; width: min(260px, 70vw); height: auto; }
 .unica-admin-icon { display: block; width: 30px; height: 30px; object-fit: contain; }
 .unica-admin-home { border-top: 4px solid var(--unica-admin-rose); }
@@ -148,3 +162,33 @@
 .pill--style-success { background: #ddf2e5; color: #164932; }
 .pill--style-warning { background: #fff0c2; color: #634700; }
 .pill--style-error { background: #f9dfeb; color: #771641; }
+
+.marie-dashboard-dates, .marie-reservation-list { list-style: none; margin: 0; padding: 0; }
+.marie-dashboard-dates li, .marie-reservation-list li {
+  border-top: 1px solid var(--theme-border-color);
+  padding: .7rem 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .6rem;
+}
+.marie-dashboard-dates li div, .marie-reservation-person, .marie-reservation-payment { display: grid; gap: .15rem; min-width: 0; }
+.marie-dashboard-dates li a, .marie-reservation-person a:first-child, .marie-client > a { font-weight: 700; }
+.marie-inline-action { padding: .35rem .65rem; border-radius: 999px; background: var(--unica-admin-yellow); }
+.marie-reservation-link, .marie-reservation-list small, .marie-dashboard-dates time, .marie-dashboard-dates small { font-size: .88rem; }
+.marie-reservation-payment { justify-items: end; text-align: right; }
+.marie-payment {
+  display: inline-block;
+  padding: .24rem .55rem;
+  border-radius: 999px;
+  font-size: .8rem;
+  font-weight: 700;
+}
+.marie-payment--paid { background: #ddf2e5; color: #164932; }
+.marie-payment--due { background: #fff0c2; color: #634700; }
+.marie-payment--muted { background: var(--unica-admin-blush); }
+.marie-client { max-width: 880px; margin-inline: auto; }
+.marie-client .unica-admin-eyebrow { margin-top: 1.5rem; }
+@media (max-width: 540px) {
+  .marie-client { margin-inline: var(--gutter-h); }
+}

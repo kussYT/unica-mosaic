@@ -1,6 +1,6 @@
 import { getPayload } from 'payload'
 import config from '@payload-config'
-import { getProductStocks } from './product-inventory'
+import { getSellableProductStocks } from './product-inventory'
 
 export async function getPublishedProducts(slug?: string) {
   if (!process.env.PAYLOAD_SECRET || !process.env.DATABASE_URL) return []
@@ -14,7 +14,7 @@ export async function getPublishedProducts(slug?: string) {
     sort: 'title',
     ...(slug ? { where: { slug: { equals: slug } } } : {}),
   })
-  const stocks = await getProductStocks(payload, docs.map(({ id }) => id))
+  const stocks = await getSellableProductStocks(payload, docs.map(({ id }) => id))
   return docs.map((item) => ({
     ...item,
     stock: stocks.get(item.id) ?? item.stock,

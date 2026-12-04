@@ -69,10 +69,21 @@ export function ContactForm({ email, privateSend }: { email: string; privateSend
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(Object.fromEntries(data)),
               })
-              const result = await response.json()
-              if (!response.ok || result.sent !== true) throw new Error()
-              setReady(false)
-              setStatus('Votre demande a été transmise au service d’envoi.')
+              let result: { sent?: unknown; error?: unknown } | null = null
+              try {
+                const parsed = await response.json()
+                if (parsed && typeof parsed === 'object') result = parsed
+              } catch {
+                result = null
+              }
+              if (response.ok && result?.sent === true) {
+                setReady(false)
+                setStatus('Votre demande a été envoyée à l’atelier.')
+              } else {
+                const exposed = [400, 403, 413, 429, 502, 503].includes(response.status)
+                const message = exposed && typeof result?.error === 'string' ? result.error : ''
+                setStatus(message || 'L’envoi n’a pas abouti. Vous pouvez télécharger votre brouillon.')
+              }
             } catch {
               setStatus('L’envoi n’a pas abouti. Vous pouvez télécharger votre brouillon.')
             } finally {

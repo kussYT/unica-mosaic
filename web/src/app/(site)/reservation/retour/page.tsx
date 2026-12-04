@@ -38,34 +38,37 @@ export default async function ReservationReturnPage({ searchParams }: Args) {
 
   // La page de retour n’est qu’un miroir : la confirmation officielle passe par le webhook.
   // On tente une réconciliation défensive si le webhook n’est pas encore arrivé.
-  if (checkout.payment_status === 'paid' || checkout.payment_status === 'no_payment_required') {
+  if (checkout.payment_status === 'paid') {
     await confirmPaidReservation(payload, checkout).catch(() => null)
   }
 
   const reservation = await findReservationByCheckout(payload, checkout)
-  const paid = typeof checkout.amount_total === 'number' ? checkout.amount_total : reservation?.paidCents || 0
-  const balance =
-    typeof reservation?.balanceCents === 'number'
-      ? reservation.balanceCents
-      : Math.max(0, (reservation?.totalCents || 0) - paid)
-
-  const confirmed = reservation?.status === 'confirmed' && reservation.paymentStatus !== 'exception'
+  const paid = typeof reservation?.paidCents === 'number' ? reservation.paidCents : 0
+  const balance = typeof reservation?.balanceCents === 'number' ? reservation.balanceCents : 0
+  const confirmedReservation =
+    reservation && reservation.status === 'confirmed' && reservation.paymentStatus === 'paid' ? reservation : null
+  const exception = reservation?.paymentStatus === 'exception'
 
   return (
     <section className="section wrap booking-page">
       <p className="eyebrow">RÉSERVATION</p>
-      <h1>{confirmed ? 'Réservation confirmée' : 'Paiement en cours de vérification'}</h1>
-      {confirmed ? (
+      <h1>{confirmedReservation ? 'Merci' : exception ? 'Paiement à vérifier' : 'Paiement non confirmé'}</h1>
+      {confirmedReservation ? (
         <>
           <p>Votre réservation est enregistrée.</p>
           <ul className="booking-result">
-            <li>Référence interne : {reservation?.id ?? '—'}</li>
+            <li>Référence interne : {confirmedReservation.id}</li>
             <li>Montant réglé en ligne : {formatEuros(paid)}</li>
             <li>
               {balance > 0 ? `Solde à régler sur place : ${formatEuros(balance)}` : 'Aucun solde sur place'}
             </li>
           </ul>
         </>
+      ) : exception ? (
+        <p>
+          Le paiement est arrivé, mais la place n’est pas confirmée. Marie doit vérifier cette réservation avant de
+          la compter. Ne payez pas une seconde fois.
+        </p>
       ) : (
         <p>
           Le paiement n’est pas encore confirmé côté atelier. Si vous avez finalisé Stripe, patientez quelques

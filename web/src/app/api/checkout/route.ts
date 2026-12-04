@@ -20,7 +20,10 @@ type Body = {
 
 export async function POST(request: Request) {
   if (stripeLiveKeyRejected()) {
-    return NextResponse.json({ error: 'Les clés Stripe live sont interdites.' }, { status: 503 })
+    return NextResponse.json(
+      { error: 'Clé Stripe live refusée. Elle n’est acceptée que si NODE_ENV=production et STRIPE_ALLOW_LIVE=true.' },
+      { status: 503 },
+    )
   }
   if (!stripeCheckoutConfigured()) {
     return NextResponse.json(

@@ -83,6 +83,26 @@ export async function loadBookableSession(payload: Payload, sessionId: number | 
   }
 }
 
+/** Encaissement accepté : exactement l’acompte, ou exactement l’intégralité. Tout autre montant est refusé. */
+export const settlementForStripeAmount = (
+  reservation: {
+    paymentMode?: string | null
+    totalCents?: number | null
+    depositCents?: number | null
+  },
+  paidCents: number,
+): { paidCents: number; balanceCents: number } | null => {
+  if (reservation.paymentMode !== 'deposit' && reservation.paymentMode !== 'full') return null
+  const total = reservation.totalCents
+  const deposit = reservation.depositCents
+  if (typeof total !== 'number' || !Number.isInteger(total) || total < 1) return null
+  if (typeof deposit !== 'number' || !Number.isInteger(deposit) || deposit < 0 || deposit > total) return null
+  if (!Number.isInteger(paidCents) || paidCents < 1) return null
+  if (paidCents === total) return { paidCents, balanceCents: 0 }
+  if (deposit >= 1 && paidCents === deposit) return { paidCents, balanceCents: total - deposit }
+  return null
+}
+
 export async function buildBookingQuote(
   payload: Payload,
   sessionId: number | string,

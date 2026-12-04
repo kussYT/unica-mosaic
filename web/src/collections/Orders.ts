@@ -65,7 +65,7 @@ export const Orders: CollectionConfig = {
     group: 'Boutique',
     defaultColumns: ['lastName', 'firstName', 'product', 'quantity', 'amountCents', 'paymentStatus'],
     description:
-      'Une commande pour un kit Mosaic Kids. Paiement intégral du prix enregistré, sans acompte et sans montant de livraison. La commande n’est acceptée qu’après paiement Stripe. Le stock baisse à ce moment-là. Remise à confirmer avec l’atelier.',
+      'Une commande pour un kit Mosaic Kids. Paiement intégral du prix enregistré, sans acompte et sans montant de livraison. La quantité est retenue pendant le Checkout Stripe, puis libérée s’il expire ou s’il est annulé. La commande n’est acceptée qu’après paiement Stripe. Le stock baisse à ce moment-là. Remise à confirmer avec l’atelier.',
   },
   access: {
     create: isAdmin,

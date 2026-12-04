@@ -1,0 +1,275 @@
+.root {
+  margin: var(--gutter-h, 24px);
+  color: var(--unica-admin-plum, #59003d);
+  font-family: Montserrat, system-ui, sans-serif;
+}
+
+.root h1,
+.month,
+.session h3 {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-weight: 500;
+}
+
+.eyebrow {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.root h1 {
+  margin: 0.25rem 0 0.5rem;
+  font-size: clamp(1.8rem, 4vw, 2.6rem);
+}
+
+.intro,
+.back,
+.empty {
+  max-width: 42rem;
+}
+
+.back {
+  font-weight: 700;
+}
+
+.nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 1.25rem 0 0.75rem;
+}
+
+.month {
+  margin: 0;
+  font-size: clamp(1.8rem, 4vw, 2.5rem);
+  text-align: center;
+}
+
+.move {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 999px;
+  background: var(--unica-admin-yellow, #ffe14d);
+  color: inherit;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.today {
+  margin: 0 0 1rem;
+  font-weight: 700;
+}
+
+.board {
+  overflow-x: auto;
+  padding-bottom: 0.25rem;
+}
+
+.weekdays,
+.grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  min-width: 680px;
+}
+
+.weekdays {
+  margin-bottom: 6px;
+}
+
+.weekdays span {
+  text-align: center;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.pad,
+.day {
+  min-height: 96px;
+  border-radius: 12px;
+}
+
+.day {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px;
+  background: #fff;
+  border: 1px solid var(--theme-elevation-150, #eacbd2);
+}
+
+.dayHas {
+  background: var(--unica-admin-paper, #fcf4f1);
+}
+
+.daySelected {
+  background: var(--unica-admin-blush, #f6d4df);
+  box-shadow: inset 0 0 0 2px var(--unica-admin-plum, #59003d);
+}
+
+.dayNumber {
+  align-self: flex-start;
+  min-width: 44px;
+  min-height: 32px;
+  padding: 4px 6px;
+  color: inherit;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.dayToday .dayNumber {
+  color: var(--unica-admin-rose, #f00087);
+}
+
+.quiet {
+  padding: 4px 6px;
+  font-weight: 700;
+}
+
+.sessions {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sessionLink {
+  display: block;
+  margin-bottom: 2px;
+  padding: 2px 4px;
+  border-radius: 6px;
+  color: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.3;
+  text-decoration: none;
+}
+
+.sessionLink:hover,
+.dayNumber:hover,
+.back:hover,
+.fiche:hover {
+  text-decoration: underline;
+}
+
+.sessionSelected {
+  background: var(--unica-admin-yellow, #ffe14d);
+}
+
+.cancelled {
+  opacity: 0.8;
+}
+
+.panel {
+  margin-top: 1.5rem;
+}
+
+.panel h2,
+.session h3 {
+  margin: 0 0 0.35rem;
+}
+
+.session {
+  margin-top: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--theme-elevation-150, #eacbd2);
+  border-radius: 12px;
+  background: var(--theme-elevation-0, #fcf4f1);
+}
+
+.meta,
+.count {
+  margin: 0 0 0.75rem;
+}
+
+.fiche {
+  font-weight: 700;
+}
+
+.tableWrap {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  min-width: 760px;
+  border-collapse: collapse;
+}
+
+.table th,
+.table td {
+  padding: 0.6rem 0.65rem;
+  border-bottom: 1px solid var(--theme-elevation-150, #eacbd2);
+  text-align: left;
+  vertical-align: top;
+}
+
+.table th {
+  font-size: 0.75rem;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.figure {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.situation {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 12rem;
+  padding: 0.4rem 0.65rem;
+  border-radius: 10px;
+  font-weight: 700;
+}
+
+.note {
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.unpaid {
+  background: #f9dfeb;
+  color: #771641;
+}
+
+.deposit {
+  background: #fff0c2;
+  color: #634700;
+}
+
+.paid {
+  background: #ddf2e5;
+  color: #164932;
+}
+
+.exception {
+  background: #f4e2da;
+  color: #59003d;
+}
+
+.root :focus-visible {
+  outline: 3px solid #a9005d;
+  outline-offset: 3px;
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

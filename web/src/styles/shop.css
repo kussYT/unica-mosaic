@@ -17,4 +17,9 @@
 .shop-product-photos img { width: 100%; height: auto; border-radius: 22px; }
 .shop-price { font-weight: 700; }
 .shop-contents { white-space: pre-line; }
+.shop-order { margin-top: 22px; display: grid; gap: 14px; max-width: 520px; }
+.shop-note { font-size: 14px; }
+.shop-order-error { color: var(--plum); background: #fff4f0; border: 1px solid var(--pink); border-radius: 12px; padding: 12px 14px; }
+.shop-order-summary { margin: 16px 0 0; padding-left: 18px; }
+.shop-order .button { justify-self: start; }
 @media (max-width: 760px) { .shop-product { grid-template-columns: minmax(0, 1fr); } }

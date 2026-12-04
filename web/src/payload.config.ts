@@ -8,6 +8,7 @@ import sharp from 'sharp'
 
 import { EditorialPages } from './collections/EditorialPages'
 import { Media } from './collections/Media'
+import { Orders } from './collections/Orders'
 import { Products } from './collections/Products'
 import { Realisations } from './collections/Realisations'
 import { Reservations } from './collections/Reservations'
@@ -63,7 +64,7 @@ export default buildConfig({
       titleSuffix: '— UNICA',
     },
   },
-  collections: [Users, Media, Workshops, Sessions, Reservations, Realisations, Products],
+  collections: [Users, Media, Workshops, Sessions, Reservations, Realisations, Products, Orders],
   globals: EditorialPages,
   i18n: {
     supportedLanguages: { fr },

@@ -1,8 +1,10 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { KitOrderForm } from '@/components/KitOrderForm'
 import { formatEuros } from '@/lib/calendar'
 import { pageMeta } from '@/lib/meta'
 import { getPublishedProducts } from '@/lib/products'
+import { stripeConfigured } from '@/lib/stripe'
 import '@/styles/shop.css'
 
 export const dynamic = 'force-dynamic'
@@ -30,7 +32,11 @@ export default async function ProductPage({ params }: Props) {
           {product.recommendedAge && <p>Âge conseillé : {product.recommendedAge}</p>}
           <h2>Dans le kit</h2>
           <p className="shop-contents">{product.contents}</p>
-          <p>La commande en ligne n’est pas encore ouverte.</p>
+          {stripeConfigured() && product.stock > 0 ? (
+            <KitOrderForm productId={product.id} title={product.title} priceCents={product.priceCents} stock={product.stock} />
+          ) : (
+            <p>{product.stock === 0 ? 'Ce kit est épuisé.' : 'La commande en ligne n’est pas encore ouverte.'}</p>
+          )}
         </div>
         {product.photos.length > 0 && <div className="shop-product-photos">
           {product.photos.map((photo) => (

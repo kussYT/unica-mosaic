@@ -15,8 +15,14 @@ import {
   shiftMonth,
 } from '@/lib/calendar'
 import { formatSessionWhen } from '@/lib/catalogue'
+import {
+  cancellationNotice,
+  lastStaffCancellationLine,
+  planStaffCancellation,
+} from '@/lib/staff-registration-cancel'
 import type { Reservation, Session } from '@/payload-types'
 
+import { CancelRegistration } from './CancelRegistration'
 import styles from './registrants-calendar.module.css'
 
 const SESSION_STATE: Record<Session['state'], string> = {
@@ -380,12 +386,18 @@ export async function RegistrantsCalendar({ payload, searchParams, user }: Admin
                               <th className={styles.figure} scope="col">Montant payé</th>
                               <th className={styles.figure} scope="col">Solde</th>
                               <th scope="col">Situation</th>
+                              <th scope="col">Annulation</th>
                             </tr>
                           </thead>
                           <tbody>
                             {rows.map((reservation) => {
                               const payment = describePayment(reservation)
                               const count = wholeNumber(reservation.participants)
+                              const active = reservation.status === 'confirmed' || reservation.status === 'held'
+                              const plan = active ? planStaffCancellation(reservation) : null
+                              const cancellationLine = reservation.status === 'cancelled'
+                                ? lastStaffCancellationLine(reservation.adminNote)
+                                : null
                               return (
                                 <tr key={reservation.id}>
                                   <td>
@@ -401,10 +413,26 @@ export async function RegistrantsCalendar({ payload, searchParams, user }: Admin
                                   <td className={styles.figure}>{formatEuros(payment.paidCents)}</td>
                                   <td className={styles.figure}>{formatEuros(payment.balanceCents)}</td>
                                   <td>
-                                    <span className={`${styles.situation} ${toneClass[payment.tone]}`}>
-                                      {payment.situation}
-                                      {payment.note ? <span className={styles.note}>{payment.note}</span> : null}
-                                    </span>
+                                    {cancellationLine ? (
+                                      <span className={styles.cancellationLine}>{cancellationLine}</span>
+                                    ) : (
+                                      <span className={`${styles.situation} ${toneClass[payment.tone]}`}>
+                                        {payment.situation}
+                                        {payment.note ? <span className={styles.note}>{payment.note}</span> : null}
+                                      </span>
+                                    )}
+                                  </td>
+                                  <td>
+                                    {plan?.kind === 'local' || plan?.kind === 'refund' ? (
+                                      <CancelRegistration
+                                        reservationId={reservation.id}
+                                        firstName={reservation.firstName}
+                                        lastName={reservation.lastName}
+                                        notice={cancellationNotice(plan)}
+                                      />
+                                    ) : plan?.kind === 'refuse' ? (
+                                      <p className={styles.cancelBlocked}>{cancellationNotice(plan)}</p>
+                                    ) : null}
                                   </td>
                                 </tr>
                               )

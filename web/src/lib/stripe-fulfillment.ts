@@ -2,6 +2,15 @@ import type { Payload } from 'payload'
 import type Stripe from 'stripe'
 
 import { settlementForStripeAmount } from '@/lib/booking'
+import {
+  combineRecipient,
+  confirmationStamp,
+  describeResend,
+  failureLine,
+  knownReservationRecipients,
+  noteWithoutPrefix,
+  type EmailActionResult,
+} from '@/lib/email-delivery'
 import { formatMoney, sendBookingEmails } from '@/lib/mail'
 import { getStripe, stripeConfigured } from '@/lib/stripe'
 
@@ -61,6 +70,134 @@ export async function findReservationByCheckout(
   return found.docs[0] || null
 }
 
+const RESERVATION_NOT_READY = 'Le renvoi concerne une réservation payée et confirmée. Aucun e-mail n’est parti.'
+
+async function retryPaidReservationEmails(payload: Payload, id: number | string) {
+  try {
+    await resendReservationEmails(payload, id)
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'erreur inconnue'
+    console.error(`E-mail de réservation non abouti (${message}).`)
+  }
+}
+
+export async function resendReservationEmails(payload: Payload, id: number | string): Promise<EmailActionResult> {
+  const reservation = await payload
+    .findByID({
+      collection: 'reservations',
+      id,
+      depth: 1,
+      overrideAccess: true,
+    })
+    .catch(() => null)
+  if (!reservation) {
+    return { status: 404, body: { message: 'Réservation introuvable.', customerSent: false, staffSent: false } }
+  }
+  if (reservation.status !== 'confirmed' || reservation.paymentStatus !== 'paid') {
+    return { status: 409, body: { message: RESERVATION_NOT_READY, customerSent: false, staffSent: false } }
+  }
+
+  const known = knownReservationRecipients(reservation)
+  const now = new Date().toISOString()
+  if (known.customerSent && known.staffSent) {
+    if (!reservation.customerEmailSent || !reservation.staffEmailSent || !reservation.confirmationEmailSentAt) {
+      await payload.update({
+        collection: 'reservations',
+        id: reservation.id,
+        overrideAccess: true,
+        context: { skipCapacityGuard: true },
+        data: {
+          customerEmailSent: true,
+          staffEmailSent: true,
+          confirmationEmailSentAt: reservation.confirmationEmailSentAt || now,
+        },
+      })
+    }
+    return {
+      status: 200,
+      body: {
+        message: describeResend({
+          eligible: true,
+          ineligibleMessage: RESERVATION_NOT_READY,
+          beforeCustomer: true,
+          beforeStaff: true,
+          afterCustomer: true,
+          afterStaff: true,
+          customerSuccess: 'E-mail client envoyé.',
+          staffSuccess: 'Notification Marie envoyée.',
+          customerFailure: failureLine('E-mail client non envoyé'),
+          staffFailure: failureLine('Notification Marie non envoyée'),
+        }),
+        customerSent: true,
+        staffSent: true,
+      },
+    }
+  }
+
+  const session = typeof reservation.session === 'object' && reservation.session ? reservation.session : null
+  const workshop = session && typeof session.workshop === 'object' && session.workshop ? session.workshop : null
+  const mail = await sendBookingEmails(
+    {
+      toCustomer: reservation.email,
+      firstName: reservation.firstName,
+      lastName: reservation.lastName,
+      workshopTitle: workshop?.title || 'Atelier UNICA',
+      whenLabel:
+        session?.startsAt && session?.endsAt
+          ? parisWhen(String(session.startsAt), String(session.endsAt))
+          : 'Date à confirmer',
+      participants: reservation.participants,
+      paidCents: reservation.paidCents ?? 0,
+      balanceCents: reservation.balanceCents ?? 0,
+      practicalInfo: workshop?.practicalInfo || session?.place || null,
+    },
+    { customer: !known.customerSent, staff: !known.staffSent },
+  )
+  const customerSent = combineRecipient(known.customerSent, mail.customer)
+  const staffSent = combineRecipient(known.staffSent, mail.staff)
+  const customerFailure = failureLine('E-mail client non envoyé', mail.customer.reason)
+  const staffFailure = failureLine('Notification Marie non envoyée', mail.staff.reason)
+  const message = describeResend({
+    eligible: true,
+    ineligibleMessage: RESERVATION_NOT_READY,
+    beforeCustomer: known.customerSent,
+    beforeStaff: known.staffSent,
+    afterCustomer: customerSent,
+    afterStaff: staffSent,
+    customerSuccess: 'E-mail client envoyé.',
+    staffSuccess: 'Notification Marie envoyée.',
+    customerFailure,
+    staffFailure,
+  })
+  const prefixes: string[] = []
+  const additions: string[] = []
+  if (!known.customerSent) {
+    prefixes.push('E-mail client ')
+    additions.push(customerSent ? 'E-mail client envoyé.' : customerFailure)
+  }
+  if (!known.staffSent) {
+    prefixes.push('Notification Marie ')
+    additions.push(staffSent ? 'Notification Marie envoyée.' : staffFailure)
+  }
+  await payload.update({
+    collection: 'reservations',
+    id: reservation.id,
+    overrideAccess: true,
+    context: { skipCapacityGuard: true },
+    data: {
+      customerEmailSent: customerSent,
+      staffEmailSent: staffSent,
+      confirmationEmailSentAt: confirmationStamp(
+        customerSent && staffSent,
+        known.customerSent && known.staffSent ? reservation.confirmationEmailSentAt : null,
+        now,
+      ),
+      adminNote: noteWithoutPrefix(reservation.adminNote, prefixes, additions),
+    },
+  })
+  return { status: 200, body: { message, customerSent, staffSent } }
+}
+
 export async function confirmPaidReservation(
   payload: Payload,
   checkoutSession: Stripe.Checkout.Session,
@@ -90,9 +227,11 @@ export async function confirmPaidReservation(
 
   if (reservation.status === 'confirmed' && reservation.paymentStatus === 'paid') {
     if (reservation.stripePaymentIntentId && paymentIntent && reservation.stripePaymentIntentId === paymentIntent) {
+      await retryPaidReservationEmails(payload, reservation.id)
       return { reservation, alreadyConfirmed: true as const }
     }
     if (reservation.paidCents === paidCents) {
+      await retryPaidReservationEmails(payload, reservation.id)
       return { reservation, alreadyConfirmed: true as const }
     }
   }
@@ -131,6 +270,7 @@ export async function confirmPaidReservation(
 
   if (!settlement) {
     if (reservation.status === 'confirmed' && reservation.paymentStatus === 'paid') {
+      await retryPaidReservationEmails(payload, reservation.id)
       return { reservation, alreadyConfirmed: true as const }
     }
     const expectedDeposit =
@@ -153,8 +293,9 @@ export async function confirmPaidReservation(
     return { reservation: updated, amountMismatch: true as const }
   }
 
+  let updated
   try {
-    const updated = await payload.update({
+    updated = await payload.update({
       collection: 'reservations',
       id: reservation.id,
       overrideAccess: true,
@@ -168,44 +309,6 @@ export async function confirmPaidReservation(
         stripePaymentIntentId: paymentIntent,
       },
     })
-
-    if (!reservation.confirmationEmailSentAt) {
-      const session = typeof updated.session === 'object' && updated.session ? updated.session : null
-      const workshop =
-        session && typeof session.workshop === 'object' && session.workshop ? session.workshop : null
-      const mail = await sendBookingEmails({
-        toCustomer: updated.email,
-        firstName: updated.firstName,
-        lastName: updated.lastName,
-        workshopTitle: workshop?.title || 'Atelier UNICA',
-        whenLabel:
-          session?.startsAt && session?.endsAt
-            ? parisWhen(String(session.startsAt), String(session.endsAt))
-            : 'Date à confirmer',
-        participants: updated.participants,
-        paidCents: settlement.paidCents,
-        balanceCents: settlement.balanceCents,
-        practicalInfo: workshop?.practicalInfo || session?.place || null,
-      })
-      await payload.update({
-        collection: 'reservations',
-        id: updated.id,
-        overrideAccess: true,
-        context: { skipCapacityGuard: true },
-        data: {
-          confirmationEmailSentAt: new Date().toISOString(),
-          adminNote: [
-            updated.adminNote,
-            mail.customer.sent ? 'E-mail client envoyé.' : `E-mail client non envoyé : ${mail.customer.reason ?? 'raison inconnue.'}`,
-            mail.staff.sent ? 'Notification Marie envoyée.' : `Notification Marie non envoyée : ${mail.staff.reason ?? 'raison inconnue.'}`,
-          ]
-            .filter(Boolean)
-            .join('\n'),
-        },
-      })
-    }
-
-    return { reservation: updated, alreadyConfirmed: false as const }
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Erreur de confirmation'
     const updated = await payload.update({
@@ -227,6 +330,9 @@ export async function confirmPaidReservation(
     })
     return { reservation: updated, exception: true as const }
   }
+
+  await retryPaidReservationEmails(payload, updated.id)
+  return { reservation: updated, alreadyConfirmed: false as const }
 }
 
 export async function expireCheckoutReservation(

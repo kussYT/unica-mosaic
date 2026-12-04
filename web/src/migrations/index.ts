@@ -10,6 +10,7 @@ import * as migration_20261130_101710_editorial_pages from './20261130_101710_ed
 import * as migration_20261201_170753_staff_username from './20261201_170753_staff_username';
 import * as migration_20261204_090000_kit_orders from './20261204_090000_kit_orders';
 import * as migration_20261204_103000_kit_stock_holds from './20261204_103000_kit_stock_holds';
+import * as migration_20261204_120000_reservation_email_flags from './20261204_120000_reservation_email_flags';
 
 export const migrations = [
   {
@@ -71,5 +72,10 @@ export const migrations = [
     up: migration_20261204_103000_kit_stock_holds.up,
     down: migration_20261204_103000_kit_stock_holds.down,
     name: '20261204_103000_kit_stock_holds',
+  },
+  {
+    up: migration_20261204_120000_reservation_email_flags.up,
+    down: migration_20261204_120000_reservation_email_flags.down,
+    name: '20261204_120000_reservation_email_flags',
   },
 ];

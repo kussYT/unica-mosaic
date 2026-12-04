@@ -27,6 +27,8 @@ export type KitMailState = {
   staffSent: boolean
   attempted: boolean
   configured: boolean
+  customerReason?: string
+  staffReason?: string
 }
 
 export type KitOrderView = {
@@ -339,28 +341,60 @@ const rememberNote = async (payload: Payload, orderId: number, line: string) => 
   await poolOf(payload).query('UPDATE orders SET admin_note = $2, updated_at = NOW() WHERE id = $1', [orderId, note])
 }
 
-const sendEmailsOnce = async (payload: Payload, view: KitOrderView): Promise<KitMailState> => {
+const orderNoteLines = async (payload: Payload, orderId: number) => {
+  const { rows } = await poolOf(payload).query<{ admin_note: string | null }>(
+    'SELECT admin_note FROM orders WHERE id = $1',
+    [orderId],
+  )
+  return (rows[0]?.admin_note || '').split('\n').map((line) => line.trim()).filter(Boolean)
+}
+
+const writeOrderNote = async (payload: Payload, orderId: number, lines: string[]) => {
+  const note = lines.length ? lines.join('\n') : null
+  await poolOf(payload).query('UPDATE orders SET admin_note = $2, updated_at = NOW() WHERE id = $1', [orderId, note])
+}
+
+const replaceOrderMailNote = async (payload: Payload, orderId: number, prefix: string, line: string) => {
+  const kept = (await orderNoteLines(payload, orderId)).filter((row) => !row.startsWith(prefix))
+  if (!kept.includes(line)) kept.push(line)
+  await writeOrderNote(payload, orderId, kept)
+}
+
+const removeOrderMailNote = async (payload: Payload, orderId: number, prefix: string) => {
+  const kept = (await orderNoteLines(payload, orderId)).filter((row) => !row.startsWith(prefix))
+  await writeOrderNote(payload, orderId, kept)
+}
+
+const MAIL_NOT_CONFIGURED =
+  'E-mail non envoyé : service non configuré (RESEND_API_KEY, expéditeur, BOOKING_NOTIFY_EMAIL).'
+
+export const sendEmailsOnce = async (payload: Payload, view: KitOrderView): Promise<KitMailState> => {
   const configured = orderMailConfig() !== null
   if (view.paymentStatus !== 'paid') {
     return { customerSent: false, staffSent: false, attempted: false, configured }
   }
   if (view.mail.customerSent && view.mail.staffSent) {
-    return { ...view.mail, configured }
+    return { ...view.mail, configured, attempted: true }
   }
-  if (view.mail.attempted) return { ...view.mail, configured }
   if (!configured) {
-    await rememberNote(
-      payload,
-      view.id,
-      'E-mail non envoyé : service non configuré (RESEND_API_KEY, expéditeur, BOOKING_NOTIFY_EMAIL).',
-    )
-    return { customerSent: false, staffSent: false, attempted: false, configured: false }
+    await rememberNote(payload, view.id, MAIL_NOT_CONFIGURED)
+    return {
+      customerSent: view.mail.customerSent,
+      staffSent: view.mail.staffSent,
+      attempted: false,
+      configured: false,
+      customerReason: view.mail.customerSent ? undefined : MAIL_NOT_CONFIGURED,
+      staffReason: view.mail.staffSent ? undefined : MAIL_NOT_CONFIGURED,
+    }
   }
 
-  const claimed = await poolOf(payload).query(
+  // Verrou court pendant l’appel Resend. Il est retiré si un destinataire n’a pas reçu le message.
+  const claimed = await poolOf(payload).query<{ customer_email_sent: boolean; staff_email_sent: boolean }>(
     `UPDATE orders SET emails_started_at = NOW(), updated_at = NOW()
-     WHERE id = $1 AND emails_started_at IS NULL AND payment_status = 'paid'
-     RETURNING id`,
+     WHERE id = $1 AND payment_status = 'paid'
+       AND (customer_email_sent IS NOT TRUE OR staff_email_sent IS NOT TRUE)
+       AND (emails_started_at IS NULL OR emails_started_at < NOW() - INTERVAL '20 seconds')
+     RETURNING customer_email_sent, staff_email_sent`,
     [view.id],
   )
   if (!claimed.rowCount) {
@@ -370,33 +404,77 @@ const sendEmailsOnce = async (payload: Payload, view: KitOrderView): Promise<Kit
       depth: 0,
       overrideAccess: true,
     })
+    const customerSent = Boolean(current.customerEmailSent)
+    const staffSent = Boolean(current.staffEmailSent)
+    const busy = 'Un envoi est déjà en cours. Réessayez dans un instant.'
     return {
-      customerSent: Boolean(current.customerEmailSent),
-      staffSent: Boolean(current.staffEmailSent),
-      attempted: Boolean(current.emailsStartedAt),
+      customerSent,
+      staffSent,
+      attempted: customerSent && staffSent,
       configured: true,
+      customerReason: customerSent ? undefined : busy,
+      staffReason: staffSent ? undefined : busy,
     }
   }
 
-  const result = await sendKitOrderEmails({
-    toCustomer: view.email,
-    firstName: view.firstName,
-    lastName: view.lastName,
-    kitTitle: view.kitTitle,
-    quantity: view.quantity,
-    paidCents: view.amountCents,
-  })
-  await poolOf(payload).query(
-    `UPDATE orders SET customer_email_sent = $2, staff_email_sent = $3, updated_at = NOW() WHERE id = $1`,
-    [view.id, result.customer.sent, result.staff.sent],
-  )
-  if (!result.customer.sent) await rememberNote(payload, view.id, `E-mail client non envoyé : ${result.customer.reason}`)
-  if (!result.staff.sent) await rememberNote(payload, view.id, `E-mail atelier non envoyé : ${result.staff.reason}`)
+  const alreadyCustomer = Boolean(claimed.rows[0]?.customer_email_sent)
+  const alreadyStaff = Boolean(claimed.rows[0]?.staff_email_sent)
+  let customerSent = alreadyCustomer
+  let staffSent = alreadyStaff
+  let customerReason: string | undefined
+  let staffReason: string | undefined
+  try {
+    const result = await sendKitOrderEmails(
+      {
+        toCustomer: view.email,
+        firstName: view.firstName,
+        lastName: view.lastName,
+        kitTitle: view.kitTitle,
+        quantity: view.quantity,
+        paidCents: view.amountCents,
+      },
+      { customer: !alreadyCustomer, staff: !alreadyStaff },
+    )
+    customerSent = alreadyCustomer || result.customer.sent
+    staffSent = alreadyStaff || result.staff.sent
+    if (!alreadyCustomer && !result.customer.sent) {
+      customerReason = result.customer.reason
+      await replaceOrderMailNote(
+        payload,
+        view.id,
+        'E-mail client non envoyé',
+        `E-mail client non envoyé : ${result.customer.reason ?? 'raison inconnue.'}`,
+      )
+    } else if (!alreadyCustomer && result.customer.sent) {
+      await removeOrderMailNote(payload, view.id, 'E-mail client non envoyé')
+    }
+    if (!alreadyStaff && !result.staff.sent) {
+      staffReason = result.staff.reason
+      await replaceOrderMailNote(
+        payload,
+        view.id,
+        'E-mail atelier non envoyé',
+        `E-mail atelier non envoyé : ${result.staff.reason ?? 'raison inconnue.'}`,
+      )
+    } else if (!alreadyStaff && result.staff.sent) {
+      await removeOrderMailNote(payload, view.id, 'E-mail atelier non envoyé')
+    }
+  } finally {
+    await poolOf(payload).query(
+      `UPDATE orders SET customer_email_sent = $2, staff_email_sent = $3,
+         emails_started_at = CASE WHEN $4 THEN COALESCE(emails_started_at, NOW()) ELSE NULL END,
+         updated_at = NOW()
+       WHERE id = $1`,
+      [view.id, customerSent, staffSent, customerSent && staffSent],
+    )
+  }
   return {
-    customerSent: result.customer.sent,
-    staffSent: result.staff.sent,
-    attempted: true,
+    customerSent,
+    staffSent,
+    attempted: customerSent && staffSent,
     configured: true,
+    customerReason,
+    staffReason,
   }
 }
 

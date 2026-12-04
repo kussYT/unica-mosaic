@@ -1,56 +1,70 @@
-export type MailResult = { sent: boolean; reason?: string }
+export type MailResult = { sent: boolean; reason?: string; skipped?: boolean }
+
+export type MailAudience = { customer?: boolean; staff?: boolean }
+
+const skippedMail = (): MailResult => ({ sent: false, skipped: true })
 
 const clean = (value: string) => value.replace(/[\r\n]+/g, ' ').trim()
 
 /** À n’appeler qu’après un paiement confirmé. Sans clé, expéditeur ou destinataire : aucun succès. */
-export async function sendBookingEmails(args: {
-  toCustomer: string
-  firstName: string
-  lastName: string
-  workshopTitle: string
-  whenLabel: string
-  participants: number
-  paidCents: number
-  balanceCents: number
-  practicalInfo?: string | null
-}): Promise<{ customer: MailResult; staff: MailResult }> {
+export async function sendBookingEmails(
+  args: {
+    toCustomer: string
+    firstName: string
+    lastName: string
+    workshopTitle: string
+    whenLabel: string
+    participants: number
+    paidCents: number
+    balanceCents: number
+    practicalInfo?: string | null
+  },
+  audience?: MailAudience,
+): Promise<{ customer: MailResult; staff: MailResult }> {
+  const wantCustomer = audience?.customer !== false
+  const wantStaff = audience?.staff !== false
+  if (!wantCustomer && !wantStaff) return { customer: skippedMail(), staff: skippedMail() }
+
   const key = process.env.RESEND_API_KEY?.trim() ?? ''
   const from = process.env.BOOKING_FROM_EMAIL?.trim() || process.env.CONTACT_FROM_EMAIL?.trim() || ''
+  const notify = process.env.BOOKING_NOTIFY_EMAIL?.trim() ?? ''
   const missing: string[] = []
   if (!key) missing.push('RESEND_API_KEY')
   if (!from) missing.push('BOOKING_FROM_EMAIL ou CONTACT_FROM_EMAIL')
+  if (!notify) missing.push('BOOKING_NOTIFY_EMAIL')
   if (missing.length) {
     const reason = `Configuration d’envoi incomplète : ${missing.join(', ')}.`
     return {
-      customer: { sent: false, reason },
-      staff: { sent: false, reason },
+      customer: wantCustomer ? { sent: false, reason } : skippedMail(),
+      staff: wantStaff ? { sent: false, reason } : skippedMail(),
     }
   }
 
   const facts = bookingFacts(args)
   const customerTo = clean(args.toCustomer)
-  const notify = process.env.BOOKING_NOTIFY_EMAIL?.trim() ?? ''
 
   const [customer, staff] = await Promise.all([
-    customerTo
-      ? postResend({
-          key,
-          from,
-          to: customerTo,
-          subject: 'UNICA — confirmation de votre réservation',
-          text: `Bonjour,\n\nVotre paiement est confirmé. Récapitulatif de la réservation :\n\n${facts}\n`,
-        })
-      : Promise.resolve({ sent: false as const, reason: 'Adresse du client absente.' }),
-    notify
-      ? postResend({
+    !wantCustomer
+      ? Promise.resolve(skippedMail())
+      : customerTo
+        ? postResend({
+            key,
+            from,
+            to: customerTo,
+            subject: 'UNICA — confirmation de votre réservation',
+            text: `Bonjour,\n\nVotre paiement est confirmé. Récapitulatif de la réservation :\n\n${facts}\n`,
+          })
+        : Promise.resolve({ sent: false as const, reason: 'Adresse du client absente.' }),
+    !wantStaff
+      ? Promise.resolve(skippedMail())
+      : postResend({
           key,
           from,
           to: notify,
           replyTo: customerTo || undefined,
           subject: 'UNICA — réservation d’atelier payée',
           text: `Paiement confirmé pour une réservation d’atelier.\n\n${facts}\n`,
-        })
-      : Promise.resolve({ sent: false as const, reason: 'Destinataire absent (BOOKING_NOTIFY_EMAIL).' }),
+        }),
   ])
 
   return { customer, staff }

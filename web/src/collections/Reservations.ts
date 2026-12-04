@@ -6,6 +6,7 @@ import type {
 
 import { isAdmin, isStaff } from '../access/roles'
 import { assertCanOccupy, HOLD_MINUTES } from '../lib/availability'
+import { reservationResendEndpoint } from '../lib/resend-email'
 
 const money = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) ? value : null)
 
@@ -46,7 +47,13 @@ const normalizeMoney: CollectionBeforeValidateHook = ({ data, originalDoc }) => 
 }
 
 const guardReservation: CollectionBeforeChangeHook = async ({ data, originalDoc, operation, req, context }) => {
-  if (!data || context?.skipCapacityGuard) return data
+  if (!data) return data
+  if (!context?.skipCapacityGuard && operation === 'update' && originalDoc) {
+    data.confirmationEmailSentAt = originalDoc.confirmationEmailSentAt
+    data.customerEmailSent = originalDoc.customerEmailSent
+    data.staffEmailSent = originalDoc.staffEmailSent
+  }
+  if (context?.skipCapacityGuard) return data
 
   const sessionId = sessionRef(data.session !== undefined ? data.session : originalDoc?.session)
   const participants =
@@ -125,7 +132,14 @@ export const Reservations: CollectionConfig = {
   labels: { singular: 'Réservation', plural: 'Réservations' },
   admin: {
     useAsTitle: 'lastName',
-    components: { edit: { beforeDocumentControls: ['./components/admin/ReservationClientLink#ReservationClientLink'] } },
+    components: {
+      edit: {
+        beforeDocumentControls: [
+          './components/admin/ReservationClientLink#ReservationClientLink',
+          './components/admin/ResendEmailControl#ResendReservationEmail',
+        ],
+      },
+    },
     group: 'Ateliers et inscriptions',
     defaultColumns: [
       'lastName',
@@ -146,6 +160,7 @@ export const Reservations: CollectionConfig = {
     read: isStaff,
     update: isStaff,
   },
+  endpoints: [reservationResendEndpoint],
   hooks: {
     beforeValidate: [normalizeMoney],
     beforeChange: [guardReservation],
@@ -349,10 +364,39 @@ export const Reservations: CollectionConfig = {
       ],
     },
     {
+      type: 'row',
+      fields: [
+        {
+          name: 'customerEmailSent',
+          label: 'E-mail client envoyé',
+          type: 'checkbox',
+          defaultValue: false,
+          admin: {
+            readOnly: true,
+            description: 'Vrai seulement si Resend a accepté le message de la cliente.',
+          },
+        },
+        {
+          name: 'staffEmailSent',
+          label: 'Notification Marie envoyée',
+          type: 'checkbox',
+          defaultValue: false,
+          admin: {
+            readOnly: true,
+            description: 'Vrai seulement si Resend a accepté la notification à Marie.',
+          },
+        },
+      ],
+    },
+    {
       name: 'confirmationEmailSentAt',
-      label: 'E-mail de confirmation tenté le',
+      label: 'Les deux e-mails envoyés le',
       type: 'date',
-      admin: { date: { pickerAppearance: 'dayAndTime' }, readOnly: true },
+      admin: {
+        date: { pickerAppearance: 'dayAndTime' },
+        readOnly: true,
+        description: 'Renseigné seulement lorsque la cliente et Marie ont toutes les deux reçu le message.',
+      },
     },
     {
       name: 'adminNote',

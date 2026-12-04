@@ -1,4 +1,6 @@
 import { ReservationClientLink as ReservationClientLink_eacb07888e70e88a3785a23558a32b6b } from '../../../components/admin/ReservationClientLink'
+import { ResendOrderEmail as ResendOrderEmail_renvoi } from '../../../components/admin/ResendEmailControl'
+import { ResendReservationEmail as ResendReservationEmail_renvoi } from '../../../components/admin/ResendEmailControl'
 import { UnicaIcon as UnicaIcon_700165220d97158bc16274a0089e939f } from '../../../components/admin/UnicaGraphics'
 import { UnicaLogo as UnicaLogo_700165220d97158bc16274a0089e939f } from '../../../components/admin/UnicaGraphics'
 import { StoreNavigation as StoreNavigation_90c174a142e1adefcaef24a53ef88c2f } from '../../../components/admin/StoreNavigation'
@@ -11,6 +13,8 @@ import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } f
 /** @type import('payload').ImportMap */
 export const importMap = {
   "./components/admin/ReservationClientLink#ReservationClientLink": ReservationClientLink_eacb07888e70e88a3785a23558a32b6b,
+  "./components/admin/ResendEmailControl#ResendOrderEmail": ResendOrderEmail_renvoi,
+  "./components/admin/ResendEmailControl#ResendReservationEmail": ResendReservationEmail_renvoi,
   "./components/admin/UnicaGraphics#UnicaIcon": UnicaIcon_700165220d97158bc16274a0089e939f,
   "./components/admin/UnicaGraphics#UnicaLogo": UnicaLogo_700165220d97158bc16274a0089e939f,
   "./components/admin/StoreNavigation#StoreNavigation": StoreNavigation_90c174a142e1adefcaef24a53ef88c2f,

@@ -1,6 +1,6 @@
 import { formatEuros } from '@/lib/calendar'
 
-export type MailResult = { sent: boolean; reason?: string }
+export type MailResult = { sent: boolean; reason?: string; skipped?: boolean }
 
 export type KitOrderMail = {
   toCustomer: string
@@ -61,32 +61,44 @@ const postMail = async (
 }
 
 /** Deux messages après un paiement réel. Sans configuration complète, sent reste faux. */
-export async function sendKitOrderEmails(mail: KitOrderMail): Promise<{ customer: MailResult; staff: MailResult }> {
+export async function sendKitOrderEmails(
+  mail: KitOrderMail,
+  audience?: { customer?: boolean; staff?: boolean },
+): Promise<{ customer: MailResult; staff: MailResult }> {
+  const wantCustomer = audience?.customer !== false
+  const wantStaff = audience?.staff !== false
+  const skipped = (): MailResult => ({ sent: false, skipped: true })
+  if (!wantCustomer && !wantStaff) return { customer: skipped(), staff: skipped() }
+
   const config = orderMailConfig()
   if (!config) {
     const reason =
       'Envoi non configuré : RESEND_API_KEY, BOOKING_FROM_EMAIL ou CONTACT_FROM_EMAIL, et BOOKING_NOTIFY_EMAIL sont requis.'
     console.info('[order-mail] non envoyé', reason)
     return {
-      customer: { sent: false, reason },
-      staff: { sent: false, reason },
+      customer: wantCustomer ? { sent: false, reason } : skipped(),
+      staff: wantStaff ? { sent: false, reason } : skipped(),
     }
   }
 
   const text = kitOrderMailText(mail)
-  const customer = await postMail(config, {
-    to: mail.toCustomer,
-    subject: 'UNICA — votre commande de kit',
-    text,
-    replyTo: config.notify,
-  })
-  const staff = await postMail(config, {
-    to: config.notify,
-    subject: 'UNICA — commande de kit payée',
-    text,
-    replyTo: mail.toCustomer,
-  })
-  if (!customer.sent || !staff.sent) {
+  const customer = wantCustomer
+    ? await postMail(config, {
+        to: mail.toCustomer,
+        subject: 'UNICA — votre commande de kit',
+        text,
+        replyTo: config.notify,
+      })
+    : skipped()
+  const staff = wantStaff
+    ? await postMail(config, {
+        to: config.notify,
+        subject: 'UNICA — commande de kit payée',
+        text,
+        replyTo: mail.toCustomer,
+      })
+    : skipped()
+  if ((wantCustomer && !customer.sent) || (wantStaff && !staff.sent)) {
     console.info('[order-mail] envoi incomplet', {
       customer: customer.sent,
       staff: staff.sent,

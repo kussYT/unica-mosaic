@@ -329,6 +329,17 @@ export interface Reservation {
   rescheduleTo?: (number | null) | Session;
   stripeCheckoutSessionId?: string | null;
   stripePaymentIntentId?: string | null;
+  /**
+   * Vrai seulement si Resend a accepté le message de la cliente.
+   */
+  customerEmailSent?: boolean | null;
+  /**
+   * Vrai seulement si Resend a accepté la notification à Marie.
+   */
+  staffEmailSent?: boolean | null;
+  /**
+   * Renseigné seulement lorsque la cliente et Marie ont toutes les deux reçu le message.
+   */
   confirmationEmailSentAt?: string | null;
   /**
    * Note pour Marie (report, paiement, contact, exception Stripe…).
@@ -609,6 +620,8 @@ export interface ReservationsSelect<T extends boolean = true> {
   rescheduleTo?: T;
   stripeCheckoutSessionId?: T;
   stripePaymentIntentId?: T;
+  customerEmailSent?: T;
+  staffEmailSent?: T;
   confirmationEmailSentAt?: T;
   adminNote?: T;
   updatedAt?: T;

@@ -16,7 +16,8 @@
     "migrate:create": "cross-env NODE_OPTIONS=--no-deprecation payload migrate:create",
     "seed:admin": "cross-env NODE_OPTIONS=--no-deprecation node --env-file=.env --import tsx ./scripts/ensure-admin.ts",
     "seed:workshops": "cross-env NODE_OPTIONS=--no-deprecation node --env-file=.env --import tsx ./scripts/seed-workshops.ts",
-    "verify": "node --env-file=.env ./scripts/verify.mjs && node --env-file=.env --import tsx ./scripts/verify-catalog.ts && node --env-file=.env --import tsx ./scripts/verify-reservations.ts && node --env-file=.env --import tsx ./scripts/verify-stripe-booking.ts && node --env-file=.env --conditions=react-server --import tsx ./scripts/verify-kit-order.ts"
+    "verify:mail-resend": "node --import tsx ./scripts/verify-mail-resend.ts",
+    "verify": "node --env-file=.env ./scripts/verify.mjs && node --env-file=.env --import tsx ./scripts/verify-catalog.ts && node --env-file=.env --import tsx ./scripts/verify-reservations.ts && node --env-file=.env --import tsx ./scripts/verify-stripe-booking.ts && node --env-file=.env --conditions=react-server --import tsx ./scripts/verify-kit-order.ts && node --import tsx ./scripts/verify-mail-resend.ts"
   },
   "dependencies": {
     "@fontsource/cormorant-garamond": "5.3.0",

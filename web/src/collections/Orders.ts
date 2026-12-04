@@ -1,6 +1,7 @@
 import type { CollectionBeforeChangeHook, CollectionConfig } from 'payload'
 
 import { isAdmin, isStaff } from '../access/roles'
+import { orderResendEndpoint } from '../lib/resend-email'
 
 const asInt = (value: unknown) =>
   typeof value === 'number' && Number.isSafeInteger(value) ? value : null
@@ -58,6 +59,9 @@ export const Orders: CollectionConfig = {
   labels: { singular: 'Commande', plural: 'Commandes' },
   admin: {
     useAsTitle: 'lastName',
+    components: {
+      edit: { beforeDocumentControls: ['./components/admin/ResendEmailControl#ResendOrderEmail'] },
+    },
     group: 'Boutique',
     defaultColumns: ['lastName', 'firstName', 'product', 'quantity', 'amountCents', 'paymentStatus'],
     description:
@@ -69,6 +73,7 @@ export const Orders: CollectionConfig = {
     read: isStaff,
     update: isStaff,
   },
+  endpoints: [orderResendEndpoint],
   hooks: { beforeChange: [guardOrder] },
   fields: [
     {
@@ -188,9 +193,13 @@ export const Orders: CollectionConfig = {
     },
     {
       name: 'emailsStartedAt',
-      label: 'Tentative d’e-mail le',
+      label: 'Les deux e-mails envoyés le',
       type: 'date',
-      admin: { readOnly: true, date: { pickerAppearance: 'dayAndTime' } },
+      admin: {
+        readOnly: true,
+        date: { pickerAppearance: 'dayAndTime' },
+        description: 'Renseigné seulement lorsque la cliente et l’atelier ont tous les deux reçu le message. Un échec ne bloque pas un nouvel envoi.',
+      },
     },
     {
       name: 'adminNote',

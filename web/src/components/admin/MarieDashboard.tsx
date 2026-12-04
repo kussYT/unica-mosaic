@@ -1,6 +1,7 @@
 import Link from 'next/link'
 
 const operations = [
+  { title: 'Calendrier des inscrits', description: 'Voir les sessions publiées du mois et les personnes inscrites.', href: '/admin/calendrier/' },
   { title: 'Ateliers et tarifs', description: 'Modifier une fiche, un prix ou un acompte.', href: '/admin/collections/workshops' },
   { title: 'Dates et places', description: 'Ajouter une date ou ajuster sa capacité.', href: '/admin/collections/sessions' },
   { title: 'Réservations', description: 'Voir les inscriptions, les acomptes et les soldes.', href: '/admin/collections/reservations' },
@@ -26,6 +27,9 @@ export function MarieDashboard() {
       <Link className="unica-admin-primary" href="/admin/magasin/">
         Ouvrir le mode magasin <span aria-hidden="true">↗</span>
       </Link>
+      <p>
+        <Link href="/admin/calendrier/">Calendrier des inscrits <span aria-hidden="true">↗</span></Link>
+      </p>
       <h2 className="unica-admin-dashboard-heading">Pages du site</h2>
       <ul className="unica-admin-grid">
         {pages.map(({ title, description, href }) => (

@@ -38,6 +38,12 @@ export default buildConfig({
           exact: true,
           meta: { title: 'En magasin' },
         },
+        calendrier: {
+          Component: './components/admin/RegistrantsCalendar#RegistrantsCalendar',
+          path: '/calendrier',
+          exact: true,
+          meta: { title: 'Calendrier des inscrits' },
+        },
       },
       graphics: {
         Logo: './components/admin/UnicaGraphics#UnicaLogo',

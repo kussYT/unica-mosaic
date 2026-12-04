@@ -103,7 +103,16 @@ export const Sessions: CollectionConfig = {
       collection: 'reservations',
       on: 'session',
       admin: {
-        defaultColumns: ['lastName', 'firstName', 'participants', 'status', 'origin', 'balanceCents'],
+        defaultColumns: [
+          'lastName',
+          'firstName',
+          'participants',
+          'status',
+          'paymentMode',
+          'paymentStatus',
+          'origin',
+          'balanceCents',
+        ],
         description: 'Inscriptions liées à cette session.',
       },
     },

@@ -7,6 +7,7 @@ import * as migration_20261108_220000_stripe_booking from './20261108_220000_str
 import * as migration_20261119_132320_realisations from './20261119_132320_realisations';
 import * as migration_20261119_135755_mosaic_kids_products from './20261119_135755_mosaic_kids_products';
 import * as migration_20261130_101710_editorial_pages from './20261130_101710_editorial_pages';
+import * as migration_20261204_090000_kit_orders from './20261204_090000_kit_orders';
 
 export const migrations = [
   {
@@ -53,5 +54,10 @@ export const migrations = [
     up: migration_20261130_101710_editorial_pages.up,
     down: migration_20261130_101710_editorial_pages.down,
     name: '20261130_101710_editorial_pages'
+  },
+  {
+    up: migration_20261204_090000_kit_orders.up,
+    down: migration_20261204_090000_kit_orders.down,
+    name: '20261204_090000_kit_orders',
   },
 ];

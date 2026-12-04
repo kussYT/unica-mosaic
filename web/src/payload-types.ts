@@ -74,6 +74,7 @@ export interface Config {
     reservations: Reservation;
     realisations: Realisation;
     products: Product;
+    orders: Order;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -92,6 +93,7 @@ export interface Config {
     reservations: ReservationsSelect<false> | ReservationsSelect<true>;
     realisations: RealisationsSelect<false> | RealisationsSelect<true>;
     products: ProductsSelect<false> | ProductsSelect<true>;
+    orders: OrdersSelect<false> | OrdersSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -359,6 +361,42 @@ export interface Product {
   _status?: ('draft' | 'published') | null;
 }
 /**
+ * Une commande pour un kit Mosaic Kids. Paiement intégral du prix enregistré, sans acompte et sans montant de livraison.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "orders".
+ */
+export interface Order {
+  id: number;
+  product: number | Product;
+  quantity: number;
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone: string;
+  /**
+   * Prix du kit déjà enregistré, multiplié par la quantité. Aucun frais de livraison n’est inclus.
+   */
+  amountCents: number;
+  /**
+   * Payé seulement après un paiement Stripe réussi et une baisse de stock réelle.
+   */
+  paymentStatus: 'pending' | 'paid' | 'failed' | 'exception';
+  exceptionReason?: ('stock' | 'amount' | 'unavailable' | 'session') | null;
+  stripeCheckoutSessionId?: string | null;
+  stripePaymentIntentId?: string | null;
+  paidAt?: string | null;
+  /**
+   * Vrai seulement si Resend a accepté le message.
+   */
+  customerEmailSent?: boolean | null;
+  staffEmailSent?: boolean | null;
+  emailsStartedAt?: string | null;
+  adminNote?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
@@ -592,6 +630,30 @@ export interface ProductsSelect<T extends boolean = true> {
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "orders_select".
+ */
+export interface OrdersSelect<T extends boolean = true> {
+  product?: T;
+  quantity?: T;
+  firstName?: T;
+  lastName?: T;
+  email?: T;
+  phone?: T;
+  amountCents?: T;
+  paymentStatus?: T;
+  exceptionReason?: T;
+  stripeCheckoutSessionId?: T;
+  stripePaymentIntentId?: T;
+  paidAt?: T;
+  customerEmailSent?: T;
+  staffEmailSent?: T;
+  emailsStartedAt?: T;
+  adminNote?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

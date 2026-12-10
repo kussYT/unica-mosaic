@@ -18,12 +18,14 @@ export const viewport: Viewport = {
 
 export const dynamic = 'force-dynamic'
 
+const publicSiteUrl = process.env.NEXT_PUBLIC_SITE_URL || process.env.SITE_URL || 'http://127.0.0.1:3000'
+
 export const metadata: Metadata = {
-  metadataBase: new URL('http://127.0.0.1:3000'),
+  metadataBase: new URL(publicSiteUrl),
   title: { default: 'UNICA Mosaïque', template: '%s — UNICA Mosaïque' },
   description:
     'L’univers UNICA : des créations en mosaïque singulières, des projets sur mesure et des ateliers pour le plaisir de créer ensemble.',
-  robots: { index: false, follow: false },
+  robots: { index: true, follow: true },
   icons: {
     icon: [{ url: '/images/pictogramme-unica.svg', type: 'image/svg+xml' }],
     apple: [{ url: '/images/pictogramme-unica.png' }],

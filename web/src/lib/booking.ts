@@ -52,8 +52,8 @@ export async function loadBookableSession(payload: Payload, sessionId: number | 
   if (!session || session._status !== 'published') {
     throw new BookingUnavailableError('Cette date n’est plus disponible à la réservation.')
   }
-  if (session.state === 'cancelled' || Date.parse(session.startsAt) <= Date.now()) {
-    throw new BookingUnavailableError('Cette date a déjà commencé ou a été annulée.')
+  if (session.state === 'cancelled' || session.state === 'full' || Date.parse(session.startsAt) <= Date.now()) {
+    throw new BookingUnavailableError('Cette date a déjà commencé, est complète ou a été annulée.')
   }
 
   const workshop = typeof session.workshop === 'object' && session.workshop ? session.workshop : null

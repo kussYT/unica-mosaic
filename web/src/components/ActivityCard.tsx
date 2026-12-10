@@ -1,6 +1,8 @@
 import type { CalendarSession } from '@/lib/calendar'
-import { parisTime } from '@/lib/calendar'
+import { parisTime, seatsLabel } from '@/lib/calendar'
 import { bookingContactLink } from '@/lib/booking-pricing'
+import { coverStyle } from '@/lib/cover-style'
+import { WithEmoji } from './WithEmoji'
 import { Photo } from './Photo'
 
 export function canBookSession(session: Pick<CalendarSession, 'priceCents' | 'depositCents' | 'remainingSeats' | 'state'>) {
@@ -22,13 +24,15 @@ export function ActivityCard({ session, day }: {
   session: CalendarSession
   day?: string
 }) {
+  const soldOut = session.state === 'full' || session.remainingSeats === 0
   const reserve = reservationLink(session)
   return (
-    <article className="activity-card">
+    <article className={`activity-card${soldOut ? ' is-sold-out' : ''}`}>
       <div className="activity-photo">
-        {session.imageUrl ? <img src={session.imageUrl} alt={session.alt} loading="lazy" />
+        {session.imageUrl ? <img src={session.imageUrl} alt={session.alt} loading="lazy" style={coverStyle(session.coverX, session.coverY, session.coverZoom)} />
           : <Photo name={session.image ?? 'atelier-mains'} alt={session.image ? session.alt : ''}
               sizes="(max-width: 760px) 25vw, 170px" />}
+        {soldOut ? <p className="sold-out-banner" aria-hidden="true"><span>SOLD OUT</span></p> : null}
       </div>
       <div className="activity-copy">
         <p className="activity-time">
@@ -36,12 +40,12 @@ export function ActivityCard({ session, day }: {
           <time dateTime={session.startsAt}>{parisTime(session.startsAt)}</time>
           {' – '}<time dateTime={session.endsAt}>{parisTime(session.endsAt)}</time>
         </p>
-        <h3>{session.workshopTitle}</h3>
-        {session.summary && <p className="activity-summary">{session.summary}</p>}
+        <h3><WithEmoji text={session.workshopTitle} /></h3>
+        {session.summary && <p className="activity-summary"><WithEmoji text={session.summary} /></p>}
         <div className="activity-actions">
           <a className="activity-more" href={`/ateliers/${session.workshopSlug}/#date-${session.id}`}>Voir plus</a>
           {reserve ? <a className="activity-book" href={reserve.href}>{reserve.label}</a>
-            : session.state === 'full' && <strong>Complet</strong>}
+            : <strong>{seatsLabel(session.remainingSeats, session.state, { seats: session.seatsMessage, full: session.fullMessage })}</strong>}
         </div>
       </div>
     </article>

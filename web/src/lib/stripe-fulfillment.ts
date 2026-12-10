@@ -12,6 +12,7 @@ import {
   type EmailActionResult,
 } from '@/lib/email-delivery'
 import { formatMoney, sendBookingEmails } from '@/lib/mail'
+import { customerCourriers, fillMail } from '@/lib/mail-template'
 import { getStripe, stripeConfigured } from '@/lib/stripe'
 
 const parisWhen = (startsAt: string, endsAt: string) => {
@@ -24,8 +25,8 @@ const parisWhen = (startsAt: string, endsAt: string) => {
     month: 'long',
     year: 'numeric',
   }).format(start)
-  const time = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit' }).format(start)
-  const endTime = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit' }).format(end)
+  const time = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(start)
+  const endTime = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(end)
   return `${day}, ${time} – ${endTime}`
 }
 
@@ -136,22 +137,37 @@ export async function resendReservationEmails(payload: Payload, id: number | str
 
   const session = typeof reservation.session === 'object' && reservation.session ? reservation.session : null
   const workshop = session && typeof session.workshop === 'object' && session.workshop ? session.workshop : null
+  const booking = {
+    toCustomer: reservation.email || '',
+    firstName: reservation.firstName,
+    lastName: reservation.lastName || '',
+    workshopTitle: workshop?.title || 'Atelier UNICA',
+    whenLabel:
+      session?.startsAt && session?.endsAt
+        ? parisWhen(String(session.startsAt), String(session.endsAt))
+        : 'Date à confirmer',
+    participants: reservation.participants,
+    paidCents: reservation.paidCents ?? 0,
+    balanceCents: reservation.balanceCents ?? 0,
+    practicalInfo: workshop?.practicalInfo || session?.place || null,
+  }
+  const courrier = await customerCourriers(payload)
   const mail = await sendBookingEmails(
-    {
-      toCustomer: reservation.email,
-      firstName: reservation.firstName,
-      lastName: reservation.lastName,
-      workshopTitle: workshop?.title || 'Atelier UNICA',
-      whenLabel:
-        session?.startsAt && session?.endsAt
-          ? parisWhen(String(session.startsAt), String(session.endsAt))
-          : 'Date à confirmer',
-      participants: reservation.participants,
-      paidCents: reservation.paidCents ?? 0,
-      balanceCents: reservation.balanceCents ?? 0,
-      practicalInfo: workshop?.practicalInfo || session?.place || null,
-    },
+    booking,
     { customer: !known.customerSent, staff: !known.staffSent },
+    {
+      subject: courrier.reservationSubject,
+      text: fillMail(courrier.reservationBody, {
+        prenom: booking.firstName,
+        nom: booking.lastName,
+        atelier: booking.workshopTitle,
+        date: booking.whenLabel,
+        participants: String(booking.participants),
+        paye: formatMoney(booking.paidCents),
+        solde: formatMoney(booking.balanceCents),
+        pratiques: booking.practicalInfo || '',
+      }),
+    },
   )
   const customerSent = combineRecipient(known.customerSent, mail.customer)
   const staffSent = combineRecipient(known.staffSent, mail.staff)

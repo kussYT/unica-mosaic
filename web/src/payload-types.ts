@@ -75,6 +75,7 @@ export interface Config {
     realisations: Realisation;
     products: Product;
     orders: Order;
+    appearances: Appearance;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -94,6 +95,7 @@ export interface Config {
     realisations: RealisationsSelect<false> | RealisationsSelect<true>;
     products: ProductsSelect<false> | ProductsSelect<true>;
     orders: OrdersSelect<false> | OrdersSelect<true>;
+    appearances: AppearancesSelect<false> | AppearancesSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -108,16 +110,20 @@ export interface Config {
     'page-ateliers': PageAtelier;
     'page-creations': PageCreation;
     'page-boutique': PageBoutique;
+    'page-privatisation': PagePrivatisation;
     'page-contact': PageContact;
     navigation: Navigation;
+    courriers: Courriers;
   };
   globalsSelect: {
     'page-accueil': PageAccueilSelect<false> | PageAccueilSelect<true>;
     'page-ateliers': PageAteliersSelect<false> | PageAteliersSelect<true>;
     'page-creations': PageCreationsSelect<false> | PageCreationsSelect<true>;
     'page-boutique': PageBoutiqueSelect<false> | PageBoutiqueSelect<true>;
+    'page-privatisation': PagePrivatisationSelect<false> | PagePrivatisationSelect<true>;
     'page-contact': PageContactSelect<false> | PageContactSelect<true>;
     navigation: NavigationSelect<false> | NavigationSelect<true>;
+    courriers: CourriersSelect<false> | CourriersSelect<true>;
   };
   locale: null;
   widgets: {
@@ -220,8 +226,15 @@ export interface Workshop {
   label?: string | null;
   summary: string;
   description: string;
-  tone?: ('pink' | 'blush' | 'plum' | 'cream') | null;
+  tone?: ('pink' | 'blush' | 'plum' | 'cream' | 'sky' | 'azure' | 'navy' | 'mint' | 'leaf' | 'forest' | 'peach' | 'orange' | 'terracotta') | null;
   gallery?: (number | Media)[] | null;
+  cover?: (number | null) | Media;
+  coverX?: number | null;
+  coverY?: number | null;
+  coverZoom?: number | null;
+  homeDisplay?: ('image' | 'carousel') | null;
+  seatsMessage?: string | null;
+  fullMessage?: string | null;
   /**
    * Laisser vide tant que le tarif n’est pas confirmé. Le montant est en centimes : 100 correspond à 1,00 €.
    */
@@ -243,6 +256,17 @@ export interface Workshop {
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "sessions".
  */
+export interface Appearance {
+  id: number;
+  title: string;
+  startsAt: string;
+  endsAt?: string | null;
+  place?: string | null;
+  note?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+
 export interface Session {
   id: number;
   workshop: number | Workshop;
@@ -260,6 +284,7 @@ export interface Session {
   };
   startsAt: string;
   endsAt: string;
+  visibleOnSite?: boolean | null;
   /**
    * Nombre entier, au moins 1. Obligatoire pour publier. Laisser vide dans un brouillon tant que la capacité n’est pas confirmée. Ce chiffre n’ouvre pas de réservation.
    */
@@ -283,8 +308,8 @@ export interface Reservation {
    */
   session: number | Session;
   firstName: string;
-  lastName: string;
-  email: string;
+  lastName?: string | null;
+  email?: string | null;
   phone?: string | null;
   /**
    * Entier ≥ 1. Compte dans les places occupées si la réservation est confirmée ou retenue.
@@ -569,6 +594,10 @@ export interface WorkshopsSelect<T extends boolean = true> {
   description?: T;
   tone?: T;
   gallery?: T;
+  cover?: T;
+  coverX?: T;
+  coverY?: T;
+  coverZoom?: T;
   priceCents?: T;
   depositCents?: T;
   durationMinutes?: T;
@@ -581,6 +610,16 @@ export interface WorkshopsSelect<T extends boolean = true> {
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "sessions_select".
  */
+export interface AppearancesSelect<T extends boolean = true> {
+  title?: T;
+  startsAt?: T;
+  endsAt?: T;
+  place?: T;
+  note?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+
 export interface SessionsSelect<T extends boolean = true> {
   workshop?: T;
   remainingSeats?: T;
@@ -884,6 +923,35 @@ export interface PageBoutique {
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "page-contact".
  */
+export interface PagePrivatisation {
+  id: number;
+  eyebrow?: string | null;
+  title?: string | null;
+  introduction?: string | null;
+  anniversaireTitle?: string | null;
+  anniversaireText?: string | null;
+  anniversairePhoto?: (number | null) | Media;
+  teamTitle?: string | null;
+  teamText?: string | null;
+  teamPhoto?: (number | null) | Media;
+  evenementTitle?: string | null;
+  evenementText?: string | null;
+  evenementPhoto?: (number | null) | Media;
+  evjfTitle?: string | null;
+  evjfText?: string | null;
+  evjfPhoto?: (number | null) | Media;
+  formTitle?: string | null;
+  extraSections?:
+    | {
+        title: string;
+        text?: string | null;
+        photo?: (number | null) | Media;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
 export interface PageContact {
   id: number;
   eyebrow?: string | null;
@@ -911,6 +979,23 @@ export interface PageContact {
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "navigation".
  */
+export interface Courriers {
+  id: number;
+  reservationSubject?: string | null;
+  reservationBody?: string | null;
+  kitSubject?: string | null;
+  kitBody?: string | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+export interface CourriersSelect<T extends boolean = true> {
+  reservationSubject?: T;
+  reservationBody?: T;
+  kitSubject?: T;
+  kitBody?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
 export interface Navigation {
   id: number;
   creations?: string | null;
@@ -1072,6 +1157,28 @@ export interface PageBoutiqueSelect<T extends boolean = true> {
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "page-contact_select".
  */
+export interface PagePrivatisationSelect<T extends boolean = true> {
+  eyebrow?: T;
+  title?: T;
+  introduction?: T;
+  anniversaireTitle?: T;
+  anniversaireText?: T;
+  anniversairePhoto?: T;
+  teamTitle?: T;
+  teamText?: T;
+  teamPhoto?: T;
+  evenementTitle?: T;
+  evenementText?: T;
+  evenementPhoto?: T;
+  evjfTitle?: T;
+  evjfText?: T;
+  evjfPhoto?: T;
+  formTitle?: T;
+  extraSections?: T | { title?: T; text?: T; photo?: T; id?: T };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
 export interface PageContactSelect<T extends boolean = true> {
   eyebrow?: T;
   title?: T;

@@ -10,6 +10,7 @@ import { usePathname } from 'next/navigation'
 const nav = [
   { href: '/realisations/', key: 'creations' },
   { href: '/ateliers/', key: 'workshops' },
+  { href: '/privatisation/', label: 'Privatisation' },
   { href: '/boutique/', key: 'shop' },
   { href: '/#studio', key: 'studio' },
 ] as const
@@ -25,6 +26,8 @@ export function SiteFrame({ children, savedNavigation = defaultNavigation }: { c
   const labels = useEditorial('navigation', savedNavigation)
   const pathname = normalize(usePathname() || '/')
   const [open, setOpen] = useState(false)
+  const [hidden, setHidden] = useState(false)
+  const [offset, setOffset] = useState(false)
   const year = new Date().getFullYear()
 
   useEffect(() => {
@@ -34,6 +37,21 @@ export function SiteFrame({ children, savedNavigation = defaultNavigation }: { c
   useEffect(() => {
     setOpen(false)
   }, [pathname])
+
+  useEffect(() => {
+    let last = window.scrollY
+    const onScroll = () => {
+      const y = window.scrollY
+      const delta = y - last
+      if (open || y < 48) setHidden(false)
+      else if (delta > 8) setHidden(true)
+      else if (delta < -8) setHidden(false)
+      setOffset(y > 48)
+      last = y
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [open])
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -51,7 +69,7 @@ export function SiteFrame({ children, savedNavigation = defaultNavigation }: { c
       <a className="skip-link" href="#contenu">
         Aller au contenu
       </a>
-      <header className="site-header" data-preview-section="navigation-0">
+      <header className={`site-header${hidden ? ' is-hidden' : ''}${offset ? ' is-offset' : ''}`} data-preview-section="navigation-0">
         <a className="brand" href="/" aria-label="UNICA — Accueil">
           <img src="/images/logo-unica-h.svg" alt="UNICA, créations mosaïques" width="770" height="225" />
         </a>
@@ -73,7 +91,7 @@ export function SiteFrame({ children, savedNavigation = defaultNavigation }: { c
               aria-current={link.href !== '/#studio' && pathname.startsWith(link.href) ? 'page' : undefined}
               onClick={() => setOpen(false)}
             >
-              {labels.text(link.key)}
+              {('label' in link ? link.label : labels.text(link.key))}
             </a>
           ))}
           <a className="button button-small" href="/contact/" onClick={() => setOpen(false)}>

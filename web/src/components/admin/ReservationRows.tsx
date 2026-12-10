@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { formatEuros } from '@/lib/calendar'
 import { formatSessionWhen } from '@/lib/catalogue'
 import type { Reservation } from '@/payload-types'
+import { WithEmoji } from '@/components/WithEmoji'
 
 function paymentLabel(booking: Reservation) {
   if (booking.status === 'cancelled') return { text: 'Annulée', kind: 'muted' }
@@ -34,14 +35,13 @@ export function ReservationRows({ reservations, showClient = true }: {
             <div className="marie-reservation-person">
               {showClient && <Link href={`/admin/clients/${booking.id}/`}>{booking.firstName} {booking.lastName}</Link>}
               <Link className={showClient ? 'marie-reservation-link' : undefined} href={`/admin/collections/reservations/${booking.id}/`}>
-                {workshop?.title ?? 'Réservation'} · {booking.participants} pers.
+                <WithEmoji text={workshop?.title ?? 'Réservation'} /> · {booking.participants} pers.
               </Link>
               {session && <small>{formatSessionWhen(session.startsAt, session.endsAt)}</small>}
             </div>
             <div className="marie-reservation-payment">
               <span className={`marie-payment marie-payment--${payment.kind}`}>{payment.text}</span>
-              <small>{formatEuros(booking.paidCents ?? 0)} reçu{(booking.balanceCents ?? 0) > 0 && booking.status === 'confirmed'
-                ? ` · ${formatEuros(booking.balanceCents!)} restant` : ''}</small>
+              <small>{formatEuros(booking.paidCents ?? 0)} payé · {formatEuros(booking.balanceCents ?? Math.max(0, (booking.totalCents ?? 0) - (booking.paidCents ?? 0)))} restant</small>
             </div>
           </li>
         )

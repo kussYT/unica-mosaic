@@ -29,8 +29,8 @@ const guardSession: CollectionBeforeChangeHook = ({ data, originalDoc }) => {
     if (!startsAt || !endsAt || !workshop) {
       throw new Error('Une session publiée doit avoir un atelier, un début et une fin.')
     }
-    if (!isConfirmedCapacity(capacity)) {
-      throw new Error('Une session publiée doit indiquer un nombre entier de participants.')
+    if (capacity != null && !isConfirmedCapacity(capacity)) {
+      throw new Error('Une session publiée doit indiquer un nombre entier de participants, ou laisser ce champ vide.')
     }
   }
   return data
@@ -93,7 +93,7 @@ export const Sessions: CollectionConfig = {
       admin: {
         readOnly: true,
         position: 'sidebar',
-        description: 'Calculées depuis les réservations confirmées et les retenues actives. Pas un compteur modifiable.',
+        description: 'Calculé automatiquement.',
       },
     },
     {
@@ -108,9 +108,6 @@ export const Sessions: CollectionConfig = {
           'firstName',
           'participants',
           'status',
-          'paymentMode',
-          'paymentStatus',
-          'origin',
           'balanceCents',
         ],
         description: 'Inscriptions liées à cette session.',
@@ -121,14 +118,21 @@ export const Sessions: CollectionConfig = {
       label: 'Début',
       type: 'date',
       required: true,
-      admin: { date: { pickerAppearance: 'dayAndTime' } },
+      admin: { date: { pickerAppearance: 'dayAndTime', displayFormat: 'dd/MM/yyyy HH:mm', timeFormat: 'HH:mm' } },
+    },
+    {
+      name: 'visibleOnSite',
+      label: 'Afficher sur le site',
+      type: 'checkbox',
+      defaultValue: true,
+      admin: { description: 'Décochez pour une privatisation ou une date réservée à votre tableau de bord. Les visiteurs ne la verront pas.' },
     },
     {
       name: 'endsAt',
       label: 'Fin',
       type: 'date',
       required: true,
-      admin: { date: { pickerAppearance: 'dayAndTime' } },
+      admin: { date: { pickerAppearance: 'dayAndTime', displayFormat: 'dd/MM/yyyy HH:mm', timeFormat: 'HH:mm' } },
       validate: (value: Date | string | null | undefined, { siblingData }: { siblingData: { startsAt?: string } }) => {
         if (!value || !siblingData.startsAt) return true
         if (new Date(String(value)).getTime() <= new Date(siblingData.startsAt).getTime()) {
@@ -142,7 +146,7 @@ export const Sessions: CollectionConfig = {
       label: 'Nombre maximum de participants',
       type: 'number',
       min: 1,
-      admin: { description: 'Nombre entier, au moins 1. Obligatoire pour publier. Laisser vide dans un brouillon tant que la capacité n’est pas confirmée. Ce chiffre n’ouvre pas de réservation.' },
+      admin: { description: 'Nombre de places.' },
       validate: (value: number | null | undefined) => {
         if (value == null) return true
         if (!Number.isInteger(value) || value < 1) return 'Indiquez un nombre entier de participants, au moins 1.'
@@ -152,7 +156,7 @@ export const Sessions: CollectionConfig = {
     { name: 'place', label: 'Lieu', type: 'text' },
     {
       name: 'state',
-      label: 'État de la session',
+      label: 'État',
       type: 'select',
       required: true,
       defaultValue: 'scheduled',

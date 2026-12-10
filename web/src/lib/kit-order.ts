@@ -3,6 +3,8 @@ import type Stripe from 'stripe'
 
 import { formatEuros } from '@/lib/calendar'
 import { orderMailConfig, sendKitOrderEmails } from '@/lib/order-mail'
+import { customerCourriers, fillMail } from '@/lib/mail-template'
+import { formatMoney } from '@/lib/mail'
 import { sellableAfterHolds } from '@/lib/product-inventory'
 import { CHECKOUT_HOLD_MINUTES, getStripe, siteUrl } from '@/lib/stripe'
 
@@ -424,6 +426,7 @@ export const sendEmailsOnce = async (payload: Payload, view: KitOrderView): Prom
   let customerReason: string | undefined
   let staffReason: string | undefined
   try {
+    const courrier = await customerCourriers(payload)
     const result = await sendKitOrderEmails(
       {
         toCustomer: view.email,
@@ -434,6 +437,16 @@ export const sendEmailsOnce = async (payload: Payload, view: KitOrderView): Prom
         paidCents: view.amountCents,
       },
       { customer: !alreadyCustomer, staff: !alreadyStaff },
+      {
+        subject: courrier.kitSubject,
+        text: fillMail(courrier.kitBody, {
+          prenom: view.firstName,
+          nom: view.lastName,
+          kit: view.kitTitle,
+          quantite: String(view.quantity),
+          paye: formatMoney(view.amountCents),
+        }),
+      },
     )
     customerSent = alreadyCustomer || result.customer.sent
     staffSent = alreadyStaff || result.staff.sent

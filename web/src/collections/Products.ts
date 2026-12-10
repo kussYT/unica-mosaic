@@ -25,8 +25,14 @@ export const Products: CollectionConfig = {
     { name: 'recommendedAge', label: 'Âge conseillé', type: 'text' },
     { name: 'photos', label: 'Photos', type: 'upload', relationTo: 'media', hasMany: true, required: true,
       filterOptions: { mimeType: { contains: 'image/' } } },
-    { name: 'priceCents', label: 'Prix en centimes', type: 'number', required: true, min: 1,
-      validate: (value: unknown) => typeof value === 'number' && Number.isSafeInteger(value) && value > 0 || 'Indiquez un prix entier en centimes.' },
+    { name: 'priceCents', label: 'Prix', type: 'number', required: true, min: 1,
+      admin: {
+        components: {
+          Field: './components/admin/EurosField#EurosField',
+          Cell: './components/admin/EurosField#EurosCell',
+        },
+      },
+      validate: (value: unknown) => typeof value === 'number' && Number.isSafeInteger(value) && value > 0 || 'Indiquez un prix en euros.' },
     { name: 'stock', label: 'Stock initial', type: 'number', required: true, min: 0, defaultValue: 0,
       access: { update: () => false },
       admin: { description: 'Saisi à la création. Sur une fiche publiée, ajustez le stock dans « En magasin ».' },

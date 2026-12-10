@@ -19,6 +19,13 @@ function positiveInteger(value: string, message: string) {
   return number
 }
 
+export function eurosToCents(raw: string) {
+  if (!raw) return 0
+  const normalized = raw.replace(/\s/g, '').replace(',', '.')
+  if (!/^\d+(\.\d{1,2})?$/.test(normalized)) throw new StoreInputError('Indiquez un montant en euros, par exemple 15 ou 15,50.')
+  return Math.round(Number(normalized) * 100)
+}
+
 export function parisWorkshopTime(day: string, time: string) {
   const message = 'Indiquez une date et une heure valides (heure de Paris).'
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !/^\d{2}:\d{2}$/.test(time)) throw new StoreInputError(message)
@@ -46,9 +53,26 @@ export async function createStoreSession(payload: Payload, user: TypedUser, form
   if (!publishedWorkshop) throw new StoreInputError('Choisissez un atelier publié.')
   await payload.create({
     collection: 'sessions', user, overrideAccess: false, depth: 0, context: { skipRemainingSeats: true },
-    data: { workshop, startsAt, endsAt, capacity, place: field(form, 'place') || undefined, state: 'scheduled', _status: 'published' },
+    data: { workshop, startsAt, endsAt, capacity, place: field(form, 'place') || undefined, state: 'scheduled', visibleOnSite: form.get('listed') === 'on', _status: 'published' },
   })
   return 'La date a été publiée dans le calendrier.'
+}
+
+export async function createAppearance(payload: Payload, user: TypedUser, form: FormData) {
+  const title = field(form, 'title', 120)
+  if (!title) throw new StoreInputError('Indiquez le nom de l’événement.')
+  const day = field(form, 'day')
+  const startsAt = parisWorkshopTime(day, field(form, 'start'))
+  const endRaw = field(form, 'end')
+  const endsAt = endRaw ? parisWorkshopTime(day, endRaw) : undefined
+  if (endsAt && endsAt <= startsAt) throw new StoreInputError('L’heure de fin doit suivre l’heure de début.')
+  const place = field(form, 'place')
+  const note = field(form, 'note', 500)
+  await payload.create({
+    collection: 'appearances', user, overrideAccess: false, depth: 0,
+    data: { title, startsAt, endsAt, place: place || undefined, note: note || undefined },
+  })
+  return 'L’événement est ajouté au calendrier.'
 }
 
 export async function createStoreReservation(payload: Payload, user: TypedUser, form: FormData) {
@@ -56,23 +80,27 @@ export async function createStoreReservation(payload: Payload, user: TypedUser, 
   const participants = positiveInteger(field(form, 'participants'), 'Indiquez le nombre de participants.')
   const firstName = field(form, 'firstName')
   const lastName = field(form, 'lastName')
-  const email = field(form, 'email', 254).toLowerCase()
-  if (!firstName || !lastName) throw new StoreInputError('Renseignez le prénom et le nom.')
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new StoreInputError('Vérifiez l’adresse e-mail.')
+  const emailRaw = field(form, 'email', 254).toLowerCase()
+  if (!firstName) throw new StoreInputError('Renseignez le prénom.')
+  if (emailRaw && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailRaw)) throw new StoreInputError('Vérifiez l’adresse e-mail.')
+  const paidCents = eurosToCents(field(form, 'paid'))
+  const typedTotal = field(form, 'total')
   const { docs: [date] } = await payload.find({
     collection: 'sessions', user, overrideAccess: false, depth: 1, limit: 1,
     context: { skipRemainingSeats: true },
     where: { id: { equals: session }, _status: { equals: 'published' }, startsAt: { greater_than: new Date().toISOString() }, state: { not_equals: 'cancelled' } },
   })
   const workshop = date?.workshop
-  if (!workshop || typeof workshop !== 'object' || workshop._status !== 'published' || typeof workshop.priceCents !== 'number') {
+  if (!workshop || typeof workshop !== 'object' || workshop._status !== 'published') {
     throw new StoreInputError('Cette date n’est plus proposée à la réservation.')
   }
-  const totalCents = workshop.priceCents * participants
+  const price = typeof workshop.priceCents === 'number' ? workshop.priceCents : null
+  const totalCents = typedTotal ? eurosToCents(typedTotal) : price != null ? price * participants : paidCents
+  if (paidCents > totalCents) throw new StoreInputError('Le montant encaissé ne peut pas dépasser le total.')
   await payload.create({
     collection: 'reservations', user, overrideAccess: false, depth: 0,
-    data: { session, participants, firstName, lastName, email, phone: field(form, 'phone') || undefined,
-      status: 'confirmed', origin: 'manual', paymentStatus: 'unpaid', totalCents, paidCents: 0 },
+    data: { session, participants, firstName, lastName: lastName || undefined, email: emailRaw || undefined, phone: field(form, 'phone') || undefined,
+      status: 'confirmed', origin: 'manual', paymentStatus: 'unpaid', totalCents, paidCents },
   })
   return `La réservation est confirmée. Solde à encaisser : ${formatEuros(totalCents)}.`
 }

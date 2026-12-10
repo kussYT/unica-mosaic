@@ -20,6 +20,7 @@ export async function sendBookingEmails(
     practicalInfo?: string | null
   },
   audience?: MailAudience,
+  customerMail?: { subject: string; text: string },
 ): Promise<{ customer: MailResult; staff: MailResult }> {
   const wantCustomer = audience?.customer !== false
   const wantStaff = audience?.staff !== false
@@ -51,8 +52,8 @@ export async function sendBookingEmails(
             key,
             from,
             to: customerTo,
-            subject: 'UNICA — confirmation de votre réservation',
-            text: `Bonjour,\n\nVotre paiement est confirmé. Récapitulatif de la réservation :\n\n${facts}\n`,
+            subject: customerMail?.subject || 'UNICA — confirmation de votre réservation',
+            text: customerMail?.text || `Bonjour,\n\nVotre paiement est confirmé. Récapitulatif de la réservation :\n\n${facts}\n`,
           })
         : Promise.resolve({ sent: false as const, reason: 'Adresse du client absente.' }),
     !wantStaff

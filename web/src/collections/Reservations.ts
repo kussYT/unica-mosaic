@@ -33,16 +33,28 @@ const normalizeMoney: CollectionBeforeValidateHook = ({ data, originalDoc }) => 
   const total = money(data.totalCents !== undefined ? data.totalCents : originalDoc?.totalCents) ?? 0
   const deposit = money(data.depositCents !== undefined ? data.depositCents : originalDoc?.depositCents) ?? 0
   const paid = money(data.paidCents !== undefined ? data.paidCents : originalDoc?.paidCents) ?? 0
-  if (total < 0 || deposit < 0 || paid < 0) {
+  const balanceInput = money(data.balanceCents !== undefined ? data.balanceCents : originalDoc?.balanceCents)
+  if (total < 0 || deposit < 0 || paid < 0 || (balanceInput != null && balanceInput < 0)) {
     throw new Error('Les montants ne peuvent pas être négatifs.')
   }
-  if (deposit > total) {
+  const previousPaid = money(originalDoc?.paidCents) ?? 0
+  const previousTotal = money(originalDoc?.totalCents) ?? 0
+  const previousBalance = money(originalDoc?.balanceCents) ?? Math.max(0, previousTotal - previousPaid)
+  const totalChanged = total !== previousTotal
+  const balanceChanged = balanceInput != null && balanceInput !== previousBalance
+  if (balanceChanged && !totalChanged) {
+    data.totalCents = paid + balanceInput
+    data.balanceCents = balanceInput
+  } else {
+    data.balanceCents = Math.max(0, total - paid)
+  }
+  const nextTotal = money(data.totalCents) ?? total
+  if (deposit > nextTotal) {
     throw new Error('L’acompte ne peut pas dépasser le montant total.')
   }
-  if (paid > total) {
+  if (paid > nextTotal) {
     throw new Error('Le montant payé ne peut pas dépasser le montant total.')
   }
-  data.balanceCents = Math.max(0, total - paid)
   return data
 }
 
@@ -164,30 +176,37 @@ export const Reservations: CollectionConfig = {
   hooks: {
     beforeValidate: [normalizeMoney],
     beforeChange: [guardReservation],
+    afterRead: [
+      ({ doc }) => {
+        if (!doc) return doc
+        const paid = typeof doc.paidCents === 'number' ? doc.paidCents : 0
+        const total = typeof doc.totalCents === 'number' ? doc.totalCents : 0
+        if (typeof doc.paidCents !== 'number') doc.paidCents = paid
+        if (typeof doc.balanceCents !== 'number') doc.balanceCents = Math.max(0, total - paid)
+        return doc
+      },
+    ],
   },
   fields: [
     {
       name: 'session',
-      label: 'Session',
+      label: 'Date',
       type: 'relationship',
       relationTo: 'sessions',
       required: true,
       index: true,
-      admin: {
-        description: 'Session concernée. Filtrer ensuite par atelier via la session.',
-      },
     },
     {
       type: 'row',
       fields: [
         { name: 'firstName', label: 'Prénom', type: 'text', required: true },
-        { name: 'lastName', label: 'Nom', type: 'text', required: true },
+        { name: 'lastName', label: 'Nom', type: 'text', admin: { description: 'Facultatif si vous ne l’avez pas.' } },
       ],
     },
     {
       type: 'row',
       fields: [
-        { name: 'email', label: 'E-mail', type: 'email', required: true },
+        { name: 'email', label: 'E-mail', type: 'email', admin: { description: 'Facultatif. Sans adresse, aucun e-mail ne part.' } },
         { name: 'phone', label: 'Téléphone', type: 'text' },
       ],
     },
@@ -198,7 +217,7 @@ export const Reservations: CollectionConfig = {
       required: true,
       min: 1,
       defaultValue: 1,
-      admin: { description: 'Entier ≥ 1. Compte dans les places occupées si la réservation est confirmée ou retenue.' },
+      admin: { description: 'Nombre de personnes.' },
       validate: (value: number | null | undefined) => {
         if (!Number.isInteger(value) || Number(value) < 1) return 'Indiquez un nombre entier de participants, au moins 1.'
         return true
@@ -212,14 +231,14 @@ export const Reservations: CollectionConfig = {
       defaultValue: 'confirmed',
       index: true,
       options: [
+        { label: 'Confirmée', value: 'confirmed' },
+        { label: 'Annulée', value: 'cancelled' },
         { label: 'En attente', value: 'pending' },
         { label: 'Retenue temporaire', value: 'held' },
-        { label: 'Confirmée', value: 'confirmed' },
         { label: 'Expirée', value: 'expired' },
-        { label: 'Annulée', value: 'cancelled' },
       ],
       admin: {
-        description: 'Seules les confirmées et les retenues non expirées occupent des places.',
+        description: 'Confirmée : la place est prise. Annulée : la place est libre.',
       },
     },
     {
@@ -232,6 +251,7 @@ export const Reservations: CollectionConfig = {
         { label: 'Inscription manuelle', value: 'manual' },
         { label: 'Réservation en ligne', value: 'online' },
       ],
+      admin: { hidden: true },
     },
     {
       name: 'paymentMode',
@@ -243,7 +263,7 @@ export const Reservations: CollectionConfig = {
         { label: 'Acompte en ligne', value: 'deposit' },
         { label: 'Intégralité en ligne', value: 'full' },
       ],
-      admin: { description: 'Choix du client pour le parcours Stripe. Les inscriptions manuelles restent sur « Aucun ».' },
+      admin: { hidden: true },
     },
     {
       name: 'paymentStatus',
@@ -254,13 +274,13 @@ export const Reservations: CollectionConfig = {
       index: true,
       options: [
         { label: 'Non payé', value: 'unpaid' },
+        { label: 'Payé', value: 'paid' },
         { label: 'Paiement en cours', value: 'pending' },
-        { label: 'Payé en ligne', value: 'paid' },
-        { label: 'Échec / abandon', value: 'failed' },
-        { label: 'Exception à réconcilier', value: 'exception' },
+        { label: 'Échec', value: 'failed' },
+        { label: 'À vérifier', value: 'exception' },
       ],
       admin: {
-        description: 'Ne passer à « Payé en ligne » qu’après confirmation Stripe réelle. Jamais pour une inscription manuelle sans encaissement documenté.',
+        description: 'À corriger seulement si le paiement enregistré ne correspond pas.',
       },
     },
     {
@@ -268,37 +288,44 @@ export const Reservations: CollectionConfig = {
       fields: [
         {
           name: 'totalCents',
-          label: 'Montant total (centimes)',
-          type: 'number',
-          min: 0,
-          defaultValue: 0,
-          admin: { description: 'À encaisser. Ne signifie pas « payé ».' },
-        },
-        {
-          name: 'depositCents',
-          label: 'Acompte demandé (centimes)',
-          type: 'number',
-          min: 0,
-          defaultValue: 0,
-        },
-        {
-          name: 'paidCents',
-          label: 'Montant payé (centimes)',
+          label: 'Montant total',
           type: 'number',
           min: 0,
           defaultValue: 0,
           admin: {
-            description: 'Uniquement ce qui a réellement été encaissé. Laisser à 0 tant que ce n’est pas confirmé.',
+            description: 'En euros. Ce n’est pas encore le montant payé.',
+            components: { Field: './components/admin/EurosField#EurosField', Cell: './components/admin/EurosField#EurosCell' },
+          },
+        },
+        {
+          name: 'depositCents',
+          label: 'Acompte demandé',
+          type: 'number',
+          min: 0,
+          defaultValue: 0,
+          admin: {
+            components: { Field: './components/admin/EurosField#EurosField', Cell: './components/admin/EurosField#EurosCell' },
+          },
+        },
+        {
+          name: 'paidCents',
+          label: 'Déjà payé',
+          type: 'number',
+          min: 0,
+          defaultValue: 0,
+          admin: {
+            description: 'En euros. Vous pouvez le corriger.',
+            components: { Field: './components/admin/EurosField#EurosField', Cell: './components/admin/EurosField#EurosCell' },
           },
         },
         {
           name: 'balanceCents',
-          label: 'Solde restant (centimes)',
+          label: 'Reste à payer',
           type: 'number',
           min: 0,
           admin: {
-            readOnly: true,
-            description: 'Calculé : total − payé. Montant encore à encaisser.',
+            description: 'En euros. Vous pouvez le corriger.',
+            components: { Field: './components/admin/EurosField#EurosField', Cell: './components/admin/EurosField#EurosCell' },
           },
         },
       ],
@@ -307,11 +334,7 @@ export const Reservations: CollectionConfig = {
       name: 'heldUntil',
       label: 'Expiration de la retenue',
       type: 'date',
-      admin: {
-        date: { pickerAppearance: 'dayAndTime' },
-        condition: (_, siblingData) => siblingData?.status === 'held',
-        description: `Retenue temporaire (défaut ${HOLD_MINUTES} min pour le futur parcours en ligne).`,
-      },
+      admin: { hidden: true },
     },
     {
       type: 'row',
@@ -320,19 +343,19 @@ export const Reservations: CollectionConfig = {
           name: 'confirmedAt',
           label: 'Confirmée le',
           type: 'date',
-          admin: { date: { pickerAppearance: 'dayAndTime' }, readOnly: true },
+          admin: { hidden: true },
         },
         {
           name: 'cancelledAt',
           label: 'Annulée le',
           type: 'date',
-          admin: { date: { pickerAppearance: 'dayAndTime' }, readOnly: true },
+          admin: { hidden: true },
         },
         {
           name: 'expiredAt',
           label: 'Expirée le',
           type: 'date',
-          admin: { date: { pickerAppearance: 'dayAndTime' }, readOnly: true },
+          admin: { hidden: true },
         },
       ],
     },
@@ -341,9 +364,7 @@ export const Reservations: CollectionConfig = {
       label: 'Report prévu vers',
       type: 'relationship',
       relationTo: 'sessions',
-      admin: {
-        description: 'Préparation d’un report vers une autre session. Ne déplace pas automatiquement les places.',
-      },
+      admin: { hidden: true },
     },
     {
       type: 'row',
@@ -353,13 +374,13 @@ export const Reservations: CollectionConfig = {
           label: 'Stripe Checkout Session',
           type: 'text',
           index: true,
-          admin: { readOnly: true },
+          admin: { readOnly: true, hidden: true },
         },
         {
           name: 'stripePaymentIntentId',
           label: 'Stripe PaymentIntent',
           type: 'text',
-          admin: { readOnly: true },
+          admin: { readOnly: true, hidden: true },
         },
       ],
     },
@@ -372,8 +393,7 @@ export const Reservations: CollectionConfig = {
           type: 'checkbox',
           defaultValue: false,
           admin: {
-            readOnly: true,
-            description: 'Vrai seulement si Resend a accepté le message de la cliente.',
+            hidden: true,
           },
         },
         {
@@ -382,8 +402,7 @@ export const Reservations: CollectionConfig = {
           type: 'checkbox',
           defaultValue: false,
           admin: {
-            readOnly: true,
-            description: 'Vrai seulement si Resend a accepté la notification à Marie.',
+            hidden: true,
           },
         },
       ],
@@ -393,16 +412,14 @@ export const Reservations: CollectionConfig = {
       label: 'Les deux e-mails envoyés le',
       type: 'date',
       admin: {
-        date: { pickerAppearance: 'dayAndTime' },
-        readOnly: true,
-        description: 'Renseigné seulement lorsque la cliente et Marie ont toutes les deux reçu le message.',
+        hidden: true,
       },
     },
     {
       name: 'adminNote',
-      label: 'Note interne',
+      label: 'Note',
       type: 'textarea',
-      admin: { description: 'Note pour Marie (report, paiement, contact, exception Stripe…).' },
+      admin: { description: 'Un rappel pour vous, si besoin.' },
     },
   ],
 }

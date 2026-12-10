@@ -21,8 +21,10 @@ import {
   planStaffCancellation,
 } from '@/lib/staff-registration-cancel'
 import type { Reservation, Session } from '@/payload-types'
+import { WithEmoji } from '@/components/WithEmoji'
 
 import { CancelRegistration } from './CancelRegistration'
+import { DayAdd } from './DayAdd'
 import styles from './registrants-calendar.module.css'
 
 const SESSION_STATE: Record<Session['state'], string> = {
@@ -81,11 +83,11 @@ export const describePayment = (reservation: Pick<Reservation, 'origin' | 'payme
   if (reservation.paymentStatus === 'exception') {
     return { mode: modeLabel, situation: 'Exception à réconcilier', note: null, paidCents: paid, balanceCents: balance, tone: 'exception' }
   }
-  if (collected && balance > 0) {
-    return { mode: modeLabel, situation: 'Acompte payé, solde restant', note: null, paidCents: paid, balanceCents: balance, tone: 'deposit' }
+  if ((collected || manual) && paid > 0 && balance > 0) {
+    return { mode: modeLabel, situation: 'Acompte encaissé, solde restant', note: null, paidCents: paid, balanceCents: balance, tone: 'deposit' }
   }
-  if (collected && balance === 0) {
-    return { mode: modeLabel, situation: 'Intégralité payée', note: null, paidCents: paid, balanceCents: balance, tone: 'paid' }
+  if ((collected || manual) && paid > 0 && balance === 0) {
+    return { mode: modeLabel, situation: 'Intégralité encaissée', note: null, paidCents: paid, balanceCents: balance, tone: 'paid' }
   }
 
   const note = reservation.paymentStatus === 'pending'
@@ -128,12 +130,12 @@ const parseMonth = (value: string | undefined, fallback: { year: number; month: 
   return { year, month }
 }
 
-const calendarHref = (query: { mois: string; jour?: string; session?: string }, anchor = false) => {
+const calendarHref = (base: string, query: { mois: string; jour?: string; session?: string }, anchor = false) => {
   const params = new URLSearchParams()
   params.set('mois', query.mois)
   if (query.jour) params.set('jour', query.jour)
   if (query.session) params.set('session', query.session)
-  return `/admin/calendrier/?${params.toString()}${anchor ? '#inscrits' : ''}`
+  return `${base}?${params.toString()}${anchor ? '#inscrits' : ''}`
 }
 
 const workshopTitle = (workshop: Session['workshop']) => {
@@ -150,8 +152,12 @@ const inscriptionCount = (count: number) => (count === 1 ? '1 inscription' : `${
 
 const participantCount = (count: number) => (count === 1 ? '1 participant' : `${count} participants`)
 
-export async function RegistrantsCalendar({ payload, searchParams, user }: AdminViewServerProps) {
+type CalendarProps = Pick<AdminViewServerProps, 'payload' | 'user' | 'searchParams'> & { embedded?: boolean }
+
+export async function RegistrantsCalendar({ payload, searchParams, user, embedded = false }: CalendarProps) {
   if (!user) redirect('/admin/login/?redirect=%2Fadmin%2Fcalendrier%2F')
+  const href = (query: { mois: string; jour?: string; session?: string }, anchor = false) =>
+    calendarHref(embedded ? '/admin/' : '/admin/calendrier/', query, anchor)
   if (!userRole(user)) notFound()
 
   const today = parisToday()
@@ -178,6 +184,32 @@ export async function RegistrantsCalendar({ payload, searchParams, user }: Admin
     },
   })
 
+  const [eventsFound, workshopsFound] = await Promise.all([
+    payload.find({
+      collection: 'appearances',
+      user,
+      overrideAccess: false,
+      depth: 0,
+      pagination: false,
+      sort: 'startsAt',
+      where: {
+        and: [
+          { startsAt: { greater_than_equal: windowStart } },
+          { startsAt: { less_than: windowEnd } },
+        ],
+      },
+    }),
+    payload.find({
+      collection: 'workshops',
+      user,
+      overrideAccess: false,
+      depth: 0,
+      limit: 100,
+      sort: 'title',
+      where: { _status: { equals: 'published' } },
+    }),
+  ])
+
   const sessions: ListedSession[] = found.docs.flatMap((doc) => {
     if (!doc.startsAt || !doc.endsAt) return []
     const day = parisDay(doc.startsAt)
@@ -202,6 +234,27 @@ export async function RegistrantsCalendar({ payload, searchParams, user }: Admin
     list.push(session)
     byDay.set(session.dayKey, list)
   }
+
+  const events = eventsFound.docs.flatMap((doc) => {
+    if (!doc.startsAt) return []
+    const day = parisDay(doc.startsAt)
+    if (day.year !== year || day.month !== month) return []
+    return [{
+      id: doc.id,
+      title: doc.title,
+      startsAt: doc.startsAt,
+      endsAt: doc.endsAt || null,
+      place: doc.place || null,
+      dayKey: day.key,
+    }]
+  })
+  const eventsByDay = new Map<string, typeof events>()
+  for (const event of events) {
+    const list = eventsByDay.get(event.dayKey) ?? []
+    list.push(event)
+    eventsByDay.set(event.dayKey, list)
+  }
+  const workshops = workshopsFound.docs.map((workshop) => ({ id: workshop.id, title: workshop.title }))
 
   const requestedDay = readParam(searchParams, 'jour')
   const dayMatch = requestedDay?.match(/^(\d{4})-(\d{2})-(\d{2})$/)
@@ -243,7 +296,7 @@ export async function RegistrantsCalendar({ payload, searchParams, user }: Admin
     people.set(sessionId, list)
   }
   for (const list of people.values()) {
-    list.sort((a, b) => a.lastName.localeCompare(b.lastName, 'fr', { sensitivity: 'base' })
+    list.sort((a, b) => (a.lastName || a.firstName).localeCompare(b.lastName || b.firstName, 'fr', { sensitivity: 'base' })
       || a.firstName.localeCompare(b.firstName, 'fr', { sensitivity: 'base' }))
   }
 
@@ -255,7 +308,9 @@ export async function RegistrantsCalendar({ payload, searchParams, user }: Admin
     : null
 
   return (
-    <section className={styles.root}>
+    <section className={`${styles.root}${embedded ? ` ${styles.embedded}` : ''}`}>
+      {embedded ? null : (
+        <>
       <p className={styles.eyebrow}>UNICA MOSAÏQUE</p>
       <h1>Calendrier des inscrits</h1>
       <p className={styles.intro}>
@@ -264,20 +319,20 @@ export async function RegistrantsCalendar({ payload, searchParams, user }: Admin
       <p className={styles.back}>
         <Link href="/admin/">Retour au tableau de bord</Link>
       </p>
+        </>
+      )}
       <nav className={styles.nav} aria-label="Changer de mois">
-        <Link className={styles.move} href={calendarHref({ mois: monthKey(previous.year, previous.month) })}>
-          <span aria-hidden="true">←</span>
-          <span className={styles.sr}>Mois précédent, {monthLabel(previous.year, previous.month)}</span>
+        <Link className={styles.move} href={href({ mois: monthKey(previous.year, previous.month) })}>
+          <span className={styles.chevron} data-dir="left" aria-hidden="true" /><span className={styles.sr}>Mois précédent, {monthLabel(previous.year, previous.month)}</span>
         </Link>
-        <h2 className={styles.month}>{monthLabel(year, month)}</h2>
-        <Link className={styles.move} href={calendarHref({ mois: monthKey(next.year, next.month) })}>
-          <span aria-hidden="true">→</span>
-          <span className={styles.sr}>Mois suivant, {monthLabel(next.year, next.month)}</span>
+        <div className={styles.navTitle}><p>Calendrier</p><h2 className={styles.month}>{monthLabel(year, month)}</h2></div>
+        <Link className={styles.move} href={href({ mois: monthKey(next.year, next.month) })}>
+          <span className={styles.chevron} data-dir="right" aria-hidden="true" /><span className={styles.sr}>Mois suivant, {monthLabel(next.year, next.month)}</span>
         </Link>
       </nav>
       {isCurrentMonth ? null : (
         <p className={styles.today}>
-          <Link href={calendarHref({ mois: monthKey(today.year, today.month) })}>Revenir au mois en cours</Link>
+          <Link href={href({ mois: monthKey(today.year, today.month) })}>Revenir au mois en cours</Link>
         </p>
       )}
       <p>{sessions.length === 0 ? 'Aucune session publiée ce mois-ci.' : sessions.length === 1 ? '1 session publiée ce mois-ci.' : `${sessions.length} sessions publiées ce mois-ci.`}</p>
@@ -291,155 +346,115 @@ export async function RegistrantsCalendar({ payload, searchParams, user }: Admin
             const day = index + 1
             const key = `${currentKey}-${String(day).padStart(2, '0')}`
             const daySessions = byDay.get(key) ?? []
+            const dayEvents = eventsByDay.get(key) ?? []
             const label = `${dayLabel(year, month, day)} ${year}`
             const selected = key === selectedDay
             const todayCell = key === today.key
-            if (daySessions.length === 0) {
-              return (
-                <div className={`${styles.day}${todayCell ? ` ${styles.dayToday}` : ''}`} key={key}>
-                  <span className={styles.quiet}>{day}</span>
-                  <span className={styles.sr}>{label}, aucune session publiée</span>
-                </div>
-              )
-            }
-            const dayTarget = daySessions.length === 1
-              ? calendarHref({ mois: currentKey, jour: key, session: String(daySessions[0].id) }, true)
-              : calendarHref({ mois: currentKey, jour: key }, true)
             return (
-              <div
-                className={`${styles.day} ${styles.dayHas}${selected ? ` ${styles.daySelected}` : ''}${todayCell ? ` ${styles.dayToday}` : ''}`}
+              <Link
+                className={`${styles.day}${daySessions.length || dayEvents.length ? ` ${styles.dayHas}` : ''}${selected ? ` ${styles.daySelected}` : ''}${todayCell ? ` ${styles.dayToday}` : ''}`}
+                href={href({ mois: currentKey, jour: key }, true)}
+                aria-current={selected ? 'date' : undefined}
                 key={key}
               >
-                <Link className={styles.dayNumber} href={dayTarget} aria-current={selected ? 'date' : undefined}>
+                <span className={styles.dayNumber}>
                   {day}
-                  <span className={styles.sr}>
-                    {daySessions.length === 1
-                      ? `, ${label}, voir les inscrits`
-                      : `, ${label}, voir les inscrits des ${daySessions.length} sessions`}
-                  </span>
-                </Link>
+                  <span className={styles.sr}>{label}</span>
+                </span>
                 <ul className={styles.sessions}>
-                  {daySessions.map((session) => {
-                    const active = selectedSession?.id === session.id
-                    return (
-                      <li key={session.id}>
-                        <Link
-                          className={`${styles.sessionLink}${active ? ` ${styles.sessionSelected}` : ''}${session.state === 'cancelled' ? ` ${styles.cancelled}` : ''}`}
-                          href={calendarHref({ mois: currentKey, jour: key, session: String(session.id) }, true)}
-                          aria-current={active ? 'true' : undefined}
-                        >
-                          {session.state === 'cancelled' ? 'Annulée · ' : ''}
-                          {session.title} · {parisTime(session.startsAt)}
-                        </Link>
-                      </li>
-                    )
-                  })}
+                  {daySessions.map((session) => (
+                    <li key={session.id} className={session.state === 'cancelled' ? styles.cancelled : undefined}>
+                      {session.state === 'cancelled' ? 'Annulée · ' : ''}
+                      <WithEmoji text={session.title} className={styles.emoji} />
+                    </li>
+                  ))}
+                  {dayEvents.map((event) => (
+                    <li key={`event-${event.id}`}><WithEmoji text={event.title} className={styles.emoji} /></li>
+                  ))}
                 </ul>
-              </div>
+              </Link>
             )
           })}
         </div>
       </div>
       <div className={styles.panel} id="inscrits">
-        {opened.length === 0 ? (
-          <p className={styles.empty}>Choisissez un jour ou une session pour afficher les inscrits.</p>
-        ) : (
+        {!selectedDay ? <p className={styles.empty}>Choisissez un jour pour ajouter une date ou un événement.</p> : (
           <>
-            <h2>{selectedLabel ? `Inscrits du ${selectedLabel}` : 'Inscrits'}</h2>
-            {selectedDay && byDay.get(selectedDay) && byDay.get(selectedDay)!.length > 1 && selectedSession ? (
-              <p>
-                <Link href={calendarHref({ mois: currentKey, jour: selectedDay }, true)}>
-                  Voir toutes les sessions de ce jour
-                </Link>
-              </p>
-            ) : null}
+            <header className={styles.dayHead}>
+              <p className={styles.eyebrow}>Jour choisi</p>
+              <h2>{selectedLabel}</h2>
+              <DayAdd day={selectedDay} workshops={workshops} />
+            </header>
+            {(eventsByDay.get(selectedDay) ?? []).map((event) => (
+              <article className={styles.session} key={event.id}>
+                <h3><WithEmoji text={event.title} className={styles.emoji} /></h3>
+                <p className={styles.meta}>{parisTime(event.startsAt)}{event.place ? ` · ${event.place}` : ''}</p>
+                <p className={styles.meta}><Link className={styles.fiche} href={`/admin/collections/appearances/${event.id}`}>Modifier l’événement</Link></p>
+              </article>
+            ))}
             {opened.map((session) => {
               const rows = people.get(session.id) ?? []
               const participants = rows.reduce((sum, row) => sum + (wholeNumber(row.participants) ?? 0), 0)
               return (
                 <article className={styles.session} key={session.id} aria-labelledby={`session-${session.id}`}>
-                  <h3 id={`session-${session.id}`}>{session.title}</h3>
-                  <p className={styles.meta}>{formatSessionWhen(session.startsAt, session.endsAt)}</p>
-                  <p className={styles.meta}>
-                    {SESSION_STATE[session.state] ?? 'État non reconnu'}
-                    {session.place ? ` · ${session.place}` : ''}
-                    {session.capacity != null ? ` · ${placesMax(session.capacity)}` : ''}
-                    {session.remainingSeats != null && session.state !== 'cancelled' ? ` · ${placesRestantes(session.remainingSeats)}` : ''}
-                  </p>
-                  <p className={styles.meta}>
-                    <Link className={styles.fiche} href={`/admin/collections/sessions/${session.id}`}>Ouvrir la fiche session</Link>
+                  <div className={styles.sessionTop}>
+                    <div>
+                      <h3 id={`session-${session.id}`}><WithEmoji text={session.title} className={styles.emoji} /></h3>
+                      <p className={styles.meta}>{formatSessionWhen(session.startsAt, session.endsAt)}</p>
+                    </div>
+                    <Link className={styles.fiche} href={`/admin/collections/sessions/${session.id}`}>Fiche de la date</Link>
+                  </div>
+                  <p className={styles.chips}>
+                    <span>{SESSION_STATE[session.state] ?? 'État non reconnu'}</span>
+                    {session.place ? <span>{session.place}</span> : null}
+                    {session.capacity != null ? <span>{placesMax(session.capacity)}</span> : null}
+                    {session.remainingSeats != null && session.state !== 'cancelled' ? <span>{placesRestantes(session.remainingSeats)}</span> : null}
                   </p>
                   {rows.length === 0 ? (
-                    <p>Aucune personne inscrite à cette session.</p>
+                    <p className={styles.emptyPeople}>Aucune personne inscrite.</p>
                   ) : (
                     <>
                       <p className={styles.count}>{inscriptionCount(rows.length)} · {participantCount(participants)}</p>
-                      <div className={styles.tableWrap}>
-                        <table className={styles.table}>
-                          <thead>
-                            <tr>
-                              <th scope="col">Prénom</th>
-                              <th scope="col">Nom</th>
-                              <th className={styles.figure} scope="col">Participants</th>
-                              <th scope="col">Mode de paiement</th>
-                              <th scope="col">Statut de la réservation</th>
-                              <th className={styles.figure} scope="col">Montant payé</th>
-                              <th className={styles.figure} scope="col">Solde</th>
-                              <th scope="col">Situation</th>
-                              <th scope="col">Annulation</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {rows.map((reservation) => {
-                              const payment = describePayment(reservation)
-                              const count = wholeNumber(reservation.participants)
-                              const active = reservation.status === 'confirmed' || reservation.status === 'held'
-                              const plan = active ? planStaffCancellation(reservation) : null
-                              const cancellationLine = reservation.status === 'cancelled'
-                                ? lastStaffCancellationLine(reservation.adminNote)
-                                : null
-                              return (
-                                <tr key={reservation.id}>
-                                  <td>
-                                    <Link href={`/admin/collections/reservations/${reservation.id}`}>
-                                      {reservation.firstName}
-                                      <span className={styles.sr}> — ouvrir la fiche</span>
-                                    </Link>
-                                  </td>
-                                  <td>{reservation.lastName}</td>
-                                  <td className={styles.figure}>{count ?? '—'}</td>
-                                  <td>{payment.mode}</td>
-                                  <td>{RESERVATION_STATUS[reservation.status] ?? 'Statut non reconnu'}</td>
-                                  <td className={styles.figure}>{formatEuros(payment.paidCents)}</td>
-                                  <td className={styles.figure}>{formatEuros(payment.balanceCents)}</td>
-                                  <td>
-                                    {cancellationLine ? (
-                                      <span className={styles.cancellationLine}>{cancellationLine}</span>
-                                    ) : (
-                                      <span className={`${styles.situation} ${toneClass[payment.tone]}`}>
-                                        {payment.situation}
-                                        {payment.note ? <span className={styles.note}>{payment.note}</span> : null}
-                                      </span>
-                                    )}
-                                  </td>
-                                  <td>
-                                    {plan?.kind === 'local' || plan?.kind === 'refund' ? (
-                                      <CancelRegistration
-                                        reservationId={reservation.id}
-                                        firstName={reservation.firstName}
-                                        lastName={reservation.lastName}
-                                        notice={cancellationNotice(plan)}
-                                      />
-                                    ) : plan?.kind === 'refuse' ? (
-                                      <p className={styles.cancelBlocked}>{cancellationNotice(plan)}</p>
-                                    ) : null}
-                                  </td>
-                                </tr>
-                              )
-                            })}
-                          </tbody>
-                        </table>
-                      </div>
+                      <ul className={styles.people}>
+                        {rows.map((reservation) => {
+                          const payment = describePayment(reservation)
+                          const count = wholeNumber(reservation.participants)
+                          const active = reservation.status === 'confirmed' || reservation.status === 'held'
+                          const plan = active ? planStaffCancellation(reservation) : null
+                          const cancellationLine = reservation.status === 'cancelled'
+                            ? lastStaffCancellationLine(reservation.adminNote)
+                            : null
+                          return (
+                            <li key={reservation.id}>
+                              <div>
+                                <Link href={`/admin/collections/reservations/${reservation.id}`}>
+                                  {reservation.firstName} {reservation.lastName}
+                                </Link>
+                                <small>{count ?? '—'} {count === 1 ? 'participant' : 'participants'} · {RESERVATION_STATUS[reservation.status] ?? 'Statut non reconnu'}</small>
+                              </div>
+                              <div className={styles.money}>
+                                <span>{formatEuros(payment.paidCents)} payé</span>
+                                <span>{formatEuros(payment.balanceCents)} restant</span>
+                              </div>
+                              {cancellationLine ? (
+                                <span className={styles.cancellationLine}>{cancellationLine}</span>
+                              ) : (
+                                <span className={`${styles.situation} ${toneClass[payment.tone]}`}>{payment.situation}</span>
+                              )}
+                              {plan?.kind === 'local' || plan?.kind === 'refund' ? (
+                                <CancelRegistration
+                                  reservationId={reservation.id}
+                                  firstName={reservation.firstName}
+                                  lastName={reservation.lastName || ''}
+                                  notice={cancellationNotice(plan)}
+                                />
+                              ) : plan?.kind === 'refuse' ? (
+                                <p className={styles.cancelBlocked}>{cancellationNotice(plan)}</p>
+                              ) : null}
+                            </li>
+                          )
+                        })}
+                      </ul>
                     </>
                   )}
                 </article>

@@ -196,3 +196,80 @@
 @media (max-width: 540px) {
   .marie-client { margin-inline: var(--gutter-h); }
 }
+
+.upload-relationship-details__actions > button:first-child,
+.file-details__edit,
+button[aria-label='Modifier le média'],
+button[aria-label='Edit'] {
+  display: none !important;
+}
+a[href$="/versions"],
+a[href$="/versions/"],
+a[href$="/api"],
+a[href$="/api/"] {
+  display: none !important;
+}
+
+.emoji {
+  font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif;
+  font-weight: 400;
+}
+
+.marie-actions .unica-admin-card {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.marie-actions a {
+  display: block;
+  padding: 1.2rem 1.25rem;
+  border-radius: 12px;
+  color: var(--unica-admin-plum);
+  font-weight: 700;
+  text-decoration: none !important;
+}
+.marie-actions .tone-blush { background: #f6d4df; }
+.marie-actions .tone-yellow { background: #ffe14d; }
+.marie-actions .tone-mint { background: #cfe8d4; }
+.marie-actions a:hover { text-decoration: none; }
+
+.marie-day-add {
+  margin: 0.5rem 0 1.25rem;
+}
+.marie-day-add-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.marie-day-add-choices button,
+.marie-day-add form button {
+  border: 0;
+  border-radius: 999px;
+  padding: 0.55rem 0.9rem;
+  background: #59003d;
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+.marie-day-add form {
+  display: grid;
+  gap: 0.6rem;
+  max-width: 28rem;
+  margin-top: 0.8rem;
+}
+.marie-day-add label {
+  display: grid;
+  gap: 0.2rem;
+  font-weight: 700;
+}
+.marie-day-add input,
+.marie-day-add select,
+.marie-day-add textarea {
+  font: inherit;
+  padding: 0.4rem 0.5rem;
+}
+.marie-day-check {
+  display: flex !important;
+  align-items: center;
+  gap: 0.4rem;
+}

@@ -11,11 +11,16 @@ export type CalendarSession = {
   summary: string
   image: string | null
   imageUrl: string | null
+  coverX: number
+  coverY: number
+  coverZoom: number
   alt: string
   tone: string
   priceCents: number | null
   depositCents: number | null
   durationMinutes: number | null
+  seatsMessage: string | null
+  fullMessage: string | null
   /** Places restantes calculées depuis les réservations confirmées et retenues actives. */
   remainingSeats: number | null
 }
@@ -68,8 +73,21 @@ export const monthLabel = (year: number, month: number) => {
 export const dayLabel = (year: number, month: number, day: number) =>
   new Intl.DateTimeFormat('fr-FR', { timeZone: PARIS, weekday: 'long', day: 'numeric', month: 'long' }).format(civilNoon(year, month, day))
 
+export const seatsLabel = (
+  remaining: number | null,
+  state: 'scheduled' | 'full' | 'cancelled',
+  messages?: { seats?: string | null; full?: string | null },
+) => {
+  if (state === 'cancelled') return null
+  if (state === 'full' || remaining === 0) return messages?.full?.trim() || 'Complet'
+  if (remaining == null) return null
+  const custom = messages?.seats?.trim()
+  if (custom) return custom.replaceAll('{{places}}', String(remaining))
+  return remaining === 1 ? '1 place restante' : `${remaining} places restantes`
+}
+
 export const parisTime = (iso: string) =>
-  new Intl.DateTimeFormat('fr-FR', { timeZone: PARIS, hour: '2-digit', minute: '2-digit' }).format(new Date(iso))
+  new Intl.DateTimeFormat('fr-FR', { timeZone: PARIS, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(iso))
 
 export const WEEKDAYS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim']
 

@@ -4,6 +4,8 @@ import { notFound } from 'next/navigation'
 import { canBookSession, reservationLink } from '@/components/ActivityCard'
 import { Agenda } from '@/components/Agenda'
 import { ArrowLeft, ArrowNorthEast } from '@/components/Icons'
+import { coverStyle } from '@/lib/cover-style'
+import { WithEmoji } from '@/components/WithEmoji'
 import { Photo } from '@/components/Photo'
 import { stripeCheckoutConfigured } from '@/lib/stripe'
 import { workshopFacts } from '@/data/site'
@@ -65,24 +67,26 @@ export default async function WorkshopPage({ params }: Args) {
     <>
       <div className="wrap breadcrumb">
         <a href="/ateliers/"><ArrowLeft /> Tous les ateliers</a>
-        <span>{workshop.name}</span>
+        <span><WithEmoji text={workshop.name} /></span>
       </div>
       <section className={`workshop-detail wrap tone-${workshop.tone}`}>
         <div className="detail-photo">
-          {video ? (
+          {workshop.imageUrl ? (
+            <img src={workshop.imageUrl} alt={workshop.alt} />
+          ) : video ? (
             <video controls playsInline preload="metadata" poster={video.poster} aria-label={video.label}>
               <source src={video.src} type="video/mp4" />
             </video>
           ) : workshop.imageUrl ? (
-            <img src={workshop.imageUrl} alt={workshop.alt} />
+            <img src={workshop.imageUrl} alt={workshop.alt} style={coverStyle(workshop.coverX, workshop.coverY, workshop.coverZoom)} />
           ) : workshop.image ? (
             <Photo name={workshop.image} alt={workshop.alt} eager />
           ) : null}
         </div>
         <div className="detail-copy">
           <p className="eyebrow">{workshop.label}</p>
-          <h1>{workshop.name}</h1>
-          <p className="lead">{workshop.intro}</p>
+          <h1><WithEmoji text={workshop.name} /></h1>
+          <p className="lead"><WithEmoji text={workshop.intro} /></p>
           {(workshop.priceCents != null || duration) && (
             <p className="workshop-facts">
               {[workshop.priceCents != null ? price : null, duration].filter(Boolean).join(' · ')}
@@ -103,7 +107,7 @@ export default async function WorkshopPage({ params }: Args) {
           <p className="quiet-note">
             {workshop.priceCents == null || workshop.depositCents == null
               ? 'La réservation en ligne s’ouvre dès que le tarif et l’acompte sont confirmés.'
-              : checkoutAvailable ? 'Les places ne sont retenues qu’après démarrage du paiement Stripe.' : 'La réservation en ligne est actuellement indisponible.'}
+              : checkoutAvailable ? 'Les places sont retenues au moment du paiement.' : 'La réservation en ligne est actuellement indisponible.'}
           </p>
         </div>
       </section>
@@ -115,7 +119,7 @@ export default async function WorkshopPage({ params }: Args) {
             <br />
             <em>une pièce à imaginer.</em>
           </h2>
-          <p>{workshop.description}</p>
+          <p><WithEmoji text={workshop.description} /></p>
           {workshop.detail ? <p>{workshop.detail}</p> : null}
         </div>
         <aside className="info-panel">
@@ -135,19 +139,24 @@ export default async function WorkshopPage({ params }: Args) {
                 <dd>{deposit}</dd>
               </div>
             ) : null}
-            <div>
-              <dt>Lieu</dt>
-              <dd>{sessions.find((session) => session.place)?.place || 'Précisé pour chaque session'}</dd>
-            </div>
-            {facts?.audience && <div><dt>Pour qui ?</dt><dd>{facts.audience}</dd></div>}
-            {facts?.takeaway && <div><dt>Votre création</dt><dd>{facts.takeaway}</dd></div>}
-            <div>
-              <dt>Matériel et informations pratiques</dt>
-              <dd>{workshop.practicalInfo || facts?.supplies || 'À confirmer pour chaque session'}</dd>
-            </div>
           </dl>
         </aside>
       </section>
+      {workshop.photos.length > 0 && (
+        <section className="section wrap workshop-photos" aria-label="Photos de l’atelier">
+          <p className="eyebrow">EN IMAGES</p>
+          <h2>Les photos de l’atelier</h2>
+          <ul>
+            {workshop.photos.map((photo) => (
+              <li key={photo.url}>
+                <a href={photo.url}>
+                  <img src={photo.url} alt={photo.alt || workshop.name} />
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <Agenda sessions={sessions} detail />
       <section className="section wrap other-workshops">
         <h2>

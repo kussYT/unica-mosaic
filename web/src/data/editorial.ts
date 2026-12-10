@@ -109,6 +109,27 @@ export const editorial = {
       emptyText: ['Texte si aucun produit publié', 'Les kits Mosaic Kids seront présentés ici dès leur publication.'],
     } }],
   },
+  'page-privatisation': {
+    label: 'Page Privatisation',
+    sections: [{ label: 'Cartes et demande', fields: {
+      eyebrow: ['Surtitre', 'L’ATELIER POUR VOUS'],
+      title: ['Titre', 'Privatisation'],
+      introduction: ['Introduction', 'Choisissez l’occasion, puis envoyez une demande. Cela ne réserve pas une date : Marie vous répond.'],
+      anniversaireTitle: ['Carte Anniversaire · titre', 'Anniversaire'],
+      anniversaireText: ['Carte Anniversaire · texte', 'Un anniversaire à passer autour de la mosaïque.'],
+      anniversairePhoto: ['Carte Anniversaire · photo', 'photo'],
+      teamTitle: ['Carte Team building · titre', 'Team building'],
+      teamText: ['Carte Team building · texte', 'Un moment d’équipe à l’atelier.'],
+      teamPhoto: ['Carte Team building · photo', 'photo'],
+      evenementTitle: ['Carte Événement · titre', 'Événement'],
+      evenementText: ['Carte Événement · texte', 'Un événement à préparer avec Marie.'],
+      evenementPhoto: ['Carte Événement · photo', 'photo'],
+      evjfTitle: ['Carte EVJF · titre', 'EVJF'],
+      evjfText: ['Carte EVJF · texte', 'Un enterrement de vie de jeune fille.'],
+      evjfPhoto: ['Carte EVJF · photo', 'photo'],
+      formTitle: ['Titre du formulaire', 'Votre demande'],
+    } }],
+  },
   'page-contact': {
     label: 'Page Contact',
     sections: [{ label: 'Présentation', fields: {

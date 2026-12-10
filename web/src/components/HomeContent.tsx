@@ -14,8 +14,18 @@ import type { PublicWorkshop } from '@/lib/catalogue'
 import { useEditorial } from '@/components/LiveEditorial'
 import type { EditorialData } from '@/data/editorial-content'
 
+function soldOutSlugs(sessions: CalendarSession[]) {
+  const flags = new Map<string, boolean[]>()
+  for (const session of sessions) {
+    const full = session.state === 'full' || session.remainingSeats === 0
+    flags.set(session.workshopSlug, [...(flags.get(session.workshopSlug) ?? []), full])
+  }
+  return new Set([...flags].filter(([, values]) => values.length > 0 && values.every(Boolean)).map(([slug]) => slug))
+}
+
 export function HomeContent({ saved, workshops, sessions }: { saved: EditorialData; workshops: PublicWorkshop[]; sessions: CalendarSession[] }) {
   const content = useEditorial('page-accueil', saved)
+  const fullWorkshops = soldOutSlugs(sessions)
   return (
     <>
       {!content.hideIntro && <VideoIntro video={content.video('introVideo')} poster={content.image('introPoster')?.url} />}
@@ -127,7 +137,7 @@ export function HomeContent({ saved, workshops, sessions }: { saved: EditorialDa
           </div>
           <div className="workshop-grid">
             {workshops.slice(0, 4).map((workshop, index) => (
-              <WorkshopCard workshop={workshop} index={index} key={workshop.slug} rotating />
+              <WorkshopCard workshop={{ ...workshop, soldOut: fullWorkshops.has(workshop.slug) }} index={index} key={workshop.slug} rotating />
             ))}
           </div>
         </div>

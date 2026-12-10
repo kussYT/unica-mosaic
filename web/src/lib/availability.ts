@@ -210,6 +210,7 @@ export async function assertCanOccupy(
   }).catch(() => null)
   if (!session) throw new Error('Session introuvable.')
   if (session.state === 'cancelled') throw new Error('Cette session est annulée.')
+  if (session.state === 'full') throw new Error('Cette session est complète.')
   if (typeof session.capacity !== 'number') {
     throw new Error('La capacité de la session n’est pas définie.')
   }
@@ -221,7 +222,7 @@ export async function assertCanOccupy(
 
 export async function syncSessionAvailability(payload: Payload, sessionId: number | string) {
   const snapshot = await getSeatSnapshot(payload, sessionId)
-  if (!snapshot || snapshot.state === 'cancelled') return snapshot
+  if (!snapshot || snapshot.state === 'cancelled' || snapshot.state === 'full') return snapshot
   if (snapshot.capacity == null) return snapshot
 
   const nextState = snapshot.occupied >= snapshot.capacity ? 'full' : 'scheduled'
@@ -244,8 +245,8 @@ export const effectiveCalendarState = (
   remainingSeats: number | null,
 ): 'scheduled' | 'full' | 'cancelled' => {
   if (state === 'cancelled') return 'cancelled'
-  // Les places calculées priment sur un état « complète » éventuellement périmé
-  // (ex. capacité augmentée après remplissage).
-  if (typeof remainingSeats === 'number') return remainingSeats > 0 ? 'scheduled' : 'full'
+  if (state === 'full') return 'full'
+  if (typeof remainingSeats === 'number' && remainingSeats <= 0) return 'full'
+  return 'scheduled'
   return state === 'full' ? 'full' : 'scheduled'
 }

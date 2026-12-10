@@ -1,5 +1,5 @@
 import { ActivityCard, reservationLink } from '@/components/ActivityCard'
-import { formatEuros } from '@/lib/calendar'
+import { formatEuros, seatsLabel } from '@/lib/calendar'
 import type { CalendarSession } from '@/lib/calendar'
 import { formatSessionWhen } from '@/lib/catalogue'
 
@@ -20,14 +20,14 @@ export function Agenda({ sessions, detail = false }: { sessions: CalendarSession
           {sessions.map((session) => {
             const reserve = reservationLink(session)
             return (
-              <li key={session.id} id={`date-${session.id}`}>
+              <li key={session.id} id={`date-${session.id}`} className={session.state === 'full' || session.remainingSeats === 0 ? 'is-sold-out' : undefined}>
+                {(session.state === 'full' || session.remainingSeats === 0) ? <p className="sold-out-banner" aria-hidden="true"><span>SOLD OUT</span></p> : null}
                 <h3><time dateTime={session.startsAt}>{formatSessionWhen(session.startsAt, session.endsAt)}</time></h3>
                 {session.place && <p>{session.place}</p>}
                 <p>{[
                   session.priceCents == null ? null : formatEuros(session.priceCents),
                   session.depositCents ? `Acompte ${formatEuros(session.depositCents)}` : null,
-                  session.state === 'full' ? 'Complet' : session.remainingSeats == null ? null
-                    : `${session.remainingSeats} place${session.remainingSeats > 1 ? 's restantes' : ' restante'}`,
+                  seatsLabel(session.remainingSeats, session.state, { seats: session.seatsMessage, full: session.fullMessage }),
                 ].filter(Boolean).join(' · ')}</p>
                 {reserve && <a className="button button-small" href={reserve.href}>{reserve.label}</a>}
               </li>

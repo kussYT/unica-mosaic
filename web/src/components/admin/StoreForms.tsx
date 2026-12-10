@@ -89,16 +89,17 @@ export function StoreForms({ today, workshops, sessions, products, requestedActi
                 {selectedSession && <>
                 <div className="unica-store-row">
                   <label>Prénom <input name="firstName" autoComplete="off" required maxLength={200} /></label>
-                  <label>Nom <input name="lastName" autoComplete="off" required maxLength={200} /></label>
+                  <label>Nom (facultatif) <input name="lastName" autoComplete="off" maxLength={200} /></label>
                 </div>
                 <div className="unica-store-row">
-                  <label>E-mail <input name="email" autoComplete="off" type="email" required maxLength={254} /></label>
+                  <label>E-mail (facultatif) <input name="email" autoComplete="off" type="email" maxLength={254} /></label>
                   <label>Téléphone (facultatif) <input name="phone" autoComplete="off" type="tel" maxLength={200} /></label>
                 </div>
                 <label>Participants
                   <input name="participants" type="number" min="1" max={selectedSession.remaining} step="1" defaultValue="1" required />
                 </label>
-                <p className="unica-store-note">{selectedSession.remaining} {selectedSession.remaining === 1 ? 'place disponible' : 'places disponibles'}. Le règlement reste à encaisser.</p>
+                <label>Déjà encaissé, en euros (facultatif) <input name="paid" inputMode="decimal" placeholder="15" /></label>
+                <label>Total à encaisser, en euros (facultatif) <input name="total" inputMode="decimal" placeholder="Laisser vide pour reprendre le tarif de l’atelier" /></label>
                 </>}
               </> : <p>Aucune date à venir avec des places disponibles.</p>}
             </StoreForm>
@@ -118,7 +119,8 @@ export function StoreForms({ today, workshops, sessions, products, requestedActi
                 <label>Fin <input name="end" type="time" required /></label>
               </div>
               <label>Lieu (facultatif) <input name="place" maxLength={200} /></label>
-              <p className="unica-store-note">Horaires de Paris. La date sera visible sur le site après publication.</p>
+              <label className="unica-store-note"><input name="listed" type="checkbox" defaultChecked /> Afficher cette date sur le site</label>
+              <p className="unica-store-note">Horaires de Paris. Décochez la case pour une privatisation : la date reste dans votre tableau de bord et n’apparaît pas aux visiteurs.</p>
             </StoreForm>
           ) : <p>Publiez un atelier dans le back-office pour pouvoir ajouter une date.</p>)}
           {operation === 'stock' && (product ? (

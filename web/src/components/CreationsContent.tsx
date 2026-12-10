@@ -15,7 +15,9 @@ export function CreationsContent({ saved, works }: { saved: EditorialData; works
         <p>{content.text('introduction')}</p>
         <a className="text-link" href="/contact/?sujet=Cr%C3%A9ation%20sur%20mesure#formulaire">{content.text('contactLink')}</a>
       </header>
-      <Gallery works={works} />
+      {works.length > 0 ? <Gallery works={works} /> : (
+        <p className="wrap">Les créations publiées par l’atelier apparaîtront ici.</p>
+      )}
       <EditorialSections sections={content.extraSections} preview="page-creations" />
       <div className="wrap works-contact">
         <a className="button" href="/contact/?sujet=Cr%C3%A9ation%20sur%20mesure#formulaire">

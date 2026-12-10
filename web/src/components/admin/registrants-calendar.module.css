@@ -4,6 +4,70 @@
   font-family: Montserrat, system-ui, sans-serif;
 }
 
+.emoji {
+  font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif;
+  font-weight: 400;
+}
+
+.embedded {
+  margin: 1.75rem 0 1.5rem;
+}
+
+.nav {
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 1rem;
+}
+
+.navTitle {
+  text-align: center;
+}
+
+.navTitle p {
+  margin: 0;
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 1.7rem;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.month {
+  margin: 0.2rem 0 0;
+  font-size: clamp(1.5rem, 3vw, 2.1rem);
+  text-align: center;
+}
+
+.move {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  background: var(--unica-admin-yellow, #ffe14d);
+  color: inherit;
+  text-decoration: none !important;
+}
+
+.chevron {
+  width: 9px;
+  height: 9px;
+  border-bottom: 2px solid var(--unica-admin-plum, #59003d);
+  border-left: 2px solid var(--unica-admin-plum, #59003d);
+}
+
+.chevron[data-dir='left'] {
+  transform: rotate(45deg);
+  margin-left: 3px;
+}
+
+.chevron[data-dir='right'] {
+  transform: rotate(-135deg);
+  margin-right: 3px;
+}
+
 .root h1,
 .month,
 .session h3 {
@@ -31,33 +95,6 @@
 
 .back {
   font-weight: 700;
-}
-
-.nav {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin: 1.25rem 0 0.75rem;
-}
-
-.month {
-  margin: 0;
-  font-size: clamp(1.8rem, 4vw, 2.5rem);
-  text-align: center;
-}
-
-.move {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 44px;
-  min-height: 44px;
-  border-radius: 999px;
-  background: var(--unica-admin-yellow, #ffe14d);
-  color: inherit;
-  font-weight: 700;
-  text-decoration: none;
 }
 
 .today {
@@ -103,6 +140,13 @@
   padding: 6px;
   background: #fff;
   border: 1px solid var(--theme-elevation-150, #eacbd2);
+  color: inherit;
+  text-decoration: none !important;
+  cursor: pointer;
+}
+
+.day:hover {
+  background: var(--unica-admin-blush, #f6d4df);
 }
 
 .dayHas {
@@ -119,9 +163,16 @@
   min-width: 44px;
   min-height: 32px;
   padding: 4px 6px;
-  color: inherit;
   font-weight: 700;
-  text-decoration: none;
+}
+
+.sessions li {
+  margin-bottom: 2px;
+  padding: 2px 4px;
+  border-radius: 6px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.3;
 }
 
 .dayToday .dayNumber {
@@ -167,12 +218,88 @@
 }
 
 .panel {
-  margin-top: 1.5rem;
+  margin-top: 1.75rem;
 }
 
-.panel h2,
+.dayHead {
+  margin-bottom: 1rem;
+  padding: 1.25rem 1.35rem 1.1rem;
+  border-radius: 16px;
+  background: #fff;
+  border: 1px solid var(--theme-elevation-150, #eacbd2);
+}
+
+.dayHead h2 {
+  margin: 0.15rem 0 0.85rem;
+  font-size: clamp(1.6rem, 3vw, 2.2rem);
+}
+
+.sessionTop {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: flex-start;
+}
+
 .session h3 {
-  margin: 0 0 0.35rem;
+  margin: 0 0 0.2rem;
+  font-size: 1.45rem;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.2rem 0 0.85rem;
+}
+
+.chips span {
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  background: var(--unica-admin-blush, #f6d4df);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.emptyPeople {
+  margin: 0;
+}
+
+.people {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.6rem;
+}
+
+.people li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) auto auto;
+  gap: 0.75rem 1rem;
+  align-items: center;
+  padding: 0.75rem 0.85rem;
+  border-radius: 12px;
+  background: var(--unica-admin-paper, #fcf4f1);
+}
+
+.people a {
+  font-weight: 700;
+  color: inherit;
+  text-decoration: none;
+}
+
+.people small {
+  display: block;
+  margin-top: 0.15rem;
+  font-weight: 600;
+}
+
+.money {
+  display: grid;
+  justify-items: end;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
 }
 
 .session {

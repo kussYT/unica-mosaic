@@ -7,12 +7,17 @@ import { Photo } from '@/components/Photo'
 import { WorkshopCard } from '@/components/WorkshopCard'
 import type { ReactNode } from 'react'
 import type { PublicWorkshop } from '@/lib/catalogue'
+import type { CalendarSession } from '@/lib/calendar'
 import { useEditorial } from '@/components/LiveEditorial'
 import type { EditorialData } from '@/data/editorial-content'
 
-export function WorkshopCatalogueContent({ saved, workshops, agenda }: { saved: EditorialData; workshops: PublicWorkshop[]; agenda: ReactNode }) {
+export function WorkshopCatalogueContent({ saved, workshops, sessions = [], agenda }: { saved: EditorialData; workshops: PublicWorkshop[]; sessions?: CalendarSession[]; agenda: ReactNode }) {
   const content = useEditorial('page-ateliers', saved)
   const photo = content.image('photo')
+  const full = new Set(workshops.filter((workshop) => {
+    const dates = sessions.filter((session) => session.workshopSlug === workshop.slug)
+    return dates.length > 0 && dates.every((session) => session.state === 'full' || session.remainingSeats === 0)
+  }).map((workshop) => workshop.slug))
   return (
     <>
       <section data-preview-section="page-ateliers-0" className="page-hero pink-hero workshop-catalogue-hero">
@@ -51,7 +56,7 @@ export function WorkshopCatalogueContent({ saved, workshops, agenda }: { saved: 
         </div>
         <div className="workshop-grid">
           {workshops.map((workshop, index) => (
-            <WorkshopCard workshop={workshop} index={index} key={workshop.slug} showDetails />
+            <WorkshopCard workshop={{ ...workshop, soldOut: full.has(workshop.slug) }} index={index} key={workshop.slug} showDetails />
           ))}
         </div>
         <p className="quiet-note">Les tarifs et les modalités restent indiqués seulement lorsqu’ils ont été confirmés.</p>

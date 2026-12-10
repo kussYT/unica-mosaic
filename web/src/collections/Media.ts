@@ -19,6 +19,8 @@ export const Media: CollectionConfig = {
   upload: {
     staticDir: path.resolve(dirname, '../../media'),
     mimeTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/svg+xml', 'video/mp4', 'video/webm', 'video/quicktime'],
+    crop: false,
+    focalPoint: false,
   },
   fields: [
     {

@@ -16,5 +16,5 @@ export default async function WorkshopsPage() {
   const [workshops, sessions, saved] = await Promise.all([
     getPublicWorkshops(), getCalendarSessions(), getEditorialData('page-ateliers'),
   ])
-  return <WorkshopCatalogueContent saved={saved} workshops={workshops} agenda={<Agenda sessions={sessions} />} />
+  return <WorkshopCatalogueContent saved={saved} workshops={workshops} sessions={sessions} agenda={<Agenda sessions={sessions} />} />
 }

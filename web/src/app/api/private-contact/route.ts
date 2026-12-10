@@ -108,7 +108,7 @@ export async function POST(request: Request) {
   }
 
   const text = [
-    'Demande d’atelier privé',
+    read('sujet') || 'Demande d’atelier privé',
     name,
     email,
     date && 'Date souhaitée : ' + date,
@@ -123,7 +123,7 @@ export async function POST(request: Request) {
       headers: { Authorization: 'Bearer ' + config.key, 'Content-Type': 'application/json' },
       body: JSON.stringify({
         from: config.from, to: [config.to], reply_to: email,
-        subject: 'UNICA — demande d’atelier privé', text,
+    subject: 'UNICA — ' + (['Anniversaire', 'Team building', 'Événement', 'EVJF', 'Atelier privé'].includes(read('sujet')) ? read('sujet') : 'demande d’atelier privé'), text,
       }),
       signal: AbortSignal.timeout(8_000),
     })

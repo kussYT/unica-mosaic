@@ -142,7 +142,7 @@ export function WorkshopCalendar({ sessions, heading }: {
                       >
                         <span>{day}</span>
                         {availability === 'open' ? <span className="calendar-dot" aria-hidden="true" /> : null}
-                        {availability === 'full' ? <span className="calendar-full-mark" aria-hidden="true" /> : null}
+                        {availability === 'full' ? <span className="calendar-sold-out">SOLD OUT</span> : null}
                       </button>
                     )
                   })}

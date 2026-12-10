@@ -1,7 +1,8 @@
 import type { CollectionBeforeChangeHook, CollectionConfig } from 'payload'
 
-import { isAdmin, isStaff } from '../access/roles'
+import { cardTones } from '../lib/card-tones'
 import { publishedOrStaff } from '../access/published'
+import { isAdmin, isStaff } from '../access/roles'
 
 const slugify = (value: string) =>
   value
@@ -28,8 +29,8 @@ const guardPublication: CollectionBeforeChangeHook = ({ data, originalDoc }) => 
   if (typeof deposit === 'number' && typeof price === 'number' && deposit > price) {
     throw new Error('L’acompte ne peut pas dépasser le tarif total.')
   }
-  if (status === 'published' && (typeof price !== 'number' || typeof deposit !== 'number')) {
-    throw new Error('Le tarif total et l’acompte doivent être confirmés avant publication.')
+  if (status === 'published' && typeof price === 'number' && typeof deposit !== 'number') {
+    throw new Error('Indiquez l’acompte avant de publier un atelier dont le tarif est déjà renseigné.')
   }
   return data
 }
@@ -37,7 +38,7 @@ const guardPublication: CollectionBeforeChangeHook = ({ data, originalDoc }) => 
 export const Workshops: CollectionConfig = {
   slug: 'workshops',
   labels: { singular: 'Atelier', plural: 'Ateliers' },
-  admin: { useAsTitle: 'title', group: 'Ateliers et inscriptions', defaultColumns: ['title', 'priceCents', 'depositCents', '_status'] },
+  admin: { useAsTitle: 'title', group: 'Ateliers et inscriptions', defaultColumns: ['title', 'tone', 'priceCents', 'depositCents', '_status'] },
   versions: { drafts: true },
   access: {
     create: isStaff,
@@ -49,13 +50,44 @@ export const Workshops: CollectionConfig = {
   fields: [
     { name: 'title', label: 'Titre', type: 'text', required: true },
     {
+      name: 'tone',
+      label: 'Couleur de la carte',
+      type: 'select',
+      defaultValue: 'pink',
+      options: cardTones.map(({ value, label }) => ({ value, label })),
+      admin: {
+        description: 'Choisissez ici la couleur de la carte sur le site.',
+      },
+    },
+    {
+      name: 'tonePreview',
+      type: 'ui',
+      admin: { components: { Field: './components/admin/ToneField#ToneField' } },
+    },
+    {
+      name: 'cover',
+      label: 'Photo de couverture',
+      type: 'upload',
+      relationTo: 'media',
+      filterOptions: { mimeType: { contains: 'image/' } },
+      admin: { description: 'La photo de la carte et de la fiche. Le cadrage est juste en dessous.' },
+    },
+    {
+      name: 'coverFrame',
+      type: 'ui',
+      admin: { components: { Field: './components/admin/CoverFrame#CoverFrame' } },
+    },
+    { name: 'coverX', type: 'number', defaultValue: 50, min: 0, max: 100, admin: { hidden: true } },
+    { name: 'coverY', type: 'number', defaultValue: 50, min: 0, max: 100, admin: { hidden: true } },
+    { name: 'coverZoom', type: 'number', defaultValue: 1, min: 1, max: 3, admin: { hidden: true } },
+    {
       name: 'slug',
       label: 'Adresse de la page',
       type: 'text',
       required: true,
       unique: true,
       index: true,
-      admin: { description: 'Identifiant de l’URL, par exemple recolle-toi-meuf. Laisser vide pour le remplir à partir du titre.' },
+      admin: { hidden: true, description: 'Identifiant de l’URL, par exemple recolle-toi-meuf. Laisser vide pour le remplir à partir du titre.' },
       hooks: {
         beforeValidate: [
           ({ value, siblingData }) => {
@@ -70,16 +102,27 @@ export const Workshops: CollectionConfig = {
     { name: 'summary', label: 'Description courte', type: 'textarea', required: true },
     { name: 'description', label: 'Description longue', type: 'textarea', required: true },
     {
-      name: 'tone',
-      label: 'Couleur de la carte',
+      name: 'homeDisplay',
+      label: 'Affichage sur la page d’accueil',
       type: 'select',
-      defaultValue: 'pink',
+      defaultValue: 'image',
       options: [
-        { label: 'Rose', value: 'pink' },
-        { label: 'Rose clair', value: 'blush' },
-        { label: 'Violet', value: 'plum' },
-        { label: 'Jaune', value: 'cream' },
+        { label: 'Une seule image', value: 'image' },
+        { label: 'Un carrousel des photos', value: 'carousel' },
       ],
+      admin: { description: 'Concerne la carte de l’atelier sur la page principale. Le carrousel utilise les photos de la galerie.' },
+    },
+    {
+      name: 'seatsMessage',
+      label: 'Message quand il reste des places',
+      type: 'text',
+      admin: { description: 'Écrivez {{places}} là où le nombre doit apparaître. Laisser vide pour la phrase automatique.' },
+    },
+    {
+      name: 'fullMessage',
+      label: 'Message quand c’est complet',
+      type: 'text',
+      admin: { description: 'Affiché si la date est marquée complète, ou s’il ne reste plus de place. Laisser vide pour « Complet ».' },
     },
     {
       name: 'gallery',
@@ -90,17 +133,29 @@ export const Workshops: CollectionConfig = {
     },
     {
       name: 'priceCents',
-      label: 'Tarif total (centimes)',
+      label: 'Tarif total',
       type: 'number',
       min: 0,
-      admin: { description: 'Laisser vide tant que le tarif n’est pas confirmé. Le montant est en centimes : 100 correspond à 1,00 €.' },
+      admin: {
+        description: 'Laisser vide tant que le tarif n’est pas confirmé.',
+        components: {
+          Field: './components/admin/EurosField#EurosField',
+          Cell: './components/admin/EurosField#EurosCell',
+        },
+      },
     },
     {
       name: 'depositCents',
-      label: 'Acompte (centimes)',
+      label: 'Acompte',
       type: 'number',
       min: 0,
-      admin: { description: 'Montant compris entre zéro et le tarif total. Laisser vide tant qu’il n’est pas confirmé.' },
+      admin: {
+        description: 'Montant compris entre zéro et le tarif total. Laisser vide tant qu’il n’est pas confirmé.',
+        components: {
+          Field: './components/admin/EurosField#EurosField',
+          Cell: './components/admin/EurosField#EurosCell',
+        },
+      },
       validate: (value: number | null | undefined, { siblingData }: { siblingData: { priceCents?: number | null } }) => {
         if (value == null) return true
         if (value < 0) return 'L’acompte ne peut pas être négatif.'
@@ -117,6 +172,6 @@ export const Workshops: CollectionConfig = {
       min: 1,
       admin: { description: 'Laisser vide tant que la durée n’est pas confirmée.' },
     },
-    { name: 'practicalInfo', label: 'Informations pratiques', type: 'textarea' },
+    { name: 'practicalInfo', label: 'Informations pratiques', type: 'textarea', admin: { hidden: true } },
   ],
 }

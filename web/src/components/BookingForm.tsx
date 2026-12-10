@@ -186,7 +186,7 @@ export function BookingForm({
         {pending ? 'Redirection vers le paiement…' : 'Continuer vers le paiement'}
       </button>
       {checkoutAvailable ? (
-        <p className="form-privacy">Les places sont temporairement retenues à l’ouverture du paiement par carte via Stripe.</p>
+        <p className="form-privacy">Les places sont retenues le temps du paiement.</p>
       ) : (
         <div className="booking-unavailable">
           <p>Le paiement en ligne est indisponible pour le moment.</p>

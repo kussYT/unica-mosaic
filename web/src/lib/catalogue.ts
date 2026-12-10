@@ -15,11 +15,18 @@ export type PublicWorkshop = {
   alt: string
   image: string | null
   imageUrl: string | null
+  photos: { url: string; alt: string }[]
+  coverX: number
+  coverY: number
+  coverZoom: number
+  homeDisplay: 'image' | 'carousel'
   tone: string
   priceCents: number | null
   depositCents: number | null
   durationMinutes: number | null
   practicalInfo: string | null
+  seatsMessage: string | null
+  fullMessage: string | null
 }
 
 export type PublicSession = {
@@ -54,11 +61,18 @@ const staticCatalogue = (): PublicWorkshop[] =>
     alt: workshop.alt,
     image: workshop.image,
     imageUrl: null,
+    photos: [],
+    coverX: 50,
+    coverY: 50,
+    coverZoom: 1,
+    homeDisplay: 'image',
     tone: workshop.tone,
     priceCents: null,
     depositCents: null,
     durationMinutes: null,
     practicalInfo: null,
+    seatsMessage: null,
+    fullMessage: null,
   }))
 
 const mediaUrl = (value: unknown): { url: string; alt: string } | null => {
@@ -83,7 +97,12 @@ export async function getPublicWorkshops(): Promise<PublicWorkshop[]> {
       sort: 'title',
     })
     for (const doc of result.docs) {
-      const first = doc.gallery?.map(mediaUrl).find(Boolean)
+      const photos = (doc.gallery ?? []).flatMap((item) => {
+        const photo = mediaUrl(item)
+        return photo ? [photo] : []
+      })
+      const cover = mediaUrl(doc.cover)
+      const first = cover ?? photos[0]
       const current = catalogue.get(doc.slug)
       catalogue.set(doc.slug, {
         slug: doc.slug,
@@ -95,11 +114,18 @@ export async function getPublicWorkshops(): Promise<PublicWorkshop[]> {
         alt: first?.alt || current?.alt || doc.title,
         image: first ? null : current?.image || null,
         imageUrl: first?.url || null,
+        photos,
+        coverX: typeof doc.coverX === 'number' ? doc.coverX : 50,
+        coverY: typeof doc.coverY === 'number' ? doc.coverY : 50,
+        coverZoom: typeof doc.coverZoom === 'number' && doc.coverZoom >= 1 ? doc.coverZoom : 1,
+        homeDisplay: doc.homeDisplay === 'carousel' ? 'carousel' : 'image',
         tone: doc.tone || current?.tone || tones[doc.slug] || 'pink',
         priceCents: typeof doc.priceCents === 'number' ? doc.priceCents : null,
         depositCents: typeof doc.depositCents === 'number' ? doc.depositCents : null,
         durationMinutes: typeof doc.durationMinutes === 'number' ? doc.durationMinutes : null,
         practicalInfo: doc.practicalInfo || null,
+        seatsMessage: doc.seatsMessage?.trim() || null,
+        fullMessage: doc.fullMessage?.trim() || null,
       })
     }
   } catch (error) {
@@ -119,11 +145,16 @@ export async function getCalendarSessions(slug?: string): Promise<CalendarSessio
       summary: workshop?.intro || '',
       image: workshop?.image || null,
       imageUrl: workshop?.imageUrl || null,
+      coverX: workshop?.coverX ?? 50,
+      coverY: workshop?.coverY ?? 50,
+      coverZoom: workshop?.coverZoom ?? 1,
       alt: workshop?.alt || session.workshopTitle,
       tone: workshop?.tone || 'pink',
       priceCents: workshop?.priceCents ?? null,
       depositCents: workshop?.depositCents ?? null,
       durationMinutes: workshop?.durationMinutes ?? null,
+      seatsMessage: workshop?.seatsMessage ?? null,
+      fullMessage: workshop?.fullMessage ?? null,
     }
   })
 }
@@ -143,6 +174,7 @@ export async function getUpcomingSessions(slug?: string): Promise<PublicSession[
         and: [
           { startsAt: { greater_than_equal: now } },
           { state: { not_equals: 'cancelled' } },
+          { visibleOnSite: { not_equals: false } },
           ...(slug ? [{ 'workshop.slug': { equals: slug } }] : []),
         ],
       },
@@ -151,7 +183,7 @@ export async function getUpcomingSessions(slug?: string): Promise<PublicSession[
       const workshop = doc.workshop
       if (!workshop || typeof workshop !== 'object') return []
       if (slug && workshop.slug !== slug) return []
-      if (!doc.startsAt || !doc.endsAt) return []
+      if (doc.visibleOnSite === false) return []
       return [
         {
           id: String(doc.id),
@@ -194,7 +226,7 @@ export const formatSessionWhen = (startsAt: string, endsAt: string) => {
   const start = new Date(startsAt)
   const end = new Date(endsAt)
   const day = new Intl.DateTimeFormat('fr-FR', { ...paris, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(start)
-  const time = new Intl.DateTimeFormat('fr-FR', { ...paris, hour: '2-digit', minute: '2-digit' }).format(start)
-  const endTime = new Intl.DateTimeFormat('fr-FR', { ...paris, hour: '2-digit', minute: '2-digit' }).format(end)
+  const time = new Intl.DateTimeFormat('fr-FR', { ...paris, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(start)
+  const endTime = new Intl.DateTimeFormat('fr-FR', { ...paris, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(end)
   return `${day}, ${time} – ${endTime}`
 }

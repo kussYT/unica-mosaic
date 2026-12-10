@@ -6,7 +6,9 @@ import { buildConfig } from 'payload'
 import { fileURLToPath } from 'url'
 import sharp from 'sharp'
 
+import { Appearances } from './collections/Appearances'
 import { EditorialPages } from './collections/EditorialPages'
+import { Courriers } from './globals/Courriers'
 import { Media } from './collections/Media'
 import { Orders } from './collections/Orders'
 import { Products } from './collections/Products'
@@ -64,8 +66,8 @@ export default buildConfig({
       titleSuffix: '— UNICA',
     },
   },
-  collections: [Users, Media, Workshops, Sessions, Reservations, Realisations, Products, Orders],
-  globals: EditorialPages,
+  collections: [Users, Media, Workshops, Sessions, Reservations, Realisations, Products, Orders, Appearances],
+  globals: [...EditorialPages, Courriers],
   i18n: {
     supportedLanguages: { fr },
     fallbackLanguage: 'fr',

@@ -4,6 +4,7 @@ import type { AdminViewServerProps } from 'payload'
 
 import { userRole } from '@/access/roles'
 import { ReservationRows } from './ReservationRows'
+import { ClientPaymentForm } from './ClientPaymentForm'
 
 export async function ClientView({ payload, user, initPageResult }: AdminViewServerProps) {
   if (!user) redirect('/admin/login/')
@@ -26,7 +27,8 @@ export async function ClientView({ payload, user, initPageResult }: AdminViewSer
       <Link href="/admin/">← Tableau de bord</Link>
       <p className="unica-admin-eyebrow">FICHE CLIENT</p>
       <h1>{client.firstName} {client.lastName}</h1>
-      <p><a href={`mailto:${client.email}`}>{client.email}</a>{client.phone && <> · <span>{client.phone}</span></>}</p>
+      <p><a href={client.email ? `mailto:${client.email}` : undefined}>{client.email || 'Pas d’e-mail'}</a>{client.phone && <> · <span>{client.phone}</span></>}</p>
+      <ClientPaymentForm id={client.id} paidCents={client.paidCents} balanceCents={client.balanceCents} />
       <h2 className="unica-admin-dashboard-heading">Réservations ({history.totalDocs})</h2>
       <ReservationRows reservations={history.docs} showClient={false} />
       {history.hasNextPage && <Link href="/admin/collections/reservations/">Consulter le registre des réservations</Link>}

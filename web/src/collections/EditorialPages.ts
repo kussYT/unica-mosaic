@@ -8,6 +8,7 @@ const previewPath: Record<EditorialPage, string> = {
   'page-ateliers': '/ateliers/',
   'page-creations': '/realisations/',
   'page-boutique': '/boutique/',
+  'page-privatisation': '/privatisation/',
   'page-contact': '/contact/',
   navigation: '/',
 }

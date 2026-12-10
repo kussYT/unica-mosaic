@@ -64,6 +64,7 @@ const postMail = async (
 export async function sendKitOrderEmails(
   mail: KitOrderMail,
   audience?: { customer?: boolean; staff?: boolean },
+  customerMail?: { subject: string; text: string },
 ): Promise<{ customer: MailResult; staff: MailResult }> {
   const wantCustomer = audience?.customer !== false
   const wantStaff = audience?.staff !== false
@@ -85,8 +86,8 @@ export async function sendKitOrderEmails(
   const customer = wantCustomer
     ? await postMail(config, {
         to: mail.toCustomer,
-        subject: 'UNICA — votre commande de kit',
-        text,
+        subject: customerMail?.subject || 'UNICA — votre commande de kit',
+        text: customerMail?.text || text,
         replyTo: config.notify,
       })
     : skipped()

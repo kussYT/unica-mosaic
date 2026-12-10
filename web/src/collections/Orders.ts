@@ -64,8 +64,7 @@ export const Orders: CollectionConfig = {
     },
     group: 'Boutique',
     defaultColumns: ['lastName', 'firstName', 'product', 'quantity', 'amountCents', 'paymentStatus'],
-    description:
-      'Une commande pour un kit Mosaic Kids. Paiement intégral du prix enregistré, sans acompte et sans montant de livraison. La quantité est retenue pendant le Checkout Stripe, puis libérée s’il expire ou s’il est annulé. La commande n’est acceptée qu’après paiement Stripe. Le stock baisse à ce moment-là. Remise à confirmer avec l’atelier.',
+    description: 'Commande d’un kit. Le stock baisse quand le paiement est confirmé.',
   },
   access: {
     create: isAdmin,
@@ -109,13 +108,14 @@ export const Orders: CollectionConfig = {
     },
     {
       name: 'amountCents',
-      label: 'Montant (centimes)',
+      label: 'Montant',
       type: 'number',
       required: true,
       min: 1,
       admin: {
         readOnly: true,
-        description: 'Prix du kit déjà enregistré, multiplié par la quantité. Aucun frais de livraison n’est inclus.',
+        description: 'Prix du kit multiplié par la quantité.',
+        components: { Field: './components/admin/EurosField#EurosReadOnly', Cell: './components/admin/EurosField#EurosCell' },
       },
     },
     {
@@ -133,7 +133,7 @@ export const Orders: CollectionConfig = {
       ],
       admin: {
         readOnly: true,
-        description: 'Payé seulement après un paiement Stripe réussi et une baisse de stock réelle.',
+        description: 'Payé quand le paiement en ligne est confirmé.',
       },
     },
     {
@@ -144,9 +144,9 @@ export const Orders: CollectionConfig = {
         { label: 'Stock insuffisant', value: 'stock' },
         { label: 'Montant différent du prix', value: 'amount' },
         { label: 'Kit indisponible', value: 'unavailable' },
-        { label: 'Session Stripe inattendue', value: 'session' },
+        { label: 'Paiement inattendu', value: 'session' },
       ],
-      admin: { readOnly: true },
+      admin: { readOnly: true, hidden: true },
     },
     {
       type: 'row',
@@ -156,13 +156,13 @@ export const Orders: CollectionConfig = {
           label: 'Stripe Checkout Session',
           type: 'text',
           index: true,
-          admin: { readOnly: true },
+          admin: { readOnly: true, hidden: true },
         },
         {
           name: 'stripePaymentIntentId',
           label: 'Stripe PaymentIntent',
           type: 'text',
-          admin: { readOnly: true },
+          admin: { readOnly: true, hidden: true },
         },
       ],
     },
@@ -180,14 +180,14 @@ export const Orders: CollectionConfig = {
           label: 'E-mail client envoyé',
           type: 'checkbox',
           defaultValue: false,
-          admin: { readOnly: true, description: 'Vrai seulement si Resend a accepté le message.' },
+          admin: { hidden: true },
         },
         {
           name: 'staffEmailSent',
           label: 'E-mail atelier envoyé',
           type: 'checkbox',
           defaultValue: false,
-          admin: { readOnly: true },
+          admin: { hidden: true },
         },
       ],
     },
@@ -195,15 +195,11 @@ export const Orders: CollectionConfig = {
       name: 'emailsStartedAt',
       label: 'Les deux e-mails envoyés le',
       type: 'date',
-      admin: {
-        readOnly: true,
-        date: { pickerAppearance: 'dayAndTime' },
-        description: 'Renseigné seulement lorsque la cliente et l’atelier ont tous les deux reçu le message. Un échec ne bloque pas un nouvel envoi.',
-      },
+      admin: { hidden: true },
     },
     {
       name: 'adminNote',
-      label: 'Note interne',
+      label: 'Note',
       type: 'textarea',
     },
   ],

@@ -11,6 +11,15 @@ import * as migration_20261201_170753_staff_username from './20261201_170753_sta
 import * as migration_20261204_090000_kit_orders from './20261204_090000_kit_orders';
 import * as migration_20261204_103000_kit_stock_holds from './20261204_103000_kit_stock_holds';
 import * as migration_20261204_120000_reservation_email_flags from './20261204_120000_reservation_email_flags';
+import * as migration_20261205_120000_courriers from './20261205_120000_courriers';
+import * as migration_20261205_130000_workshop_cover from './20261205_130000_workshop_cover';
+import * as migration_20261205_140000_workshop_cover_frame from './20261205_140000_workshop_cover_frame';
+import * as migration_20261205_150000_listing_and_home from './20261205_150000_listing_and_home';
+import * as migration_20261205_160000_seat_messages from './20261205_160000_seat_messages';
+import * as migration_20261205_170000_cover_zoom from './20261205_170000_cover_zoom';
+import * as migration_20261205_180000_card_tones from './20261205_180000_card_tones';
+import * as migration_20261205_190000_privatisation_page from './20261205_190000_privatisation_page';
+import * as migration_20261205_200000_appearances from './20261205_200000_appearances';
 
 export const migrations = [
   {
@@ -77,5 +86,50 @@ export const migrations = [
     up: migration_20261204_120000_reservation_email_flags.up,
     down: migration_20261204_120000_reservation_email_flags.down,
     name: '20261204_120000_reservation_email_flags',
+  },
+  {
+    up: migration_20261205_120000_courriers.up,
+    down: migration_20261205_120000_courriers.down,
+    name: '20261205_120000_courriers',
+  },
+  {
+    up: migration_20261205_130000_workshop_cover.up,
+    down: migration_20261205_130000_workshop_cover.down,
+    name: '20261205_130000_workshop_cover',
+  },
+  {
+    up: migration_20261205_140000_workshop_cover_frame.up,
+    down: migration_20261205_140000_workshop_cover_frame.down,
+    name: '20261205_140000_workshop_cover_frame',
+  },
+  {
+    up: migration_20261205_150000_listing_and_home.up,
+    down: migration_20261205_150000_listing_and_home.down,
+    name: '20261205_150000_listing_and_home',
+  },
+  {
+    up: migration_20261205_160000_seat_messages.up,
+    down: migration_20261205_160000_seat_messages.down,
+    name: '20261205_160000_seat_messages',
+  },
+  {
+    up: migration_20261205_170000_cover_zoom.up,
+    down: migration_20261205_170000_cover_zoom.down,
+    name: '20261205_170000_cover_zoom',
+  },
+  {
+    up: migration_20261205_180000_card_tones.up,
+    down: migration_20261205_180000_card_tones.down,
+    name: '20261205_180000_card_tones',
+  },
+  {
+    up: migration_20261205_190000_privatisation_page.up,
+    down: migration_20261205_190000_privatisation_page.down,
+    name: '20261205_190000_privatisation_page',
+  },
+  {
+    up: migration_20261205_200000_appearances.up,
+    down: migration_20261205_200000_appearances.down,
+    name: '20261205_200000_appearances',
   },
 ];

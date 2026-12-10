@@ -92,12 +92,19 @@
   background: var(--yellow);
   flex: none;
 }
-.calendar-full-mark {
-  width: 14px;
-  height: 2px;
+.calendar-day.is-full { position: relative; }
+.calendar-sold-out {
+  position: absolute;
+  left: 50%;
+  bottom: 7px;
+  transform: translateX(-50%) rotate(-8deg);
+  background: #59003d;
+  color: #ffe14d;
+  font: 800 8px/1 var(--sans);
+  letter-spacing: .08em;
+  padding: 3px 5px;
   border-radius: 2px;
-  background: rgba(89, 0, 61, .45);
-  flex: none;
+  pointer-events: none;
 }
 .calendar-day.has-session .calendar-dot { background: var(--yellow); }
 .calendar-day.is-full .calendar-full-mark { background: rgba(89, 0, 61, .5); }

@@ -49,7 +49,7 @@ export async function getPublicRealisations(): Promise<GalleryImage[]> {
         height: photo.height ?? undefined,
       }]
     }))
-    return images.length ? images : fallback
+    return images
   } catch (error) {
     console.error('Galerie Payload indisponible, conservation des photos du site.', error)
     return fallback

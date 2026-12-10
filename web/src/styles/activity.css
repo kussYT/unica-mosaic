@@ -1,13 +1,14 @@
 .activity-card {
   display: grid;
-  grid-template-columns: minmax(88px, 30%) minmax(0, 1fr);
+  grid-template-columns: minmax(168px, 38%) minmax(0, 1fr);
+  min-height: 220px;
   overflow: hidden;
   border: 1px solid #59003d20;
-  border-radius: 18px;
+  border-radius: 22px;
   background: #fcf4f1;
   color: #59003d;
 }
-.activity-photo { position: relative; background: #f6d4df; }
+.activity-photo { position: relative; min-height: 220px; background: #f6d4df; }
 .activity-photo img {
   position: absolute;
   inset: 0;
@@ -15,7 +16,34 @@
   height: 100%;
   object-fit: cover;
 }
-.activity-copy { min-width: 0; padding: 14px 16px; }
+.activity-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 24px 28px 24px 32px;
+}
+.agenda-details li { position: relative; overflow: hidden; }
+.agenda-details li.is-sold-out .sold-out-banner { background: none; }
+.sold-out-banner {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  background: linear-gradient(180deg, transparent 18%, rgba(35, 0, 25, .28) 50%, transparent 82%);
+}
+.sold-out-banner span {
+  transform: rotate(-12deg);
+  background: #59003d;
+  color: #ffe14d;
+  font: 800 13px/1 var(--sans);
+  letter-spacing: .16em;
+  padding: 9px 22px;
+  border-radius: 4px;
+  box-shadow: 0 10px 22px rgba(35, 0, 25, .28);
+}
 .activity-copy h3 { margin: 3px 0 5px; font: 500 clamp(23px, 3vw, 34px)/1 var(--serif); overflow-wrap: anywhere; }
 .activity-time { margin: 0; font-size: 12px; font-weight: 700; }
 .activity-summary {
@@ -32,6 +60,7 @@
 .activity-book { padding: 0 11px; background: #ffe14d; border-radius: 999px; }
 .activity-actions strong { font-size: 12px; }
 @media (max-width: 420px) {
-  .activity-copy { padding: 10px 12px; }
-  .activity-card { grid-template-columns: minmax(70px, 25%) minmax(0, 1fr); }
+  .activity-card { grid-template-columns: minmax(108px, 34%) minmax(0, 1fr); min-height: 168px; }
+  .activity-photo { min-height: 168px; }
+  .activity-copy { padding: 16px 16px 16px 18px; }
 }

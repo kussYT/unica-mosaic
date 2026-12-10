@@ -12,6 +12,10 @@ const subjects = [
   'Ma croix, mes couleurs',
   'Numéro de maison',
   'Atelier privé',
+  'Anniversaire',
+  'Team building',
+  'Événement',
+  'EVJF',
   'Autre envie',
 ]
 
@@ -35,7 +39,8 @@ export function ContactForm({ email, privateSend }: { email: string; privateSend
   const [ready, setReady] = useState(false)
   const [status, setStatus] = useState('')
   const [sending, setSending] = useState(false)
-  const sendsDirectly = privateSend && subject === 'Atelier privé'
+  const directSubjects = ['Atelier privé', 'Anniversaire', 'Team building', 'Événement', 'EVJF']
+  const sendsDirectly = privateSend && directSubjects.includes(subject)
 
   return (
     <>
@@ -110,7 +115,7 @@ export function ContactForm({ email, privateSend }: { email: string; privateSend
             ))}
           </select>
         </label>
-        {subject === 'Atelier privé' && (
+        {directSubjects.includes(subject) && (
           <fieldset className="private-workshop-fields">
             <legend>Votre atelier privé</legend>
             <label>Date souhaitée <input type="date" name="date" /></label>

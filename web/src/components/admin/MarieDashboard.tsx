@@ -10,6 +10,8 @@ const actions = [
   { title: 'Ajouter une réalisation', href: '/admin/collections/realisations/create', tone: 'blush' },
   { title: 'Ajouter une réservation', href: '/admin/magasin/?action=reservation', tone: 'yellow' },
   { title: 'Créer un atelier', href: '/admin/collections/workshops/create', tone: 'mint' },
+  { title: 'Modes de règlement', href: '/admin/globals/reglages-reservation', tone: 'blush' },
+  { title: 'Cours de mosaïque', href: '/admin/globals/page-cours', tone: 'mint' },
 ]
 
 export async function MarieDashboard({ payload, user, searchParams }: AdminViewServerProps) {

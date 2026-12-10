@@ -14,6 +14,7 @@ const nextConfig = {
   },
   experimental: {
     globalNotFound: true,
+    serverActions: { bodySizeLimit: '32mb' },
   },
   webpack: (webpackConfig) => {
     webpackConfig.resolve.extensionAlias = {

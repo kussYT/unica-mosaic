@@ -8,6 +8,9 @@ unica-preview.versatech-dev.fr {
 			X-Robots-Tag "noindex, nofollow, noarchive"
 			-Server
 		}
+		request_body {
+			max_size 32MB
+		}
 		reverse_proxy 127.0.0.1:3028
 	}
 }

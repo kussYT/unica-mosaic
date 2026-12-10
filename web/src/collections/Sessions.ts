@@ -118,7 +118,10 @@ export const Sessions: CollectionConfig = {
       label: 'Début',
       type: 'date',
       required: true,
-      admin: { date: { pickerAppearance: 'dayAndTime', displayFormat: 'dd/MM/yyyy HH:mm', timeFormat: 'HH:mm' } },
+      admin: {
+        date: { pickerAppearance: 'dayAndTime', displayFormat: 'dd/MM/yyyy HH:mm', timeFormat: 'HH:mm' },
+        description: 'Heure de Paris. La session n’apparaît au public que si elle est publiée, à venir, visible et non annulée.',
+      },
     },
     {
       name: 'visibleOnSite',

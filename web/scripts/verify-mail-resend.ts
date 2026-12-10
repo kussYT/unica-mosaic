@@ -217,6 +217,7 @@ try {
     balanceCents: 0,
   })
   check(noFrom.customer.sent === false && noFrom.staff.sent === false, 'Sans expéditeur, aucun succès')
+  check(calls.length === beforeConfig, 'Une configuration sans clé ni expéditeur n’appelle pas Resend')
 
   setMailEnv()
   delete process.env.BOOKING_NOTIFY_EMAIL
@@ -232,11 +233,12 @@ try {
   })
   check(
     noNotify.customer.sent === false && noNotify.staff.reason?.includes('BOOKING_NOTIFY_EMAIL') === true,
-    'Sans BOOKING_NOTIFY_EMAIL, aucun succès',
+    'Sans BOOKING_NOTIFY_EMAIL, Marie n’est pas notifiée et le client n’est pas marqué envoyé',
   )
-  check(calls.length === beforeConfig, 'Une configuration incomplète n’appelle pas Resend')
+  check(calls.length === beforeConfig + 3, 'Sans notification Marie, seul le client est tenté, avec trois essais')
 
   setMailEnv()
+  const beforeSkipped = calls.length
   const skipped = await sendBookingEmails(
     {
       toCustomer: 'client@example.com',
@@ -251,7 +253,7 @@ try {
     { customer: false, staff: false },
   )
   check(skipped.customer.skipped === true && skipped.customer.sent === false, 'Aucun destinataire : pas d’envoi')
-  check(calls.length === beforeConfig, 'Les deux destinataires déjà servis : Resend n’est pas rappelé')
+  check(calls.length === beforeSkipped, 'Les deux destinataires déjà servis : Resend n’est pas rappelé')
 
   const held = reservationPayload(reservationDoc({ status: 'held' }))
   const heldResult = await resendReservationEmails(held.payload as never, 7)
@@ -272,14 +274,17 @@ try {
   const failedStore = reservationPayload(reservationDoc())
   const failedCalls = calls.length
   const failed = await resendReservationEmails(failedStore.payload as never, 7)
-  check(calls.length === failedCalls + 2, 'Un refus Resend a bien tenté les deux destinataires')
+  check(calls.length === failedCalls + 6, 'Un refus temporaire retente chaque destinataire trois fois')
   check(failed.body.customerSent === false && failed.body.staffSent === false, 'Refus Resend : sent faux')
   check(failedStore.read().confirmationEmailSentAt === null, 'Refus Resend : pas de date d’envoi')
   check(failedStore.read().customerEmailSent === false && failedStore.read().staffEmailSent === false, 'Refus Resend : indicateurs faux')
   check(!claimsSent(failed.body.message), 'Refus Resend : le message ne dit pas que c’est parti')
   check(calls[failedCalls]?.subject === 'UNICA — confirmation de votre réservation', 'Le sujet client est inchangé')
-  check(calls[failedCalls + 1]?.subject === 'UNICA — réservation d’atelier payée', 'Le sujet Marie est inchangé')
+  check(calls[failedCalls + 3]?.subject === 'UNICA — réservation d’atelier payée', 'Le sujet Marie est inchangé')
   check(calls[failedCalls]?.text.includes('Votre paiement est confirmé.'), 'Le texte de confirmation est inchangé')
+  check(calls[failedCalls]?.text.includes('Référence : 7'), 'La confirmation cite la référence')
+  check(calls[failedCalls]?.text.includes('Montant total'), 'La confirmation cite le montant total')
+  check(calls[failedCalls + 3]?.text.includes('Back-office :'), 'La notification cite le back-office')
 
   deliver = (to) => (to === 'marie@example.com' ? new Response('no', { status: 502 }) : new Response('{}', { status: 200 }))
   const partialStore = reservationPayload(reservationDoc())
@@ -300,7 +305,7 @@ try {
   check(typeof partialStore.read().confirmationEmailSentAt === 'string', 'La date n’est écrite qu’après les deux succès')
   check(retried.body.message.includes('Notification Marie envoyée.'), 'Marie est indiquée après succès')
   check(!retried.body.message.includes('E-mail client envoyé.'), 'La cliente déjà servie n’est pas renvoyée dans le message')
-  check(partialCalls + 2 === retryCalls, 'Le premier essai partiel a appelé les deux destinataires')
+  check(partialCalls + 4 === retryCalls, 'Le client part une fois, Marie est retentée trois fois')
 
   const again = calls.length
   const duplicate = await resendReservationEmails(partialStore.payload as never, 7)
@@ -463,6 +468,50 @@ try {
   const orderBody = (await orderEditor.json()) as { customerSent: boolean; staffSent: boolean }
   check(orderEditor.status === 200 && orderBody.customerSent && orderBody.staffSent, 'Un éditeur peut renvoyer une commande')
   check(calls.length === orderEditorCalls + 2, 'Le bouton commande appelle bien les deux envois manquants')
+
+  setMailEnv()
+  let transientTries = 0
+  deliver = () => {
+    transientTries += 1
+    return transientTries < 3 ? new Response('slow', { status: 429 }) : new Response('{}', { status: 200 })
+  }
+  const retryStart = calls.length
+  const recovered = await sendBookingEmails(
+    {
+      toCustomer: 'client@example.com',
+      firstName: 'Léa',
+      lastName: 'Martin',
+      workshopTitle: 'Atelier test',
+      whenLabel: 'Date à confirmer',
+      participants: 2,
+      paidCents: 5000,
+      balanceCents: 0,
+      totalCents: 5000,
+      place: 'Atelier UNICA',
+      reservationId: 42,
+    },
+    { customer: true, staff: false },
+  )
+  check(recovered.customer.sent === true && recovered.staff.skipped === true, 'Une erreur temporaire peut aboutir au troisième essai')
+  check(calls.length === retryStart + 3, 'Le client est retenté jusqu’au succès, Marie n’est pas appelée')
+  check(calls[retryStart]?.text.includes('Lieu : Atelier UNICA'), 'Le lieu figure dans la confirmation')
+
+  deliver = () => new Response('{}', { status: 200 })
+  const onsiteStore = reservationPayload(reservationDoc({
+    paymentStatus: 'unpaid',
+    payOnSite: true,
+    paidCents: 0,
+    balanceCents: 5000,
+    totalCents: 5000,
+  }))
+  const onsiteCalls = calls.length
+  const onsite = await resendReservationEmails(onsiteStore.payload as never, 7)
+  check(onsite.body.customerSent === true && onsite.body.staffSent === true, 'Une réservation sur place envoie client et Marie dès la confirmation')
+  check(calls[onsiteCalls]?.text.includes('règlement se fera sur place'), 'Le client n’est pas présenté comme déjà payé')
+  check(calls[onsiteCalls + 1]?.subject.includes('encaisser sur place') === true, 'Marie est prévenue avant l’encaissement')
+  const onsiteAgain = calls.length
+  const onsiteDuplicate = await resendReservationEmails(onsiteStore.payload as never, 7)
+  check(calls.length === onsiteAgain && onsiteDuplicate.body.message === ALREADY_SENT_MESSAGE, 'Un second passage ne renvoie pas la réservation sur place')
 
 } catch (error) {
   failures.push(error instanceof Error ? error.stack || error.message : String(error))

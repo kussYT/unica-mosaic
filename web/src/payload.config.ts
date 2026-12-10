@@ -9,6 +9,8 @@ import sharp from 'sharp'
 import { Appearances } from './collections/Appearances'
 import { EditorialPages } from './collections/EditorialPages'
 import { Courriers } from './globals/Courriers'
+import { CoursPage } from './globals/CoursPage'
+import { ReservationSettings } from './globals/ReservationSettings'
 import { Media } from './collections/Media'
 import { Orders } from './collections/Orders'
 import { Products } from './collections/Products'
@@ -67,7 +69,7 @@ export default buildConfig({
     },
   },
   collections: [Users, Media, Workshops, Sessions, Reservations, Realisations, Products, Orders, Appearances],
-  globals: [...EditorialPages, Courriers],
+  globals: [...EditorialPages, Courriers, ReservationSettings, CoursPage],
   i18n: {
     supportedLanguages: { fr },
     fallbackLanguage: 'fr',

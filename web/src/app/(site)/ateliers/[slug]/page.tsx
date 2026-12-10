@@ -1,5 +1,8 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
+import { getPayload } from 'payload'
+
+import config from '@payload-config'
 
 import { canBookSession, reservationLink } from '@/components/ActivityCard'
 import { Agenda } from '@/components/Agenda'
@@ -8,6 +11,7 @@ import { coverStyle } from '@/lib/cover-style'
 import { WithEmoji } from '@/components/WithEmoji'
 import { Photo } from '@/components/Photo'
 import { stripeCheckoutConfigured } from '@/lib/stripe'
+import { getPaymentSettings } from '@/lib/payment-settings'
 import { workshopFacts } from '@/data/site'
 import { formatDuration, formatEuros, getPublicWorkshops, getCalendarSessions } from '@/lib/catalogue'
 import { pageMeta } from '@/lib/meta'
@@ -53,8 +57,9 @@ export default async function WorkshopPage({ params }: Args) {
   const workshop = workshops.find((item) => item.slug === slug)
   if (!workshop) notFound()
   const sessions = await getCalendarSessions(slug)
+  const paymentSettings = await getPaymentSettings(await getPayload({ config }))
   const price = workshop.priceCents == null ? 'À confirmer' : formatEuros(workshop.priceCents)
-  const deposit = workshop.depositCents == null ? null : formatEuros(workshop.depositCents)
+  const deposit = paymentSettings.depositEnabled && workshop.depositCents ? formatEuros(workshop.depositCents) : null
   const facts = workshopFacts[slug]
   const minutes = workshop.durationMinutes ?? facts?.durationMinutes
   const duration = minutes == null ? null : formatDuration(minutes)
@@ -72,13 +77,11 @@ export default async function WorkshopPage({ params }: Args) {
       <section className={`workshop-detail wrap tone-${workshop.tone}`}>
         <div className="detail-photo">
           {workshop.imageUrl ? (
-            <img src={workshop.imageUrl} alt={workshop.alt} />
+            <img src={workshop.imageUrl} alt={workshop.alt} style={coverStyle(workshop.coverX, workshop.coverY, workshop.coverZoom)} />
           ) : video ? (
-            <video controls playsInline preload="metadata" poster={video.poster} aria-label={video.label}>
+            <video controls playsInline preload="none" poster={video.poster} aria-label={video.label}>
               <source src={video.src} type="video/mp4" />
             </video>
-          ) : workshop.imageUrl ? (
-            <img src={workshop.imageUrl} alt={workshop.alt} style={coverStyle(workshop.coverX, workshop.coverY, workshop.coverZoom)} />
           ) : workshop.image ? (
             <Photo name={workshop.image} alt={workshop.alt} eager />
           ) : null}
@@ -100,14 +103,19 @@ export default async function WorkshopPage({ params }: Args) {
           ) : request ? (
             <a className="button" href="#agenda">Choisir une date <span aria-hidden="true"><ArrowNorthEast /></span></a>
           ) : (
-            <a className="button" href={`/contact/?sujet=${encodeURIComponent(workshop.name)}`}>
-              Préparer ma demande <span aria-hidden="true"><ArrowNorthEast /></span>
-            </a>
+            <>
+              <a className="button" href={`/contact/?sujet=${encodeURIComponent(workshop.name)}`}>
+                Préparer ma demande <span aria-hidden="true"><ArrowNorthEast /></span>
+              </a>
+              <p className="quiet-note">
+                Ce bouton prépare un message à l’atelier. Il apparaît quand aucune date n’est ouverte à la réservation. Il ne modifie pas la fiche et ne réserve pas de place.
+              </p>
+            </>
           )}
           <p className="quiet-note">
-            {workshop.priceCents == null || workshop.depositCents == null
-              ? 'La réservation en ligne s’ouvre dès que le tarif et l’acompte sont confirmés.'
-              : checkoutAvailable ? 'Les places sont retenues au moment du paiement.' : 'La réservation en ligne est actuellement indisponible.'}
+            {workshop.priceCents == null
+              ? 'La réservation en ligne s’ouvre dès que le tarif est confirmé.'
+              : checkoutAvailable ? 'Les places ne sont retenues qu’après démarrage du paiement Stripe.' : 'La réservation en ligne est actuellement indisponible.'}
           </p>
         </div>
       </section>
@@ -120,10 +128,20 @@ export default async function WorkshopPage({ params }: Args) {
             <em>une pièce à imaginer.</em>
           </h2>
           <p><WithEmoji text={workshop.description} /></p>
-          {workshop.detail ? <p>{workshop.detail}</p> : null}
+          {workshop.showPracticalInfo !== false && workshop.detail ? <p>{workshop.detail}</p> : null}
         </div>
         <aside className="info-panel">
-          <h3>Les infos pratiques</h3>
+          {workshop.practicalMediaUrl ? (
+            <figure>
+              {workshop.practicalMediaKind === 'image' ? (
+                <img src={workshop.practicalMediaUrl} alt={workshop.practicalMediaAlt || workshop.name} />
+              ) : (
+                <video controls playsInline preload="none" aria-label={workshop.practicalMediaAlt || `Vidéo de ${workshop.name}`}>
+                  <source src={workshop.practicalMediaUrl} type="video/mp4" />
+                </video>
+              )}
+            </figure>
+          ) : <h3>Les infos pratiques</h3>}
           <dl>
             <div>
               <dt>Dates</dt>
@@ -139,6 +157,18 @@ export default async function WorkshopPage({ params }: Args) {
                 <dd>{deposit}</dd>
               </div>
             ) : null}
+            <div>
+              <dt>Lieu</dt>
+              <dd>{sessions.find((session) => session.place)?.place || 'Précisé pour chaque session'}</dd>
+            </div>
+            {workshop.showPracticalInfo !== false && facts?.audience && <div><dt>Pour qui ?</dt><dd>{facts.audience}</dd></div>}
+            {workshop.showPracticalInfo !== false && facts?.takeaway && <div><dt>Votre création</dt><dd>{facts.takeaway}</dd></div>}
+            {workshop.showPracticalInfo !== false && (
+            <div>
+              <dt>Matériel et informations pratiques</dt>
+              <dd>{workshop.practicalInfo || facts?.supplies || 'À confirmer pour chaque session'}</dd>
+            </div>
+            )}
           </dl>
         </aside>
       </section>
@@ -157,7 +187,7 @@ export default async function WorkshopPage({ params }: Args) {
           </ul>
         </section>
       )}
-      <Agenda sessions={sessions} detail />
+      <Agenda sessions={sessions} detail showDeposit={paymentSettings.depositEnabled} />
       <section className="section wrap other-workshops">
         <h2>
           Encore un peu <em>curieux ?</em>

@@ -20,6 +20,8 @@ import * as migration_20261205_170000_cover_zoom from './20261205_170000_cover_z
 import * as migration_20261205_180000_card_tones from './20261205_180000_card_tones';
 import * as migration_20261205_190000_privatisation_page from './20261205_190000_privatisation_page';
 import * as migration_20261205_200000_appearances from './20261205_200000_appearances';
+import * as migration_20261210_220000_payment_settings from './20261210_220000_payment_settings';
+import * as migration_20261211_001000_workshop_pages from './20261211_001000_workshop_pages';
 
 export const migrations = [
   {
@@ -131,5 +133,15 @@ export const migrations = [
     up: migration_20261205_200000_appearances.up,
     down: migration_20261205_200000_appearances.down,
     name: '20261205_200000_appearances',
+  },
+  {
+    up: migration_20261210_220000_payment_settings.up,
+    down: migration_20261210_220000_payment_settings.down,
+    name: '20261210_220000_payment_settings',
+  },
+  {
+    up: migration_20261211_001000_workshop_pages.up,
+    down: migration_20261211_001000_workshop_pages.down,
+    name: '20261211_001000_workshop_pages',
   },
 ];

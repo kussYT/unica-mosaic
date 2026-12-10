@@ -71,17 +71,23 @@ const wholeNumber = (value: unknown) => {
 }
 
 /** Payé seulement si un montant a été encaissé. Le mode choisi ne suffit pas. */
-export const describePayment = (reservation: Pick<Reservation, 'origin' | 'paymentMode' | 'paymentStatus' | 'paidCents' | 'balanceCents' | 'totalCents'>): PaymentView => {
+export const describePayment = (reservation: Pick<Reservation, 'origin' | 'paymentMode' | 'paymentStatus' | 'paidCents' | 'balanceCents' | 'totalCents'> & { payOnSite?: boolean | null }): PaymentView => {
   const paid = cents(reservation.paidCents)
   const total = cents(reservation.totalCents)
   const balance = reservation.balanceCents == null ? Math.max(0, total - paid) : cents(reservation.balanceCents)
   const mode = reservation.paymentMode
   const manual = mode === 'none' || (mode == null && reservation.origin !== 'online')
-  const modeLabel = mode === 'deposit' ? 'Acompte' : mode === 'full' ? 'Intégralité' : manual ? 'Manuel' : 'Non précisé'
+  const modeLabel = reservation.payOnSite ? 'Sur place' : mode === 'deposit' ? 'Acompte' : mode === 'full' ? 'Intégralité' : manual ? 'Manuel' : 'Non précisé'
   const collected = reservation.paymentStatus === 'paid' && paid > 0
 
   if (reservation.paymentStatus === 'exception') {
     return { mode: modeLabel, situation: 'Exception à réconcilier', note: null, paidCents: paid, balanceCents: balance, tone: 'exception' }
+  }
+  if (reservation.payOnSite && collected) {
+    return { mode: modeLabel, situation: 'Paiement encaissé sur place', note: null, paidCents: paid, balanceCents: balance, tone: 'paid' }
+  }
+  if (reservation.payOnSite) {
+    return { mode: modeLabel, situation: 'Réservation confirmée, paiement à encaisser sur place', note: null, paidCents: paid, balanceCents: balance, tone: 'deposit' }
   }
   if ((collected || manual) && paid > 0 && balance > 0) {
     return { mode: modeLabel, situation: 'Acompte encaissé, solde restant', note: null, paidCents: paid, balanceCents: balance, tone: 'deposit' }

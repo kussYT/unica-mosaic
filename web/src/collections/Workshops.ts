@@ -29,9 +29,10 @@ const guardPublication: CollectionBeforeChangeHook = ({ data, originalDoc }) => 
   if (typeof deposit === 'number' && typeof price === 'number' && deposit > price) {
     throw new Error('L’acompte ne peut pas dépasser le tarif total.')
   }
-  if (status === 'published' && typeof price === 'number' && typeof deposit !== 'number') {
-    throw new Error('Indiquez l’acompte avant de publier un atelier dont le tarif est déjà renseigné.')
+  if (status === 'published' && typeof price !== 'number') {
+    throw new Error('Le tarif total doit être confirmé avant publication.')
   }
+  if (status === 'published' && typeof deposit !== 'number') data.depositCents = 0
   return data
 }
 
@@ -150,7 +151,7 @@ export const Workshops: CollectionConfig = {
       type: 'number',
       min: 0,
       admin: {
-        description: 'Montant compris entre zéro et le tarif total. Laisser vide tant qu’il n’est pas confirmé.',
+        description: 'Laisser 0. L’acompte n’est proposé au client que si le réglage global est activé.',
         components: {
           Field: './components/admin/EurosField#EurosField',
           Cell: './components/admin/EurosField#EurosCell',
@@ -172,6 +173,27 @@ export const Workshops: CollectionConfig = {
       min: 1,
       admin: { description: 'Laisser vide tant que la durée n’est pas confirmée.' },
     },
-    { name: 'practicalInfo', label: 'Informations pratiques', type: 'textarea', admin: { hidden: true } },
+    { name: 'practicalInfo', label: 'Informations pratiques', type: 'textarea',
+      admin: { description: 'Matériel, accueil, ce qu’il faut savoir. Ce texte s’affiche seulement si le bloc est activé.' } },
+    {
+      name: 'showPracticalInfo',
+      label: 'Afficher le bloc Infos pratiques',
+      type: 'checkbox',
+      defaultValue: true,
+      admin: { description: 'Décocher pour masquer le texte pratique. Les dates, le tarif et le lieu restent visibles.' },
+    },
+    {
+      name: 'practicalMedia',
+      label: 'Photo ou vidéo à la place du texte',
+      type: 'upload',
+      relationTo: 'media',
+      admin: { description: 'Facultatif. Une vidéo doit être un MP4 de 30 Mo maximum. Elle remplace le texte du bloc, pas les dates ni le tarif.' },
+    },
+    {
+      name: 'practicalVideoPath',
+      label: 'Vidéo déjà en ligne',
+      type: 'text',
+      admin: { description: 'Adresse d’une vidéo déjà présente sur le site, par exemple /workshop-videos/workshop-recolle-web.mp4. Laisser vide si vous choisissez un fichier dans Médias. Le fichier des Médias est prioritaire.' },
+    },
   ],
 }

@@ -7,6 +7,7 @@ import type {
 import { isAdmin, isStaff } from '../access/roles'
 import { assertCanOccupy, HOLD_MINUTES } from '../lib/availability'
 import { reservationResendEndpoint } from '../lib/resend-email'
+import { collectOnSiteEndpoint } from '../lib/onsite-payment'
 
 const money = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) ? value : null)
 
@@ -149,6 +150,7 @@ export const Reservations: CollectionConfig = {
         beforeDocumentControls: [
           './components/admin/ReservationClientLink#ReservationClientLink',
           './components/admin/ResendEmailControl#ResendReservationEmail',
+          './components/admin/CollectOnSiteButton#CollectOnSiteButton',
         ],
       },
     },
@@ -162,6 +164,8 @@ export const Reservations: CollectionConfig = {
       'paymentStatus',
       'paidCents',
       'balanceCents',
+      'customerEmailSent',
+      'staffEmailSent',
     ],
     description:
       'Inscriptions manuelles et réservations en ligne. Les places restantes se calculent depuis les confirmées et les retenues actives. Un montant payé n’est enregistré qu’après encaissement réel.',
@@ -172,7 +176,7 @@ export const Reservations: CollectionConfig = {
     read: isStaff,
     update: isStaff,
   },
-  endpoints: [reservationResendEndpoint],
+  endpoints: [reservationResendEndpoint, collectOnSiteEndpoint],
   hooks: {
     beforeValidate: [normalizeMoney],
     beforeChange: [guardReservation],
@@ -259,11 +263,20 @@ export const Reservations: CollectionConfig = {
       type: 'select',
       defaultValue: 'none',
       options: [
-        { label: 'Aucun (manuel)', value: 'none' },
+        { label: 'Aucun (manuel ou sur place)', value: 'none' },
         { label: 'Acompte en ligne', value: 'deposit' },
         { label: 'Intégralité en ligne', value: 'full' },
       ],
-      admin: { hidden: true },
+      admin: { description: 'Intégralité en ligne pour une nouvelle réservation Stripe. Les acomptes déjà enregistrés ne sont pas modifiés. Une réservation sur place reste sur « Aucun » et coche « Paiement sur place ».' },
+    },
+    {
+      name: 'payOnSite',
+      label: 'Paiement sur place',
+      type: 'checkbox',
+      defaultValue: false,
+      admin: {
+        description: 'Coché pour une réservation confirmée dont l’argent n’est pas passé par Stripe. La place est déjà décomptée. Utiliser le bouton d’encaissement quand Marie a reçu le règlement.',
+      },
     },
     {
       name: 'paymentStatus',
@@ -280,7 +293,7 @@ export const Reservations: CollectionConfig = {
         { label: 'À vérifier', value: 'exception' },
       ],
       admin: {
-        description: 'À corriger seulement si le paiement enregistré ne correspond pas.',
+        description: '« Payé » après Stripe, ou après le bouton d’encaissement sur place.',
       },
     },
     {
@@ -393,7 +406,8 @@ export const Reservations: CollectionConfig = {
           type: 'checkbox',
           defaultValue: false,
           admin: {
-            hidden: true,
+            readOnly: true,
+            description: 'Coché seulement si Resend a accepté la confirmation.',
           },
         },
         {

@@ -1,5 +1,16 @@
 # UNICA — Suivi du projet
-Mis à jour le 18 novembre 2026. Lire et mettre à jour ce fichier à chaque intervention. Ne cocher qu'après vérification.
+Mis à jour le 11 décembre 2026. Lire et mettre à jour ce fichier à chaque intervention. Ne cocher qu'après vérification.
+
+## Retours du 10 décembre — avant la réunion du 11
+- [x] Les trois branches sont réunies sur `integration/preproduction-marie`. Build Next réussi. Catalogue, réservations, Stripe simulé, e-mails simulés et limite vidéo 30 Mo vérifiés en local.
+- [x] Une réservation payée sur place envoie la confirmation client et la notification de Marie dès l’enregistrement, sans dire que le paiement est déjà encaissé. Un second passage ne renvoie pas.
+- [x] Toutes les fiches lisent le bloc pratique depuis Payload. Recolle-toi meuf, en base locale, masque le texte et montre la vidéo déjà en ligne. Ma croix garde le bloc texte.
+- [x] La page Cours se prépare dans Payload et n’affiche aucun tarif tant qu’elle n’est pas publiée.
+- [ ] Préproduction VPS, lecture de la réservation de Tom et envoi réel : le port 22 de 51.210.244.3 ne répond pas depuis cette machine. Aucune base de production modifiée, aucun e-mail réel, aucun paiement.
+- [x] E-mails de réservation : le client part même si l’adresse de Marie manque ; Marie est notifiée à part. Le message cite la référence, le lieu, le total, le payé, le solde et, pour Marie, les coordonnées et le lien du back-office. Un refus temporaire de Resend est retenté trois fois. Un webhook déjà traité ne renvoie pas un message accepté. Les cases « envoyé » et la note interne montrent l’échec. Le bouton de renvoi existant reste le renvoi manuel. Vérifié par `npm run verify:mail-resend`, sans appel réel à Resend et sans message à un client.
+- [x] Les nouvelles réservations en ligne règlent l’intégralité. L’acompte n’est proposé que si « Proposer un acompte » est coché dans Réglages des réservations. Le paiement sur place est préparé et éteint par défaut. Les anciennes réservations avec acompte ne sont pas réécrites. Vérifié en local : catalogue, réservations, Stripe simulé (acompte refusé, intégralité acceptée). Migration appliquée seulement sur `unica_mosaic_local`. Aucun déploiement.
+- [x] La fiche Recolle-toi meuf peut remplacer le bloc « Infos pratiques » par la vidéo déjà fournie. « Préparer ma demande » explique qu’aucune date n’est ouverte. L’agenda de la page Ateliers se filtre par atelier et par mois. La page Cours est au menu, sans tarif inventé. Le calendrier en tesselles de l’accueil n’est pas modifié.
+- [x] Champs d’administration plus explicites pour les tarifs, les dates et les modes de règlement. Aucun déploiement production tant que ce n’est pas demandé.
 
 ## 1. Première version
 - [x] Dépôt relié à GitHub ; base Astro, composants et contenu centralisé.

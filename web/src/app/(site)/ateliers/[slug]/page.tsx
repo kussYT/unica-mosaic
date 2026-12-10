@@ -96,9 +96,14 @@ export default async function WorkshopPage({ params }: Args) {
           ) : request ? (
             <a className="button" href="#agenda">Choisir une date <span aria-hidden="true"><ArrowNorthEast /></span></a>
           ) : (
-            <a className="button" href={`/contact/?sujet=${encodeURIComponent(workshop.name)}`}>
-              Préparer ma demande <span aria-hidden="true"><ArrowNorthEast /></span>
-            </a>
+            <>
+              <a className="button" href={`/contact/?sujet=${encodeURIComponent(workshop.name)}`}>
+                Préparer ma demande <span aria-hidden="true"><ArrowNorthEast /></span>
+              </a>
+              <p className="quiet-note">
+                Ce bouton prépare un message à l’atelier. Il apparaît quand aucune date n’est ouverte à la réservation. Il ne modifie pas la fiche et ne réserve pas de place.
+              </p>
+            </>
           )}
           <p className="quiet-note">
             {workshop.priceCents == null || workshop.depositCents == null
@@ -119,7 +124,14 @@ export default async function WorkshopPage({ params }: Args) {
           {workshop.detail ? <p>{workshop.detail}</p> : null}
         </div>
         <aside className="info-panel">
-          <h3>Les infos pratiques</h3>
+          {slug === 'recolle-toi-meuf' && video ? (
+            <figure>
+              <video controls playsInline preload="metadata" poster={video.poster} aria-label={video.label}>
+                <source src={video.src} type="video/mp4" />
+              </video>
+              <figcaption>Un moment réel de l’atelier, à la place du bloc de texte.</figcaption>
+            </figure>
+          ) : <h3>Les infos pratiques</h3>}
           <dl>
             <div>
               <dt>Dates</dt>
@@ -141,10 +153,12 @@ export default async function WorkshopPage({ params }: Args) {
             </div>
             {facts?.audience && <div><dt>Pour qui ?</dt><dd>{facts.audience}</dd></div>}
             {facts?.takeaway && <div><dt>Votre création</dt><dd>{facts.takeaway}</dd></div>}
+            {slug !== 'recolle-toi-meuf' && (
             <div>
               <dt>Matériel et informations pratiques</dt>
               <dd>{workshop.practicalInfo || facts?.supplies || 'À confirmer pour chaque session'}</dd>
             </div>
+            )}
           </dl>
         </aside>
       </section>

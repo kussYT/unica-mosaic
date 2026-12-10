@@ -76,6 +76,9 @@ export function SiteFrame({ children, savedNavigation = defaultNavigation }: { c
               {labels.text(link.key)}
             </a>
           ))}
+          <a href="/cours-de-mosaique/" aria-current={pathname.startsWith('/cours-de-mosaique/') ? 'page' : undefined} onClick={() => setOpen(false)}>
+            Cours
+          </a>
           <a className="button button-small" href="/contact/" onClick={() => setOpen(false)}>
             {labels.text('contact')} <span aria-hidden="true"><ArrowNorthEast /></span>
           </a>
@@ -101,6 +104,7 @@ export function SiteFrame({ children, savedNavigation = defaultNavigation }: { c
           <nav aria-label="Navigation de pied de page">
             <a href="/realisations/">Créations</a>
             <a href="/ateliers/">Ateliers</a>
+            <a href="/cours-de-mosaique/">Cours</a>
             <a href="/contact/">Contact</a>
           </nav>
           <span>{labels.text('footerSignature')}</span>

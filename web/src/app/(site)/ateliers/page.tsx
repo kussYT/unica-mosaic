@@ -1,4 +1,4 @@
-import { Agenda } from '@/components/Agenda'
+import { CompactAgenda } from '@/components/CompactAgenda'
 import { WorkshopCatalogueContent } from '@/components/WorkshopCatalogueContent'
 import { getPublicWorkshops, getCalendarSessions } from '@/lib/catalogue'
 import '@/styles/agenda.css'
@@ -16,5 +16,5 @@ export default async function WorkshopsPage() {
   const [workshops, sessions, saved] = await Promise.all([
     getPublicWorkshops(), getCalendarSessions(), getEditorialData('page-ateliers'),
   ])
-  return <WorkshopCatalogueContent saved={saved} workshops={workshops} agenda={<Agenda sessions={sessions} />} />
+  return <WorkshopCatalogueContent saved={saved} workshops={workshops} agenda={<CompactAgenda sessions={sessions} />} />
 }

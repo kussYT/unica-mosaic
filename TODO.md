@@ -1,5 +1,11 @@
 # UNICA — Suivi du projet
-Mis à jour le 18 novembre 2026. Lire et mettre à jour ce fichier à chaque intervention. Ne cocher qu'après vérification.
+Mis à jour le 10 décembre 2026. Lire et mettre à jour ce fichier à chaque intervention. Ne cocher qu'après vérification.
+
+## Retours du 10 décembre — pages
+- [x] Proposition locale : la fiche Recolle-toi meuf remplace le texte « Infos pratiques » par la vidéo déjà fournie, en gardant dates, tarif et lieu. Les autres fiches ne changent pas.
+- [x] « Préparer ma demande » est le repli contact quand aucune date n’est réservable. Une phrase le dit. Aucun bug de permission Payload n’a été reproduit sans la base de production.
+- [x] L’agenda de la page Ateliers devient une liste filtrable par atelier et par mois. Le calendrier en tesselles de l’accueil n’est pas modifié.
+- [x] Page « Cours de mosaïque » ajoutée au menu, sans tarif ni modalité inventés.
 
 ## 1. Première version
 - [x] Dépôt relié à GitHub ; base Astro, composants et contenu centralisé.

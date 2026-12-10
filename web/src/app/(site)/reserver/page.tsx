@@ -9,6 +9,7 @@ import { BookingUnavailableError, loadBookableSession } from '@/lib/booking'
 import { offersDeposit } from '@/lib/booking-pricing'
 import { formatSessionWhen } from '@/lib/catalogue'
 import { pageMeta } from '@/lib/meta'
+import { getPaymentSettings } from '@/lib/payment-settings'
 import { stripeCheckoutConfigured } from '@/lib/stripe'
 import '@/styles/booking.css'
 
@@ -27,10 +28,14 @@ export default async function ReservePage({ searchParams }: Args) {
   const payload = await getPayload({ config })
   try {
     const session = await loadBookableSession(payload, sessionId)
-    const checkoutAvailable = stripeCheckoutConfigured()
-    const initialPaymentChoice = payment !== 'full' && offersDeposit(session.unitPriceCents, session.unitDepositCents)
+    const settings = await getPaymentSettings(payload)
+    const checkoutAvailable = stripeCheckoutConfigured() && settings.onlineFullEnabled
+    const depositOffered = settings.depositEnabled && offersDeposit(session.unitPriceCents, session.unitDepositCents)
+    const initialPaymentChoice = payment === 'deposit' && depositOffered
       ? 'deposit'
-      : 'full'
+      : settings.onlineFullEnabled
+        ? 'full'
+        : 'onsite'
     return (
       <section className="section wrap booking-page">
         <div className="breadcrumb">
@@ -47,6 +52,9 @@ export default async function ReservePage({ searchParams }: Args) {
           <BookingForm
             checkoutAvailable={checkoutAvailable}
             initialPaymentChoice={initialPaymentChoice}
+            depositEnabled={settings.depositEnabled}
+            onSiteEnabled={settings.onSiteEnabled}
+            onlineFullEnabled={settings.onlineFullEnabled}
             session={{
               sessionId: String(session.sessionId),
               workshopTitle: session.workshopTitle,

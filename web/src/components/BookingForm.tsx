@@ -17,13 +17,25 @@ export type BookingFormSession = {
   unitDepositCents: number
 }
 
+export type BookingPayment = PaymentChoice | 'onsite'
+
 export function BookingForm({
   session,
   checkoutAvailable,
   initialPaymentChoice,
-}: { session: BookingFormSession; checkoutAvailable: boolean; initialPaymentChoice: PaymentChoice }) {
+  depositEnabled,
+  onSiteEnabled,
+  onlineFullEnabled,
+}: {
+  session: BookingFormSession
+  checkoutAvailable: boolean
+  initialPaymentChoice: BookingPayment
+  depositEnabled: boolean
+  onSiteEnabled: boolean
+  onlineFullEnabled: boolean
+}) {
   const [participants, setParticipants] = useState('1')
-  const [paymentChoice, setPaymentChoice] = useState<PaymentChoice>(initialPaymentChoice)
+  const [paymentChoice, setPaymentChoice] = useState<BookingPayment>(initialPaymentChoice)
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
   const [email, setEmail] = useState('')
@@ -31,13 +43,20 @@ export function BookingForm({
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
 
+  const [confirmedOnSite, setConfirmedOnSite] = useState<string | null>(null)
   const seats = Number(participants)
   const validQuantity = Number.isSafeInteger(seats) && seats >= 1 && seats <= session.remainingSeats
-  const canPayDeposit = offersDeposit(session.unitPriceCents, session.unitDepositCents)
+  const canPayDeposit = depositEnabled && offersDeposit(session.unitPriceCents, session.unitDepositCents)
+  const payingOnSite = onSiteEnabled && paymentChoice === 'onsite'
+  const canSubmit = payingOnSite || (onlineFullEnabled && checkoutAvailable && paymentChoice !== 'onsite')
   let quote: ReturnType<typeof computeBookingQuote> | null = null
   if (validQuantity) {
     try {
-      quote = computeBookingQuote({ ...session, participants: seats, paymentChoice })
+      quote = computeBookingQuote({
+        ...session,
+        participants: seats,
+        paymentChoice: paymentChoice === 'deposit' && canPayDeposit ? 'deposit' : 'full',
+      })
     } catch {
       // Invalid totals cannot be submitted.
     }
@@ -45,10 +64,31 @@ export function BookingForm({
 
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault()
-    if (!checkoutAvailable || !quote || pending) return
+    if (!canSubmit || !quote || pending) return
     setError(null)
     setPending(true)
     try {
+      if (payingOnSite) {
+        const response = await fetch('/api/reservation-sur-place/', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            sessionId: session.sessionId,
+            firstName,
+            lastName,
+            email,
+            phone,
+            participants: seats,
+          }),
+        })
+        const data = (await response.json()) as { reservationId?: number | string; error?: string }
+        if (!response.ok || data.reservationId == null) {
+          throw new Error(data.error || 'La réservation n’a pas pu être enregistrée.')
+        }
+        setPending(false)
+        setConfirmedOnSite(String(data.reservationId))
+        return
+      }
       const response = await fetch('/api/checkout/', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
@@ -59,7 +99,7 @@ export function BookingForm({
           email,
           phone,
           participants: seats,
-          paymentChoice,
+          paymentChoice: paymentChoice === 'deposit' && canPayDeposit ? 'deposit' : 'full',
         }),
       })
       const data = (await response.json()) as { url?: string; error?: string }
@@ -90,28 +130,15 @@ export function BookingForm({
         {quote ? (
           <ul>
             <li>Prix total <strong>{formatEuros(quote.totalCents)}</strong></li>
-            <li>À régler en ligne <strong>{formatEuros(quote.chargeNowCents)}</strong></li>
-            <li>Solde sur place <strong>{formatEuros(quote.balanceAfterCents)}</strong></li>
+            <li>{payingOnSite ? 'À régler sur place' : 'À régler en ligne'} <strong>{formatEuros(payingOnSite ? quote.totalCents : quote.chargeNowCents)}</strong></li>
+            {!payingOnSite && <li>Solde sur place <strong>{formatEuros(quote.balanceAfterCents)}</strong></li>}
           </ul>
         ) : <p>{validQuantity ? 'Le total dépasse la limite autorisée.' : `Choisissez entre 1 et ${session.remainingSeats} places.`}</p>}
       </div>
 
-      {canPayDeposit && <fieldset>
+      {(canPayDeposit || onSiteEnabled) && <fieldset>
         <legend>Mode de paiement</legend>
-        <label className="booking-choice">
-          <input
-            type="radio"
-            name="paymentChoice"
-            value="deposit"
-            checked={paymentChoice === 'deposit'}
-            onChange={() => setPaymentChoice('deposit')}
-          />
-          <span>
-            Acompte maintenant ({formatEuros(session.unitDepositCents)} / personne)
-            <small>Solde à régler sur place le jour de l’atelier.</small>
-          </span>
-        </label>
-        <label className="booking-choice">
+        {onlineFullEnabled && <label className="booking-choice">
           <input
             type="radio"
             name="paymentChoice"
@@ -123,10 +150,36 @@ export function BookingForm({
             Intégralité maintenant ({formatEuros(session.unitPriceCents)} / personne)
             <small>Aucun solde restant sur place.</small>
           </span>
-        </label>
+        </label>}
+        {canPayDeposit && <label className="booking-choice">
+          <input
+            type="radio"
+            name="paymentChoice"
+            value="deposit"
+            checked={paymentChoice === 'deposit'}
+            onChange={() => setPaymentChoice('deposit')}
+          />
+          <span>
+            Acompte maintenant ({formatEuros(session.unitDepositCents)} / personne)
+            <small>Solde à régler sur place le jour de l’atelier. Cette option n’est ouverte que si Marie l’a réactivée.</small>
+          </span>
+        </label>}
+        {onSiteEnabled && <label className="booking-choice">
+          <input
+            type="radio"
+            name="paymentChoice"
+            value="onsite"
+            checked={paymentChoice === 'onsite'}
+            onChange={() => setPaymentChoice('onsite')}
+          />
+          <span>
+            Réserver et payer sur place ({formatEuros(session.unitPriceCents)} / personne)
+            <small>La place est retenue. Le règlement se fait à l’atelier.</small>
+          </span>
+        </label>}
       </fieldset>}
 
-      {checkoutAvailable && <>
+      {(checkoutAvailable || onSiteEnabled) && <>
         <div className="booking-grid">
           <label>
             Prénom
@@ -182,11 +235,21 @@ export function BookingForm({
         </p>
       ) : null}
 
-      <button className="button" type="submit" disabled={!checkoutAvailable || !quote || pending}>
-        {pending ? 'Redirection vers le paiement…' : 'Continuer vers le paiement'}
-      </button>
-      {checkoutAvailable ? (
-        <p className="form-privacy">Les places sont temporairement retenues à l’ouverture du paiement par carte via Stripe.</p>
+      {confirmedOnSite ? (
+        <p className="form-privacy" role="status">
+          Place réservée, référence {confirmedOnSite}. Le paiement reste à faire sur place. Aucun paiement en ligne n’a été lancé.
+        </p>
+      ) : (
+        <button className="button" type="submit" disabled={!canSubmit || !quote || pending}>
+          {pending ? (payingOnSite ? 'Enregistrement…' : 'Redirection vers le paiement…') : payingOnSite ? 'Réserver sans paiement en ligne' : 'Continuer vers le paiement'}
+        </button>
+      )}
+      {canSubmit ? (
+        <p className="form-privacy">
+          {payingOnSite
+            ? 'La place est décomptée dès l’enregistrement. Marie confirmera l’encaissement dans le back-office.'
+            : 'Les places sont temporairement retenues à l’ouverture du paiement par carte via Stripe.'}
+        </p>
       ) : (
         <div className="booking-unavailable">
           <p>Le paiement en ligne est indisponible pour le moment.</p>

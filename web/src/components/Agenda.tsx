@@ -3,7 +3,7 @@ import { formatEuros } from '@/lib/calendar'
 import type { CalendarSession } from '@/lib/calendar'
 import { formatSessionWhen } from '@/lib/catalogue'
 
-export function Agenda({ sessions, detail = false }: { sessions: CalendarSession[]; detail?: boolean }) {
+export function Agenda({ sessions, detail = false, showDeposit = false }: { sessions: CalendarSession[]; detail?: boolean; showDeposit?: boolean }) {
   const dayFormat = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', weekday: 'short', day: 'numeric', month: 'short' })
   return (
     <section className="section wrap agenda" id="agenda" aria-label="Prochaines sessions">
@@ -25,7 +25,7 @@ export function Agenda({ sessions, detail = false }: { sessions: CalendarSession
                 {session.place && <p>{session.place}</p>}
                 <p>{[
                   session.priceCents == null ? null : formatEuros(session.priceCents),
-                  session.depositCents ? `Acompte ${formatEuros(session.depositCents)}` : null,
+                  showDeposit && session.depositCents ? `Acompte ${formatEuros(session.depositCents)}` : null,
                   session.state === 'full' ? 'Complet' : session.remainingSeats == null ? null
                     : `${session.remainingSeats} place${session.remainingSeats > 1 ? 's restantes' : ' restante'}`,
                 ].filter(Boolean).join(' · ')}</p>

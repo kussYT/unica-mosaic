@@ -1,5 +1,8 @@
 # UNICA — Suivi du projet
-Mis à jour le 18 novembre 2026. Lire et mettre à jour ce fichier à chaque intervention. Ne cocher qu'après vérification.
+Mis à jour le 10 décembre 2026. Lire et mettre à jour ce fichier à chaque intervention. Ne cocher qu'après vérification.
+
+## Retours du 10 décembre — paiements
+- [x] Les nouvelles réservations en ligne règlent l’intégralité. L’acompte n’est proposé que si « Proposer un acompte » est coché dans Réglages des réservations. Le paiement sur place est préparé et éteint par défaut. Les anciennes réservations avec acompte ne sont pas réécrites. Vérifié en local : catalogue, réservations, Stripe simulé (acompte refusé, intégralité acceptée). Migration appliquée seulement sur `unica_mosaic_local`. Aucun déploiement.
 
 ## 1. Première version
 - [x] Dépôt relié à GitHub ; base Astro, composants et contenu centralisé.

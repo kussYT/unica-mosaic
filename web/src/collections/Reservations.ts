@@ -150,6 +150,8 @@ export const Reservations: CollectionConfig = {
       'paymentStatus',
       'paidCents',
       'balanceCents',
+      'customerEmailSent',
+      'staffEmailSent',
     ],
     description:
       'Inscriptions manuelles et réservations en ligne. Les places restantes se calculent depuis les confirmées et les retenues actives. Un montant payé n’est enregistré qu’après encaissement réel.',
@@ -373,7 +375,7 @@ export const Reservations: CollectionConfig = {
           defaultValue: false,
           admin: {
             readOnly: true,
-            description: 'Vrai seulement si Resend a accepté le message de la cliente.',
+            description: 'Coché seulement si Resend a accepté la confirmation. Sinon, la note interne indique l’échec, et le bouton « Renvoyer l’e-mail » retente uniquement ce qui n’est pas parti.',
           },
         },
         {

@@ -12,7 +12,7 @@ import {
   type EmailActionResult,
 } from '@/lib/email-delivery'
 import { formatMoney, sendBookingEmails } from '@/lib/mail'
-import { getStripe, stripeConfigured } from '@/lib/stripe'
+import { getStripe, siteUrl, stripeConfigured } from '@/lib/stripe'
 
 const parisWhen = (startsAt: string, endsAt: string) => {
   const start = new Date(startsAt)
@@ -149,7 +149,13 @@ export async function resendReservationEmails(payload: Payload, id: number | str
       participants: reservation.participants,
       paidCents: reservation.paidCents ?? 0,
       balanceCents: reservation.balanceCents ?? 0,
-      practicalInfo: workshop?.practicalInfo || session?.place || null,
+      totalCents: reservation.totalCents ?? (reservation.paidCents ?? 0) + (reservation.balanceCents ?? 0),
+      place: session?.place || null,
+      phone: reservation.phone || null,
+      reservationId: reservation.id,
+      paymentStatus: reservation.paymentStatus,
+      adminUrl: `${siteUrl()}/admin/collections/reservations/${reservation.id}`,
+      practicalInfo: workshop?.practicalInfo || null,
     },
     { customer: !known.customerSent, staff: !known.staffSent },
   )

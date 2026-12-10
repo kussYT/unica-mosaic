@@ -118,6 +118,27 @@ export const Workshops: CollectionConfig = {
       min: 1,
       admin: { description: 'Laisser vide tant que la durée n’est pas confirmée.' },
     },
-    { name: 'practicalInfo', label: 'Informations pratiques', type: 'textarea' },
+    { name: 'practicalInfo', label: 'Informations pratiques', type: 'textarea',
+      admin: { description: 'Matériel, accueil, ce qu’il faut savoir. Ce texte s’affiche seulement si le bloc est activé.' } },
+    {
+      name: 'showPracticalInfo',
+      label: 'Afficher le bloc Infos pratiques',
+      type: 'checkbox',
+      defaultValue: true,
+      admin: { description: 'Décocher pour masquer le texte pratique. Les dates, le tarif et le lieu restent visibles.' },
+    },
+    {
+      name: 'practicalMedia',
+      label: 'Photo ou vidéo à la place du texte',
+      type: 'upload',
+      relationTo: 'media',
+      admin: { description: 'Facultatif. Une vidéo doit être un MP4 de 30 Mo maximum. Elle remplace le texte du bloc, pas les dates ni le tarif.' },
+    },
+    {
+      name: 'practicalVideoPath',
+      label: 'Vidéo déjà en ligne',
+      type: 'text',
+      admin: { description: 'Adresse d’une vidéo déjà présente sur le site, par exemple /workshop-videos/workshop-recolle-web.mp4. Laisser vide si vous choisissez un fichier dans Médias. Le fichier des Médias est prioritaire.' },
+    },
   ],
 }

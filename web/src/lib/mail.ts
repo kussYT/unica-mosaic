@@ -33,6 +33,7 @@ export async function sendBookingEmails(
     reservationId?: number | string | null
     paymentStatus?: string | null
     adminUrl?: string | null
+    awaitingOnSitePayment?: boolean
   },
   audience?: MailAudience,
 ): Promise<{ customer: MailResult; staff: MailResult }> {
@@ -57,6 +58,15 @@ export async function sendBookingEmails(
   const facts = bookingFacts(args)
   const customerTo = clean(args.toCustomer)
   const staffReason = notify ? '' : 'Configuration d’envoi incomplète : BOOKING_NOTIFY_EMAIL.'
+  const opening = args.awaitingOnSitePayment
+    ? 'Votre réservation est confirmée. Le règlement se fera sur place, le jour de l’atelier.'
+    : 'Votre paiement est confirmé.'
+  const staffSubject = args.awaitingOnSitePayment
+    ? 'UNICA — réservation à encaisser sur place'
+    : 'UNICA — réservation d’atelier payée'
+  const staffOpening = args.awaitingOnSitePayment
+    ? 'Nouvelle réservation confirmée. Le paiement reste à encaisser sur place.'
+    : 'Nouvelle réservation d’atelier.'
 
   const [customer, staff] = await Promise.all([
     !wantCustomer
@@ -67,7 +77,7 @@ export async function sendBookingEmails(
             from,
             to: customerTo,
             subject: 'UNICA — confirmation de votre réservation',
-            text: `Bonjour,\n\nVotre paiement est confirmé. Récapitulatif de la réservation :\n\n${facts}\n`,
+            text: `Bonjour,\n\n${opening} Récapitulatif de la réservation :\n\n${facts}\n`,
           })
         : Promise.resolve({ sent: false as const, reason: 'Adresse du client absente.' }),
     !wantStaff
@@ -79,8 +89,8 @@ export async function sendBookingEmails(
             from,
             to: notify,
             replyTo: customerTo || undefined,
-            subject: 'UNICA — réservation d’atelier payée',
-            text: `Nouvelle réservation d’atelier.\n\n${staffFacts(args, facts)}\n`,
+            subject: staffSubject,
+            text: `${staffOpening}\n\n${staffFacts(args, facts)}\n`,
           }),
   ])
 

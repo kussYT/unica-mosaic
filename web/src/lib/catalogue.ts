@@ -20,6 +20,10 @@ export type PublicWorkshop = {
   depositCents: number | null
   durationMinutes: number | null
   practicalInfo: string | null
+  showPracticalInfo: boolean
+  practicalMediaUrl: string | null
+  practicalMediaKind: 'image' | 'video' | null
+  practicalMediaAlt: string | null
 }
 
 export type PublicSession = {
@@ -59,13 +63,27 @@ const staticCatalogue = (): PublicWorkshop[] =>
     depositCents: null,
     durationMinutes: null,
     practicalInfo: null,
+    showPracticalInfo: true,
+    practicalMediaUrl: null,
+    practicalMediaKind: null,
+    practicalMediaAlt: null,
   }))
 
-const mediaUrl = (value: unknown): { url: string; alt: string } | null => {
+const mediaFile = (value: unknown): { url: string; alt: string; kind: 'image' | 'video' } | null => {
   if (!value || typeof value !== 'object') return null
   const media = value as { url?: string; alt?: string; mimeType?: string }
-  if (!media.url || media.mimeType?.startsWith('video/')) return null
-  return { url: media.url, alt: media.alt || '' }
+  if (!media.url) return null
+  return {
+    url: media.url,
+    alt: media.alt || '',
+    kind: media.mimeType?.startsWith('video/') ? 'video' : 'image',
+  }
+}
+
+const mediaUrl = (value: unknown): { url: string; alt: string } | null => {
+  const file = mediaFile(value)
+  if (!file || file.kind === 'video') return null
+  return { url: file.url, alt: file.alt }
 }
 
 const payloadConfigured = () => Boolean(process.env.PAYLOAD_SECRET && process.env.DATABASE_URL)
@@ -100,6 +118,15 @@ export async function getPublicWorkshops(): Promise<PublicWorkshop[]> {
         depositCents: typeof doc.depositCents === 'number' ? doc.depositCents : null,
         durationMinutes: typeof doc.durationMinutes === 'number' ? doc.durationMinutes : null,
         practicalInfo: doc.practicalInfo || null,
+        showPracticalInfo: doc.showPracticalInfo !== false,
+        practicalMediaUrl: (typeof doc.practicalMedia === 'object' && doc.practicalMedia ? mediaFile(doc.practicalMedia)?.url : null)
+          || (typeof doc.practicalVideoPath === 'string' && doc.practicalVideoPath.trim() ? doc.practicalVideoPath.trim() : null),
+        practicalMediaKind: typeof doc.practicalMedia === 'object' && doc.practicalMedia
+          ? mediaFile(doc.practicalMedia)?.kind || null
+          : doc.practicalVideoPath ? 'video' : null,
+        practicalMediaAlt: typeof doc.practicalMedia === 'object' && doc.practicalMedia
+          ? mediaFile(doc.practicalMedia)?.alt || null
+          : null,
       })
     }
   } catch (error) {

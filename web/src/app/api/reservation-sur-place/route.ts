@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server'
 
 import config from '@payload-config'
 import { createOnSiteBooking } from '@/lib/booking'
+import { resendReservationEmails } from '@/lib/stripe-fulfillment'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -36,6 +37,9 @@ export async function POST(request: Request) {
       email: String(body.email || ''),
       phone: body.phone ? String(body.phone) : '',
       participants,
+    })
+    await resendReservationEmails(payload, result.reservationId).catch((error) => {
+      console.error('reservation-sur-place email', error)
     })
     return NextResponse.json({
       reservationId: result.reservationId,

@@ -111,6 +111,7 @@ export interface Config {
     'page-contact': PageContact;
     navigation: Navigation;
     'reglages-reservation': ReglagesReservation;
+    'page-cours': PageCours;
   };
   globalsSelect: {
     'page-accueil': PageAccueilSelect<false> | PageAccueilSelect<true>;
@@ -120,6 +121,7 @@ export interface Config {
     'page-contact': PageContactSelect<false> | PageContactSelect<true>;
     navigation: NavigationSelect<false> | NavigationSelect<true>;
     'reglages-reservation': ReglagesReservationSelect<false> | ReglagesReservationSelect<true>;
+    'page-cours': PageCoursSelect<false> | PageCoursSelect<true>;
   };
   locale: null;
   widgets: {
@@ -237,6 +239,9 @@ export interface Workshop {
    */
   durationMinutes?: number | null;
   practicalInfo?: string | null;
+  showPracticalInfo?: boolean | null;
+  practicalMedia?: (number | null) | Media;
+  practicalVideoPath?: string | null;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -576,6 +581,9 @@ export interface WorkshopsSelect<T extends boolean = true> {
   depositCents?: T;
   durationMinutes?: T;
   practicalInfo?: T;
+  showPracticalInfo?: T;
+  practicalMedia?: T;
+  practicalVideoPath?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
@@ -737,6 +745,47 @@ export interface ReglagesReservationSelect<T extends boolean = true> {
   onlineFullEnabled?: T;
   depositEnabled?: T;
   onSiteEnabled?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+export interface PageCours {
+  id: number;
+  published?: boolean | null;
+  title?: string | null;
+  subtitle?: string | null;
+  description?: string | null;
+  photo?: (number | null) | Media;
+  gallery?: (number | Media)[] | null;
+  video?: (number | null) | Media;
+  presentation?: string | null;
+  practicalInfo?: string | null;
+  prices?: string | null;
+  schedule?: string | null;
+  registration?: string | null;
+  actionLabel?: string | null;
+  actionHref?: string | null;
+  seoTitle?: string | null;
+  seoDescription?: string | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+export interface PageCoursSelect<T extends boolean = true> {
+  published?: T;
+  title?: T;
+  subtitle?: T;
+  description?: T;
+  photo?: T;
+  gallery?: T;
+  video?: T;
+  presentation?: T;
+  practicalInfo?: T;
+  prices?: T;
+  schedule?: T;
+  registration?: T;
+  actionLabel?: T;
+  actionHref?: T;
+  seoTitle?: T;
+  seoDescription?: T;
   updatedAt?: T;
   createdAt?: T;
 }

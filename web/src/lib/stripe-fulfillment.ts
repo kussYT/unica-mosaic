@@ -70,7 +70,7 @@ export async function findReservationByCheckout(
   return found.docs[0] || null
 }
 
-const RESERVATION_NOT_READY = 'Le renvoi concerne une réservation payée et confirmée. Aucun e-mail n’est parti.'
+const RESERVATION_NOT_READY = 'Le renvoi concerne une réservation confirmée. Aucun e-mail n’est parti.'
 
 async function retryPaidReservationEmails(payload: Payload, id: number | string) {
   try {
@@ -93,7 +93,8 @@ export async function resendReservationEmails(payload: Payload, id: number | str
   if (!reservation) {
     return { status: 404, body: { message: 'Réservation introuvable.', customerSent: false, staffSent: false } }
   }
-  if (reservation.status !== 'confirmed' || reservation.paymentStatus !== 'paid') {
+  const onSiteDue = reservation.payOnSite === true && reservation.paymentStatus !== 'paid'
+  if (reservation.status !== 'confirmed' || (reservation.paymentStatus !== 'paid' && !onSiteDue)) {
     return { status: 409, body: { message: RESERVATION_NOT_READY, customerSent: false, staffSent: false } }
   }
 
@@ -154,6 +155,7 @@ export async function resendReservationEmails(payload: Payload, id: number | str
       phone: reservation.phone || null,
       reservationId: reservation.id,
       paymentStatus: reservation.paymentStatus,
+      awaitingOnSitePayment: onSiteDue,
       adminUrl: `${siteUrl()}/admin/collections/reservations/${reservation.id}`,
       practicalInfo: workshop?.practicalInfo || null,
     },

@@ -12,6 +12,7 @@ import * as migration_20261204_090000_kit_orders from './20261204_090000_kit_ord
 import * as migration_20261204_103000_kit_stock_holds from './20261204_103000_kit_stock_holds';
 import * as migration_20261204_120000_reservation_email_flags from './20261204_120000_reservation_email_flags';
 import * as migration_20261210_220000_payment_settings from './20261210_220000_payment_settings';
+import * as migration_20261211_001000_workshop_pages from './20261211_001000_workshop_pages';
 
 export const migrations = [
   {
@@ -83,5 +84,10 @@ export const migrations = [
     up: migration_20261210_220000_payment_settings.up,
     down: migration_20261210_220000_payment_settings.down,
     name: '20261210_220000_payment_settings',
+  },
+  {
+    up: migration_20261211_001000_workshop_pages.up,
+    down: migration_20261211_001000_workshop_pages.down,
+    name: '20261211_001000_workshop_pages',
   },
 ];

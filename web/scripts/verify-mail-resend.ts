@@ -496,6 +496,23 @@ try {
   check(calls.length === retryStart + 3, 'Le client est retenté jusqu’au succès, Marie n’est pas appelée')
   check(calls[retryStart]?.text.includes('Lieu : Atelier UNICA'), 'Le lieu figure dans la confirmation')
 
+  deliver = () => new Response('{}', { status: 200 })
+  const onsiteStore = reservationPayload(reservationDoc({
+    paymentStatus: 'unpaid',
+    payOnSite: true,
+    paidCents: 0,
+    balanceCents: 5000,
+    totalCents: 5000,
+  }))
+  const onsiteCalls = calls.length
+  const onsite = await resendReservationEmails(onsiteStore.payload as never, 7)
+  check(onsite.body.customerSent === true && onsite.body.staffSent === true, 'Une réservation sur place envoie client et Marie dès la confirmation')
+  check(calls[onsiteCalls]?.text.includes('règlement se fera sur place'), 'Le client n’est pas présenté comme déjà payé')
+  check(calls[onsiteCalls + 1]?.subject.includes('encaisser sur place') === true, 'Marie est prévenue avant l’encaissement')
+  const onsiteAgain = calls.length
+  const onsiteDuplicate = await resendReservationEmails(onsiteStore.payload as never, 7)
+  check(calls.length === onsiteAgain && onsiteDuplicate.body.message === ALREADY_SENT_MESSAGE, 'Un second passage ne renvoie pas la réservation sur place')
+
 } catch (error) {
   failures.push(error instanceof Error ? error.stack || error.message : String(error))
 } finally {

@@ -14,6 +14,7 @@ const operations = [
   { title: 'Dates et places', description: 'Ajouter une date ou ajuster sa capacité.', href: '/admin/collections/sessions' },
   { title: 'Réservations', description: 'Voir les inscriptions, les paiements et les soldes encore dus.', href: '/admin/collections/reservations' },
   { title: 'Modes de règlement', description: 'Intégralité en ligne ouverte. Acompte et paiement sur place fermés tant qu’ils ne sont pas cochés.', href: '/admin/globals/reglages-reservation' },
+  { title: 'Cours de mosaïque', description: 'Préparer le texte, les photos et les tarifs. La page reste vide tant qu’elle n’est pas affichée.', href: '/admin/globals/page-cours' },
   { title: 'Réalisations', description: 'Ajouter des photos, changer leur ordre et publier une œuvre.', href: '/admin/collections/realisations', create: 'Ajouter une réalisation' },
   { title: 'Kits Mosaic Kids', description: 'Modifier les fiches, les photos et les prix de la boutique.', href: '/admin/collections/products' },
   { title: 'Médias', description: 'Importer une photo ou une vidéo et renseigner son texte alternatif.', href: '/admin/collections/media' },

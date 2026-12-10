@@ -75,7 +75,7 @@ export default async function WorkshopPage({ params }: Args) {
       <section className={`workshop-detail wrap tone-${workshop.tone}`}>
         <div className="detail-photo">
           {video ? (
-            <video controls playsInline preload="metadata" poster={video.poster} aria-label={video.label}>
+            <video controls playsInline preload="none" poster={video.poster} aria-label={video.label}>
               <source src={video.src} type="video/mp4" />
             </video>
           ) : workshop.imageUrl ? (
@@ -126,15 +126,18 @@ export default async function WorkshopPage({ params }: Args) {
             <em>une pièce à imaginer.</em>
           </h2>
           <p>{workshop.description}</p>
-          {workshop.detail ? <p>{workshop.detail}</p> : null}
+          {workshop.showPracticalInfo !== false && workshop.detail ? <p>{workshop.detail}</p> : null}
         </div>
         <aside className="info-panel">
-          {slug === 'recolle-toi-meuf' && video ? (
+          {workshop.practicalMediaUrl ? (
             <figure>
-              <video controls playsInline preload="metadata" poster={video.poster} aria-label={video.label}>
-                <source src={video.src} type="video/mp4" />
-              </video>
-              <figcaption>Un moment réel de l’atelier, à la place du bloc de texte.</figcaption>
+              {workshop.practicalMediaKind === 'image' ? (
+                <img src={workshop.practicalMediaUrl} alt={workshop.practicalMediaAlt || workshop.name} />
+              ) : (
+                <video controls playsInline preload="none" aria-label={workshop.practicalMediaAlt || `Vidéo de ${workshop.name}`}>
+                  <source src={workshop.practicalMediaUrl} type="video/mp4" />
+                </video>
+              )}
             </figure>
           ) : <h3>Les infos pratiques</h3>}
           <dl>
@@ -156,9 +159,9 @@ export default async function WorkshopPage({ params }: Args) {
               <dt>Lieu</dt>
               <dd>{sessions.find((session) => session.place)?.place || 'Précisé pour chaque session'}</dd>
             </div>
-            {facts?.audience && <div><dt>Pour qui ?</dt><dd>{facts.audience}</dd></div>}
-            {facts?.takeaway && <div><dt>Votre création</dt><dd>{facts.takeaway}</dd></div>}
-            {slug !== 'recolle-toi-meuf' && (
+            {workshop.showPracticalInfo !== false && facts?.audience && <div><dt>Pour qui ?</dt><dd>{facts.audience}</dd></div>}
+            {workshop.showPracticalInfo !== false && facts?.takeaway && <div><dt>Votre création</dt><dd>{facts.takeaway}</dd></div>}
+            {workshop.showPracticalInfo !== false && (
             <div>
               <dt>Matériel et informations pratiques</dt>
               <dd>{workshop.practicalInfo || facts?.supplies || 'À confirmer pour chaque session'}</dd>

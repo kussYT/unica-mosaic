@@ -7,6 +7,7 @@ import { fileURLToPath } from 'url'
 import sharp from 'sharp'
 
 import { EditorialPages } from './collections/EditorialPages'
+import { CoursPage } from './globals/CoursPage'
 import { ReservationSettings } from './globals/ReservationSettings'
 import { Media } from './collections/Media'
 import { Orders } from './collections/Orders'
@@ -66,7 +67,7 @@ export default buildConfig({
     },
   },
   collections: [Users, Media, Workshops, Sessions, Reservations, Realisations, Products, Orders],
-  globals: [...EditorialPages, ReservationSettings],
+  globals: [...EditorialPages, ReservationSettings, CoursPage],
   i18n: {
     supportedLanguages: { fr },
     fallbackLanguage: 'fr',

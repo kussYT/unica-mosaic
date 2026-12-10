@@ -110,6 +110,7 @@ export interface Config {
     'page-boutique': PageBoutique;
     'page-contact': PageContact;
     navigation: Navigation;
+    'reglages-reservation': ReglagesReservation;
   };
   globalsSelect: {
     'page-accueil': PageAccueilSelect<false> | PageAccueilSelect<true>;
@@ -118,6 +119,7 @@ export interface Config {
     'page-boutique': PageBoutiqueSelect<false> | PageBoutiqueSelect<true>;
     'page-contact': PageContactSelect<false> | PageContactSelect<true>;
     navigation: NavigationSelect<false> | NavigationSelect<true>;
+    'reglages-reservation': ReglagesReservationSelect<false> | ReglagesReservationSelect<true>;
   };
   locale: null;
   widgets: {
@@ -299,6 +301,7 @@ export interface Reservation {
    * Choix du client pour le parcours Stripe. Les inscriptions manuelles restent sur « Aucun ».
    */
   paymentMode?: ('none' | 'deposit' | 'full') | null;
+  payOnSite?: boolean | null;
   /**
    * Ne passer à « Payé en ligne » qu’après confirmation Stripe réelle. Jamais pour une inscription manuelle sans encaissement documenté.
    */
@@ -719,6 +722,21 @@ export interface PayloadPreferencesSelect<T extends boolean = true> {
 export interface PayloadMigrationsSelect<T extends boolean = true> {
   name?: T;
   batch?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+export interface ReglagesReservation {
+  id: number;
+  onlineFullEnabled?: boolean | null;
+  depositEnabled?: boolean | null;
+  onSiteEnabled?: boolean | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+export interface ReglagesReservationSelect<T extends boolean = true> {
+  onlineFullEnabled?: T;
+  depositEnabled?: T;
+  onSiteEnabled?: T;
   updatedAt?: T;
   createdAt?: T;
 }

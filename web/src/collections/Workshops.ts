@@ -28,9 +28,10 @@ const guardPublication: CollectionBeforeChangeHook = ({ data, originalDoc }) => 
   if (typeof deposit === 'number' && typeof price === 'number' && deposit > price) {
     throw new Error('L’acompte ne peut pas dépasser le tarif total.')
   }
-  if (status === 'published' && (typeof price !== 'number' || typeof deposit !== 'number')) {
-    throw new Error('Le tarif total et l’acompte doivent être confirmés avant publication.')
+  if (status === 'published' && typeof price !== 'number') {
+    throw new Error('Le tarif total doit être confirmé avant publication.')
   }
+  if (status === 'published' && typeof deposit !== 'number') data.depositCents = 0
   return data
 }
 
@@ -100,7 +101,7 @@ export const Workshops: CollectionConfig = {
       label: 'Acompte (centimes)',
       type: 'number',
       min: 0,
-      admin: { description: 'Montant compris entre zéro et le tarif total. Laisser vide tant qu’il n’est pas confirmé.' },
+      admin: { description: 'Montant en centimes : 100 correspond à 1,00 €. Laisser 0. L’acompte n’est proposé au client que si « Proposer un acompte » est coché dans Réglages des réservations.' },
       validate: (value: number | null | undefined, { siblingData }: { siblingData: { priceCents?: number | null } }) => {
         if (value == null) return true
         if (value < 0) return 'L’acompte ne peut pas être négatif.'

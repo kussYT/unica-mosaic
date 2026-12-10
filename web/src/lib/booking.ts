@@ -5,6 +5,7 @@ import { assertCanOccupy, getRemainingSeats } from '@/lib/availability'
 import { CHECKOUT_HOLD_MINUTES, getStripe, siteUrl } from '@/lib/stripe'
 import { computeBookingQuote, type PaymentChoice } from './booking-pricing'
 import { signBookingCancellation } from './booking-cancel'
+import { getPaymentSettings } from './payment-settings'
 
 export { computeBookingQuote, type PaymentChoice } from './booking-pricing'
 
@@ -133,6 +134,14 @@ export async function createCheckoutBooking(
   if (!firstName || !lastName || !email) throw new Error('Nom, prénom et e-mail sont obligatoires.')
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('L’adresse e-mail n’est pas valide.')
 
+  const settings = await getPaymentSettings(payload)
+  if (input.paymentChoice === 'deposit' && !settings.depositEnabled) {
+    throw new Error('L’acompte n’est plus proposé. Le règlement se fait en intégralité.')
+  }
+  if (input.paymentChoice === 'full' && !settings.onlineFullEnabled) {
+    throw new Error('Le paiement intégral en ligne n’est pas ouvert.')
+  }
+
   const quote = await buildBookingQuote(payload, input.sessionId, input.participants, input.paymentChoice)
   await assertCanOccupy(payload, quote.sessionId, quote.participants)
 
@@ -232,4 +241,41 @@ export async function createCheckoutBooking(
     })
     throw error
   }
+}
+
+export async function createOnSiteBooking(payload: Payload, input: Omit<BookingInput, 'paymentChoice'>) {
+  const settings = await getPaymentSettings(payload)
+  if (!settings.onSiteEnabled) throw new Error('La réservation avec paiement sur place n’est pas ouverte.')
+  const firstName = input.firstName.trim()
+  const lastName = input.lastName.trim()
+  const email = input.email.trim().toLowerCase()
+  const phone = input.phone?.trim() || ''
+  if (!firstName || !lastName || !email) throw new Error('Nom, prénom et e-mail sont obligatoires.')
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('L’adresse e-mail n’est pas valide.')
+
+  const quote = await buildBookingQuote(payload, input.sessionId, input.participants, 'full')
+  await assertCanOccupy(payload, quote.sessionId, quote.participants)
+  const reservation = await payload.create({
+    collection: 'reservations',
+    overrideAccess: true,
+    data: {
+      session: Number(quote.sessionId),
+      firstName,
+      lastName,
+      email,
+      phone: phone || undefined,
+      participants: quote.participants,
+      status: 'confirmed',
+      origin: 'online',
+      paymentMode: 'none',
+      payOnSite: true,
+      paymentStatus: 'unpaid',
+      totalCents: quote.totalCents,
+      depositCents: 0,
+      paidCents: 0,
+      balanceCents: quote.totalCents,
+      adminNote: 'Réservation confirmée. Paiement à encaisser sur place.',
+    },
+  })
+  return { reservationId: reservation.id, quote }
 }

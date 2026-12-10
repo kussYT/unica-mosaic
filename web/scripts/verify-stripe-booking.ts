@@ -130,12 +130,12 @@ try {
     lastName: 'Plusieurs places',
     email: `checkout-${stamp}@unica.local`,
     participants: 2,
-    paymentChoice: 'deposit',
+    paymentChoice: 'full',
   }, {
     origin: 'http://127.0.0.1:3016',
     createSession: async (params, options) => {
       assert(params.line_items?.[0]?.quantity === 2, 'Stripe reçoit deux places')
-      assert(params.line_items?.[0]?.price_data?.unit_amount === 1500, 'Stripe reçoit le montant par place')
+      assert(params.line_items?.[0]?.price_data?.unit_amount === 5000, 'Stripe reçoit le tarif intégral par place')
       assert((params.expires_at ?? 0) - Date.now() / 1000 > 1800, 'Stripe reçoit une marge au-delà du minimum')
       assert(params.success_url?.startsWith('http://127.0.0.1:3016/reservation/retour/') === true, 'Retour sur le bon port')
       const cancel = new URL(params.cancel_url!)
@@ -147,11 +147,27 @@ try {
     },
   })
   reservationIds.push(mockCheckout.reservationId)
-  assert(mockCheckout.quote.chargeNowCents === 3000 && mockCheckout.quote.balanceAfterCents === 7000, 'Montants pour deux places')
+  assert(mockCheckout.quote.chargeNowCents === 10000 && mockCheckout.quote.balanceAfterCents === 0, 'Montants intégraux pour deux places')
   assert((await getRemainingSeats(payload, session.id)) === 0, 'Les deux places sont retenues')
   await payload.update({ collection: 'reservations', id: mockCheckout.reservationId, overrideAccess: true, data: { status: 'cancelled' } })
   const tooMany = await buildBookingQuote(payload, session.id, 3, 'full').catch(() => null)
   assert(tooMany === null, 'Une commande qui dépasse la capacité est refusée')
+  let stripeCalledForDeposit = false
+  const refusedDeposit = await createCheckoutBooking(payload, {
+    sessionId: session.id,
+    firstName: 'Acompte',
+    lastName: 'Fermé',
+    email: `deposit-${stamp}@unica.local`,
+    participants: 1,
+    paymentChoice: 'deposit',
+  }, {
+    createSession: async () => {
+      stripeCalledForDeposit = true
+      throw new Error('Stripe ne doit pas être appelé.')
+    },
+  }).catch((error: unknown) => error)
+  assert(refusedDeposit instanceof Error && refusedDeposit.message.includes('acompte'), 'Un acompte est refusé tant que le réglage est éteint')
+  assert(stripeCalledForDeposit === false, 'Stripe n’est pas appelé quand l’acompte est fermé')
 
   const held = await payload.create({
     collection: 'reservations',

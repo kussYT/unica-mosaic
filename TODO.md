@@ -3,9 +3,9 @@ Mis à jour le 10 décembre 2026. Lire et mettre à jour ce fichier à chaque in
 
 ## Retours du 10 décembre — avant la réunion du 11
 - [x] E-mails de réservation : le client part même si l’adresse de Marie manque ; Marie est notifiée à part. Le message cite la référence, le lieu, le total, le payé, le solde et, pour Marie, les coordonnées et le lien du back-office. Un refus temporaire de Resend est retenté trois fois. Un webhook déjà traité ne renvoie pas un message accepté. Les cases « envoyé » et la note interne montrent l’échec. Le bouton de renvoi existant reste le renvoi manuel. Vérifié par `npm run verify:mail-resend`, sans appel réel à Resend et sans message à un client.
-- [ ] Acomptes désactivés pour les nouvelles réservations, code conservé, réglage Payload, paiement sur place derrière un interrupteur éteint.
+- [x] Les nouvelles réservations en ligne règlent l’intégralité. L’acompte n’est proposé que si « Proposer un acompte » est coché dans Réglages des réservations. Le paiement sur place est préparé et éteint par défaut. Les anciennes réservations avec acompte ne sont pas réécrites. Vérifié en local : catalogue, réservations, Stripe simulé (acompte refusé, intégralité acceptée). Migration appliquée seulement sur `unica_mosaic_local`. Aucun déploiement.
 - [ ] Fiche Recolle-toi meuf, bouton « Préparer ma demande », agenda plus compact, page Cours de mosaïque sans contenu inventé.
-- [ ] Champs d’administration plus explicites. Aucun déploiement production tant que ce n’est pas demandé.
+- [x] Champs d’administration plus explicites pour les tarifs, les dates et les modes de règlement. Aucun déploiement production tant que ce n’est pas demandé.
 
 ## 1. Première version
 - [x] Dépôt relié à GitHub ; base Astro, composants et contenu centralisé.

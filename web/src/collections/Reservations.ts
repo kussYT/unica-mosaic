@@ -7,6 +7,7 @@ import type {
 import { isAdmin, isStaff } from '../access/roles'
 import { assertCanOccupy, HOLD_MINUTES } from '../lib/availability'
 import { reservationResendEndpoint } from '../lib/resend-email'
+import { collectOnSiteEndpoint } from '../lib/onsite-payment'
 
 const money = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) ? value : null)
 
@@ -137,6 +138,7 @@ export const Reservations: CollectionConfig = {
         beforeDocumentControls: [
           './components/admin/ReservationClientLink#ReservationClientLink',
           './components/admin/ResendEmailControl#ResendReservationEmail',
+          './components/admin/CollectOnSiteButton#CollectOnSiteButton',
         ],
       },
     },
@@ -162,7 +164,7 @@ export const Reservations: CollectionConfig = {
     read: isStaff,
     update: isStaff,
   },
-  endpoints: [reservationResendEndpoint],
+  endpoints: [reservationResendEndpoint, collectOnSiteEndpoint],
   hooks: {
     beforeValidate: [normalizeMoney],
     beforeChange: [guardReservation],
@@ -241,11 +243,20 @@ export const Reservations: CollectionConfig = {
       type: 'select',
       defaultValue: 'none',
       options: [
-        { label: 'Aucun (manuel)', value: 'none' },
+        { label: 'Aucun (manuel ou sur place)', value: 'none' },
         { label: 'Acompte en ligne', value: 'deposit' },
         { label: 'Intégralité en ligne', value: 'full' },
       ],
-      admin: { description: 'Choix du client pour le parcours Stripe. Les inscriptions manuelles restent sur « Aucun ».' },
+      admin: { description: 'Intégralité en ligne pour une nouvelle réservation Stripe. Les acomptes déjà enregistrés ne sont pas modifiés. Une réservation sur place reste sur « Aucun » et coche « Paiement sur place ».' },
+    },
+    {
+      name: 'payOnSite',
+      label: 'Paiement sur place',
+      type: 'checkbox',
+      defaultValue: false,
+      admin: {
+        description: 'Coché pour une réservation confirmée dont l’argent n’est pas passé par Stripe. La place est déjà décomptée. Utiliser le bouton d’encaissement quand Marie a reçu le règlement.',
+      },
     },
     {
       name: 'paymentStatus',
@@ -262,7 +273,7 @@ export const Reservations: CollectionConfig = {
         { label: 'Exception à réconcilier', value: 'exception' },
       ],
       admin: {
-        description: 'Ne passer à « Payé en ligne » qu’après confirmation Stripe réelle. Jamais pour une inscription manuelle sans encaissement documenté.',
+        description: '« Payé en ligne » après Stripe, ou après le bouton d’encaissement sur place. Ne pas le cocher à la main pour une réservation Stripe.',
       },
     },
     {

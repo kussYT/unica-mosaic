@@ -1,11 +1,15 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
+import { getPayload } from 'payload'
+
+import config from '@payload-config'
 
 import { canBookSession, reservationLink } from '@/components/ActivityCard'
 import { Agenda } from '@/components/Agenda'
 import { ArrowLeft, ArrowNorthEast } from '@/components/Icons'
 import { Photo } from '@/components/Photo'
 import { stripeCheckoutConfigured } from '@/lib/stripe'
+import { getPaymentSettings } from '@/lib/payment-settings'
 import { workshopFacts } from '@/data/site'
 import { formatDuration, formatEuros, getPublicWorkshops, getCalendarSessions } from '@/lib/catalogue'
 import { pageMeta } from '@/lib/meta'
@@ -51,8 +55,9 @@ export default async function WorkshopPage({ params }: Args) {
   const workshop = workshops.find((item) => item.slug === slug)
   if (!workshop) notFound()
   const sessions = await getCalendarSessions(slug)
+  const paymentSettings = await getPaymentSettings(await getPayload({ config }))
   const price = workshop.priceCents == null ? 'À confirmer' : formatEuros(workshop.priceCents)
-  const deposit = workshop.depositCents == null ? null : formatEuros(workshop.depositCents)
+  const deposit = paymentSettings.depositEnabled && workshop.depositCents ? formatEuros(workshop.depositCents) : null
   const facts = workshopFacts[slug]
   const minutes = workshop.durationMinutes ?? facts?.durationMinutes
   const duration = minutes == null ? null : formatDuration(minutes)
@@ -101,8 +106,8 @@ export default async function WorkshopPage({ params }: Args) {
             </a>
           )}
           <p className="quiet-note">
-            {workshop.priceCents == null || workshop.depositCents == null
-              ? 'La réservation en ligne s’ouvre dès que le tarif et l’acompte sont confirmés.'
+            {workshop.priceCents == null
+              ? 'La réservation en ligne s’ouvre dès que le tarif est confirmé.'
               : checkoutAvailable ? 'Les places ne sont retenues qu’après démarrage du paiement Stripe.' : 'La réservation en ligne est actuellement indisponible.'}
           </p>
         </div>
@@ -148,7 +153,7 @@ export default async function WorkshopPage({ params }: Args) {
           </dl>
         </aside>
       </section>
-      <Agenda sessions={sessions} detail />
+      <Agenda sessions={sessions} detail showDeposit={paymentSettings.depositEnabled} />
       <section className="section wrap other-workshops">
         <h2>
           Encore un peu <em>curieux ?</em>

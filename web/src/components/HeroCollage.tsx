@@ -42,7 +42,7 @@ export function HeroCollage() {
       <div className="hero-stamp">
         CHAQUE PIÈCE
         <br />
-        <em>est unique.</em>
+        <em>est unique</em>
         <span aria-hidden="true"><Asterisk /></span>
       </div>
     </div>

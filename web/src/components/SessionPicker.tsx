@@ -95,7 +95,7 @@ export function SessionPicker({ sessions }: { sessions: CalendarSession[] }) {
     return (
       <section className="section wrap session-picker" id="agenda" aria-label="Choisir une date">
         <p className="eyebrow">LES PROCHAINES DATES</p>
-        <h2>À vous de créer.</h2>
+        <h2>À vous de créer</h2>
         <p className="session-lead">Aucune session n’est programmée pour le moment. Les dates confirmées apparaîtront ici.</p>
       </section>
     )
@@ -116,7 +116,7 @@ export function SessionPicker({ sessions }: { sessions: CalendarSession[] }) {
       <header className="session-head">
         <div>
           <p className="eyebrow">LES PROCHAINES DATES</p>
-          <h2>À vous de créer.</h2>
+          <h2>À vous de créer</h2>
           <p className="session-lead">Choisissez le moment qui vous convient.</p>
         </div>
         {overflow ? (

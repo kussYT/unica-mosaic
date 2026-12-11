@@ -10,7 +10,7 @@ export function Agenda({ sessions, detail = false, showDeposit = false }: { sess
       <div className="section-heading">
         <div>
           <p className="eyebrow">LES PROCHAINES DATES</p>
-          <h2>{detail ? 'Choisir une date' : 'L’agenda de l’atelier.'}</h2>
+          <h2>{detail ? 'Choisir une date' : 'L’agenda de l’atelier'}</h2>
         </div>
       </div>
       {sessions.length === 0 ? (

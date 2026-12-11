@@ -135,7 +135,7 @@ export function ContactForm({ email, privateSend }: { email: string; privateSend
       </form>
       <p id="draft-status" role="status">{status}</p>
       <div id="draft-result" hidden={!ready}>
-        <h3>Votre demande est prête.</h3>
+        <h3>Votre demande est prête</h3>
         <p id="draft-explanation">Elle n’a pas été envoyée. Vous pouvez en conserver une copie.</p>
         <textarea id="draft-text" rows={8} readOnly aria-label="Votre demande préparée" value={draft} />
         <div className="draft-actions">

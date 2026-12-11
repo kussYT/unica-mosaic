@@ -172,13 +172,13 @@ export function WorkshopCalendar({ sessions, heading }: {
                     <>
                       Journée
                       <br />
-                      <em>libre.</em>
+                      <em>libre</em>
                     </>
                   ) : (
                     <>
                       Aucune date
                       <br />
-                      <em>ce mois-ci.</em>
+                      <em>ce mois-ci</em>
                     </>
                   )}
                 </h3>
@@ -190,7 +190,7 @@ export function WorkshopCalendar({ sessions, heading }: {
                 <h3>
                   Aucune date
                   <br />
-                  <em>pour le moment.</em>
+                  <em>pour le moment</em>
                 </h3>
                 <p>Aucune session n’est programmée pour le moment. Les dates confirmées apparaîtront ici.</p>
               </div>
@@ -207,7 +207,7 @@ export function WorkshopCalendar({ sessions, heading }: {
                 <h3>
                   Aucune date
                   <br />
-                  <em>ce mois-ci.</em>
+                  <em>ce mois-ci</em>
                 </h3>
                 <p>Les sessions confirmées d’un autre mois se découvrent avec les flèches.</p>
               </div>

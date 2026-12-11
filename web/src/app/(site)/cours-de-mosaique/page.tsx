@@ -3,6 +3,7 @@ import { getPayload } from 'payload'
 
 import config from '@payload-config'
 import { ArrowNorthEast } from '@/components/Icons'
+import { plainTitle } from '@/data/editorial-content'
 import { pageMeta } from '@/lib/meta'
 import type { PageCours } from '@/payload-types'
 import '@/styles/agenda.css'
@@ -41,7 +42,7 @@ export default async function MosaicLessonsPage() {
     page = null
   }
   const published = page?.published === true
-  const title = clean(page?.title) || 'Cours de mosaïque'
+  const title = plainTitle(clean(page?.title) || 'Cours de mosaïque')
   const photo = fileOf(page?.photo)
   const video = fileOf(page?.video)
   const gallery = Array.isArray(page?.gallery) ? page.gallery.map(fileOf).filter((item): item is MediaFile => Boolean(item?.url)) : []

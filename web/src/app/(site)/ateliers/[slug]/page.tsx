@@ -121,7 +121,7 @@ export default async function WorkshopPage({ params }: Args) {
           <h2>
             Un moment à vivre,
             <br />
-            <em>une pièce à imaginer.</em>
+            <em>une pièce à imaginer</em>
           </h2>
           <p><WithEmoji text={workshop.description} /></p>
         </div>

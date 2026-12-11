@@ -7,7 +7,7 @@ export function MissingPiece() {
       <h1>
         Il manque
         <br />
-        <em>un petit morceau.</em>
+        <em>un petit morceau</em>
       </h1>
       <p>Cette page n’existe pas ou a changé d’adresse.</p>
       <a className="button" href="/">

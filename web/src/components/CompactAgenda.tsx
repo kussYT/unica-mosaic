@@ -38,7 +38,7 @@ export function CompactAgenda({ sessions, showDeposit = false }: { sessions: Cal
       <div className="section-heading">
         <div>
           <p className="eyebrow">LES PROCHAINES DATES</p>
-          <h2>L’agenda, <em>plus simplement.</em></h2>
+          <h2>L’agenda, <em>plus simplement</em></h2>
         </div>
       </div>
       <div className="agenda-filters">

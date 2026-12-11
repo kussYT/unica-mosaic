@@ -40,7 +40,7 @@ export async function StoreView({ payload, user, searchParams }: AdminViewServer
         <Link href="/admin/" className="unica-store-back">← Tableau de bord</Link>
       </header>
       <div className="unica-store-body">
-        <h1>En magasin<span>.</span></h1>
+        <h1>En magasin</h1>
         <StoreForms
           today={parisToday().key}
           requestedAction={typeof searchParams?.action === 'string' ? searchParams.action : undefined}

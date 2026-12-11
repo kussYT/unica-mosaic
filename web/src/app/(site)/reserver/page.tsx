@@ -46,7 +46,7 @@ export default async function ReservePage({ searchParams }: Args) {
         <div className="booking-layout">
           <div>
             <p className="eyebrow">RÉSERVATION</p>
-            <h1>Réserver<br /><em>vos places.</em></h1>
+            <h1>Réserver<br /><em>vos places</em></h1>
             <p>Choisissez le nombre de places pour cette séance.</p>
           </div>
           <BookingForm

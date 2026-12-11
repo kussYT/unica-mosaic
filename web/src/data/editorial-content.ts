@@ -21,6 +21,18 @@ function readImage(value: unknown): EditorialImage | undefined {
 
 export type EditorialData = Record<string, unknown>
 
+const titleKeys = new Set([
+  'heroTitle', 'heroAccent', 'universeTitle', 'universeAccent', 'creationsTitle', 'workshopsTitle',
+  'catalogueTitle', 'catalogueAccent', 'calendarTitle', 'calendarAccent', 'studioTitle', 'studioAccent',
+  'contactTitle', 'title', 'accent', 'eyebrow', 'listTitle', 'listAccent', 'stepsTitle', 'faqTitle',
+  'faqAccent', 'emptyTitle', 'formTitle', 'anniversaireTitle', 'teamTitle', 'evenementTitle', 'evjfTitle',
+  'footerTitle', 'footerAccent', 'footerSignature', 'caption',
+])
+
+export function plainTitle(value: string) {
+  return value.replace(/\.\n/g, '\n').replace(/\. /g, ' ').replace(/\.$/g, '').replace(/ {2,}/g, ' ').trim()
+}
+
 export function resolveEditorial<P extends EditorialPage>(slug: P, data: EditorialData) {
   const defaults = Object.assign({}, ...editorial[slug].sections.map(({ fields }) => fields)) as
     Partial<Record<EditorialKey, readonly [string, string]>>
@@ -28,7 +40,8 @@ export function resolveEditorial<P extends EditorialPage>(slug: P, data: Editori
   return {
     text: (key: PageKey<P>) => {
       const value = media(key)
-      return typeof value === 'string' && value.trim() ? value.trim() : (defaults[key as EditorialKey]?.[1] ?? '')
+      const raw = typeof value === 'string' && value.trim() ? value.trim() : (defaults[key as EditorialKey]?.[1] ?? '')
+      return titleKeys.has(String(key)) ? plainTitle(raw) : raw
     },
     image: (key: PageKey<P>) => readImage(media(key)),
     photos: (key: PageKey<P>) => {
@@ -43,7 +56,11 @@ export function resolveEditorial<P extends EditorialPage>(slug: P, data: Editori
     },
     hideIntro: data.hideIntro === true,
     extraSections: Array.isArray(data.extraSections)
-      ? (data.extraSections as EditorialSection[]).map((block) => ({ ...block, photo: readImage(block.photo) }))
+      ? (data.extraSections as EditorialSection[]).map((block) => ({
+        ...block,
+        title: plainTitle(block.title || ''),
+        photo: readImage(block.photo),
+      }))
       : [],
   }
 }

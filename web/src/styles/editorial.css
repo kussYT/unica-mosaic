@@ -10,6 +10,12 @@
 #studio { scroll-margin-top: 128px; }
 @media (max-width: 760px) {
   #studio { scroll-margin-top: 96px; }
+  .workshop-card .card-title .circle-arrow { display: none; }
+  .workshop-card .card-title h3 {
+    max-width: none;
+    overflow-wrap: normal;
+    word-break: normal;
+  }
 }
 [data-preview-section] { scroll-margin-block-start: 100px; }
 .editorial-section img {

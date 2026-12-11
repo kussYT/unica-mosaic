@@ -1,4 +1,5 @@
 import { ActivityCard, reservationLink } from '@/components/ActivityCard'
+import { SiteLink } from '@/components/SiteLink'
 import { formatEuros, seatsLabel } from '@/lib/calendar'
 import type { CalendarSession } from '@/lib/calendar'
 import { formatSessionWhen } from '@/lib/catalogue'
@@ -29,7 +30,7 @@ export function Agenda({ sessions, detail = false, showDeposit = false }: { sess
                   showDeposit && session.depositCents ? `Acompte ${formatEuros(session.depositCents)}` : null,
                   seatsLabel(session.remainingSeats, session.state, { seats: session.seatsMessage, full: session.fullMessage }),
                 ].filter(Boolean).join(' · ')}</p>
-                {reserve && <a className="button button-small" href={reserve.href}>{reserve.label}</a>}
+                {reserve && <SiteLink className="button button-small" href={reserve.href}>{reserve.label}</SiteLink>}
               </li>
             )
           })}

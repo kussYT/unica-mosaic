@@ -4,6 +4,7 @@ import { EditorialLines, EditorialPhoto, EditorialSections } from '@/components/
 import { ArrowDown, ArrowRight } from '@/components/Icons'
 import { CallToAction } from '@/components/CallToAction'
 import { Photo } from '@/components/Photo'
+import { SiteLink } from '@/components/SiteLink'
 import { WorkshopCard } from '@/components/WorkshopCard'
 import type { ReactNode } from 'react'
 import type { PublicWorkshop } from '@/lib/catalogue'
@@ -103,9 +104,9 @@ export function WorkshopCatalogueContent({ saved, workshops, sessions = [], agen
           <details>
             <summary>{content.text('groupQuestion')}</summary>
             <p>{content.text('groupAnswer')}</p>
-            <a className="text-link" href="/contact/?sujet=Atelier%20priv%C3%A9#formulaire">
+            <SiteLink className="text-link" href="/contact/?sujet=Atelier%20priv%C3%A9#formulaire">
               Préparer mon projet de groupe <span aria-hidden="true"><ArrowRight /></span>
-            </a>
+            </SiteLink>
           </details>
         </div>
       </section>

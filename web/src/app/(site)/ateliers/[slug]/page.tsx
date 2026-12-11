@@ -6,6 +6,7 @@ import { ArrowLeft, ArrowNorthEast } from '@/components/Icons'
 import { coverStyle } from '@/lib/cover-style'
 import { WithEmoji } from '@/components/WithEmoji'
 import { Photo } from '@/components/Photo'
+import { SiteLink } from '@/components/SiteLink'
 import { ScrollVideo } from '@/components/ScrollVideo'
 import { stripeCheckoutConfigured } from '@/lib/stripe'
 import { workshopFacts } from '@/data/site'
@@ -67,7 +68,7 @@ export default async function WorkshopPage({ params }: Args) {
   return (
     <>
       <div className="wrap breadcrumb">
-        <a href="/ateliers/"><ArrowLeft /> Tous les ateliers</a>
+        <SiteLink href="/ateliers/"><ArrowLeft /> Tous les ateliers</SiteLink>
         <span><WithEmoji text={workshop.name} /></span>
       </div>
       <section className={`workshop-detail wrap tone-${workshop.tone}`}>
@@ -93,16 +94,16 @@ export default async function WorkshopPage({ params }: Args) {
           )}
           {facts?.audience && <p className="workshop-audience">{facts.audience}</p>}
           {bookable.length > 0 ? (
-            <a className="button" href={bookable.length === 1 ? reservationLink(bookable[0])?.href : '#agenda'}>
+            <SiteLink className="button" href={bookable.length === 1 ? reservationLink(bookable[0])?.href ?? '#agenda' : '#agenda'}>
               {bookable.length === 1 ? 'Réserver' : 'Choisir une date et réserver'} <span aria-hidden="true"><ArrowNorthEast /></span>
-            </a>
+            </SiteLink>
           ) : request ? (
             <a className="button" href="#agenda">Choisir une date <span aria-hidden="true"><ArrowNorthEast /></span></a>
           ) : (
             <>
-              <a className="button" href={`/contact/?sujet=${encodeURIComponent(workshop.name)}`}>
+              <SiteLink className="button" href={`/contact/?sujet=${encodeURIComponent(workshop.name)}`}>
                 Préparer ma demande <span aria-hidden="true"><ArrowNorthEast /></span>
-              </a>
+              </SiteLink>
               <p className="quiet-note">
                 Ce bouton prépare un message à l’atelier. Il apparaît quand aucune date n’est ouverte à la réservation. Il ne modifie pas la fiche et ne réserve pas de place.
               </p>
@@ -151,9 +152,9 @@ export default async function WorkshopPage({ params }: Args) {
           {workshops
             .filter((other) => other.slug !== workshop.slug)
             .map((other) => (
-              <a className="text-link" href={`/ateliers/${other.slug}/`} key={other.slug}>
+              <SiteLink className="text-link" href={`/ateliers/${other.slug}/`} key={other.slug}>
                 {other.name} <span aria-hidden="true"><ArrowNorthEast /></span>
-              </a>
+              </SiteLink>
             ))}
         </div>
       </section>

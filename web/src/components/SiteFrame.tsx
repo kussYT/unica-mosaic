@@ -1,10 +1,11 @@
 'use client'
 
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react'
 
 import { useEditorial } from './LiveEditorial'
 import type { EditorialData } from '@/data/editorial-content'
 import { ArrowNorthEast } from './Icons'
+import { SiteLink } from './SiteLink'
 import { usePathname } from 'next/navigation'
 
 const nav = [
@@ -30,12 +31,11 @@ export function SiteFrame({ children, savedNavigation = defaultNavigation }: { c
   const [offset, setOffset] = useState(false)
   const year = new Date().getFullYear()
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.documentElement.classList.toggle('is-home', pathname === '/')
-  }, [pathname])
-
-  useEffect(() => {
     setOpen(false)
+    setHidden(false)
+    setOffset(false)
   }, [pathname])
 
   useEffect(() => {
@@ -43,15 +43,19 @@ export function SiteFrame({ children, savedNavigation = defaultNavigation }: { c
     const onScroll = () => {
       const y = window.scrollY
       const delta = y - last
-      if (open || y < 48) setHidden(false)
-      else if (delta > 8) setHidden(true)
+      last = y
+      if (open || y < 48 || Math.abs(delta) > 80) {
+        setHidden(false)
+        setOffset(y > 48)
+        return
+      }
+      if (delta > 8) setHidden(true)
       else if (delta < -8) setHidden(false)
       setOffset(y > 48)
-      last = y
     }
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
-  }, [open])
+  }, [open, pathname])
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -70,9 +74,9 @@ export function SiteFrame({ children, savedNavigation = defaultNavigation }: { c
         Aller au contenu
       </a>
       <header className={`site-header${hidden ? ' is-hidden' : ''}${offset ? ' is-offset' : ''}`} data-preview-section="navigation-0">
-        <a className="brand" href="/" aria-label="UNICA — Accueil">
+        <SiteLink className="brand" href="/" aria-label="UNICA — Accueil">
           <img src="/images/logo-unica-h.svg" alt="UNICA, créations mosaïques" width="770" height="225" />
-        </a>
+        </SiteLink>
         <button
           className="menu-toggle"
           aria-expanded={open}
@@ -85,45 +89,45 @@ export function SiteFrame({ children, savedNavigation = defaultNavigation }: { c
         </button>
         <nav id="navigation" className={open ? 'is-open' : undefined} aria-label="Navigation principale">
           {nav.map((link) => (
-            <a
+            <SiteLink
               key={link.href}
               href={link.href}
               aria-current={link.href !== '/#studio' && pathname.startsWith(link.href) ? 'page' : undefined}
               onClick={() => setOpen(false)}
             >
               {('label' in link ? link.label : labels.text(link.key))}
-            </a>
+            </SiteLink>
           ))}
-          <a href="/cours-de-mosaique/" aria-current={pathname.startsWith('/cours-de-mosaique/') ? 'page' : undefined} onClick={() => setOpen(false)}>
+          <SiteLink href="/cours-de-mosaique/" aria-current={pathname.startsWith('/cours-de-mosaique/') ? 'page' : undefined} onClick={() => setOpen(false)}>
             Cours
-          </a>
-          <a className="button button-small" href="/contact/" onClick={() => setOpen(false)}>
+          </SiteLink>
+          <SiteLink className="button button-small" href="/contact/" onClick={() => setOpen(false)}>
             {labels.text('contact')} <span aria-hidden="true"><ArrowNorthEast /></span>
-          </a>
+          </SiteLink>
         </nav>
       </header>
       <main id="contenu">{children}</main>
       <footer className="site-footer" data-preview-section="navigation-1">
         <div className="footer-top">
-          <a className="footer-brand" href="/" aria-label="UNICA — Accueil">
+          <SiteLink className="footer-brand" href="/" aria-label="UNICA — Accueil">
             <img src="/images/logo-unica-h.svg" width="770" height="225" alt="UNICA" />
-          </a>
+          </SiteLink>
           <p>
             {labels.text('footerTitle')}
             <br />
             <em>{labels.text('footerAccent')}</em>
           </p>
-          <a className="text-link" href="/contact/">
+          <SiteLink className="text-link" href="/contact/">
             {labels.text('footerContact')} <span aria-hidden="true"><ArrowNorthEast /></span>
-          </a>
+          </SiteLink>
         </div>
         <div className="footer-bottom">
           <span>© {year} UNICA · Créations mosaïques</span>
           <nav aria-label="Navigation de pied de page">
-            <a href="/realisations/">Créations</a>
-            <a href="/ateliers/">Ateliers</a>
-            <a href="/cours-de-mosaique/">Cours</a>
-            <a href="/contact/">Contact</a>
+            <SiteLink href="/realisations/">Créations</SiteLink>
+            <SiteLink href="/ateliers/">Ateliers</SiteLink>
+            <SiteLink href="/cours-de-mosaique/">Cours</SiteLink>
+            <SiteLink href="/contact/">Contact</SiteLink>
           </nav>
           <span>{labels.text('footerSignature')}</span>
         </div>

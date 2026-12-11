@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react'
 
 import { reservationLink } from '@/components/ActivityCard'
+import { SiteLink } from '@/components/SiteLink'
 import { parisDay, parisTime, formatEuros, type CalendarSession } from '@/lib/calendar'
 
 const monthLabel = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', month: 'long', year: 'numeric' })
@@ -72,7 +73,7 @@ export function CompactAgenda({ sessions, showDeposit = false }: { sessions: Cal
                   {session.priceCents != null ? ` · ${formatEuros(session.priceCents)}` : ''}
                   {showDeposit && session.depositCents ? ` · acompte ${formatEuros(session.depositCents)}` : ''}
                 </span>
-                {reserve ? <a href={reserve.href}>{reserve.label}</a> : <span>Complet</span>}
+                {reserve ? <SiteLink href={reserve.href}>{reserve.label}</SiteLink> : <span>Complet</span>}
               </li>
             )
           })}

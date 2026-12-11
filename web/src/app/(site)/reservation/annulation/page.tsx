@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { getPayload } from 'payload'
 
 import config from '@payload-config'
+import { SiteLink } from '@/components/SiteLink'
 import { canCancelBooking } from '@/lib/booking-cancel'
 import { pageMeta } from '@/lib/meta'
 import { expireCheckoutReservation } from '@/lib/stripe-fulfillment'
@@ -50,9 +51,9 @@ export default async function ReservationCancelPage({ searchParams }: Args) {
         Si le paiement a été interrompu, les places redeviennent disponibles dès que la session de paiement expire.
       </p>
       <p>
-        <a className="button" href="/#calendrier">
+        <SiteLink className="button" href="/#calendrier">
           Choisir une autre date
-        </a>
+        </SiteLink>
       </p>
     </section>
   )

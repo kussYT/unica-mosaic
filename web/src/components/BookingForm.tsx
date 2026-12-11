@@ -5,6 +5,7 @@ import { useState, type FormEvent } from 'react'
 import { formatEuros } from '@/lib/calendar'
 
 import { bookingContactLink, computeBookingQuote, offersDeposit, type PaymentChoice } from '@/lib/booking-pricing'
+import { SiteLink } from '@/components/SiteLink'
 
 export type BookingFormSession = {
   sessionId: string
@@ -252,9 +253,9 @@ export function BookingForm({
       ) : (
         <div className="booking-unavailable">
           <p>Le paiement en ligne est indisponible pour le moment.</p>
-          <a className="text-link" href={bookingContactLink(session.workshopTitle, session.startsAt, validQuantity ? seats : undefined)}>
+          <SiteLink className="text-link" href={bookingContactLink(session.workshopTitle, session.startsAt, validQuantity ? seats : undefined)}>
             Contacter l’atelier
-          </a>
+          </SiteLink>
         </div>
       )}
     </form>

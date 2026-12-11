@@ -3,6 +3,7 @@ import { getPayload } from 'payload'
 
 import config from '@payload-config'
 import { ArrowNorthEast } from '@/components/Icons'
+import { SiteLink } from '@/components/SiteLink'
 import { plainTitle } from '@/data/editorial-content'
 import { pageMeta } from '@/lib/meta'
 import type { PageCours } from '@/payload-types'
@@ -85,9 +86,9 @@ export default async function MosaicLessonsPage() {
         </div>
       ) : null}
       {actionLabel && actionHref ? (
-        <a className="button" href={actionHref}>
+        <SiteLink className="button" href={actionHref}>
           {actionLabel} <span aria-hidden="true"><ArrowNorthEast /></span>
-        </a>
+        </SiteLink>
       ) : null}
     </article>
   )

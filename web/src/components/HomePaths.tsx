@@ -1,6 +1,7 @@
 import type { EditorialImage } from '@/data/editorial-content'
 import { homePaths } from '@/data/site'
 import { ArrowRight } from './Icons'
+import { SiteLink } from './SiteLink'
 
 const blush = '#FD9EEB'
 const pink = '#F00087'
@@ -62,7 +63,7 @@ export function HomePaths({ cardsContent }: { cardsContent: { title: string; pho
           const { photo, title } = cardsContent[index]
           const firstSpace = title.indexOf(' ')
           return (
-            <a className={`path-card path-${card.tone}`} href={card.href} key={card.href}>
+            <SiteLink className={`path-card path-${card.tone}`} href={card.href} key={card.href}>
               <svg viewBox="0 0 332 164" aria-hidden="true">
                 <path d={shape.field} fill={shape.fill} />
                 <defs>
@@ -90,7 +91,7 @@ export function HomePaths({ cardsContent }: { cardsContent: { title: string; pho
                 <span className="path-arrow" aria-hidden="true"><ArrowRight /></span>
               </span>
               <span className="sr-only">{photo?.alt ?? card.alt}</span>
-            </a>
+            </SiteLink>
           )
         })}
       </div>

@@ -8,6 +8,7 @@ import { EditorialLines, EditorialSections } from '@/components/EditorialContent
 import { PhotoCarousel } from '@/components/PhotoCarousel'
 import { VideoIntro } from '@/components/VideoIntro'
 import { WorkshopCard } from '@/components/WorkshopCard'
+import { SiteLink } from '@/components/SiteLink'
 import { WorkshopCalendar } from '@/components/WorkshopCalendar'
 import type { CalendarSession } from '@/lib/calendar'
 import type { PublicWorkshop } from '@/lib/catalogue'
@@ -41,9 +42,9 @@ export function HomeContent({ saved, workshops, sessions }: { saved: EditorialDa
             <em>{content.text('heroAccent')}</em>
           </h1>
           <div className="hero-actions">
-            <a className="button" href="/realisations/">
+            <SiteLink className="button" href="/realisations/">
               {content.text('heroLink')} <span aria-hidden="true"><ArrowNorthEast /></span>
-            </a>
+            </SiteLink>
           </div>
         </div>
         <div className="hero-craft-visual">
@@ -84,7 +85,7 @@ export function HomeContent({ saved, workshops, sessions }: { saved: EditorialDa
           </div>
         </div>
         <div className="universe-grid">
-          <a className="universe-card" href="/realisations/">
+          <SiteLink className="universe-card" href="/realisations/">
             <PhotoCarousel
               names={['boutique', 'dalida', 'lion', 'blason']}
               photos={content.photos('creationsPhotos')}
@@ -102,8 +103,8 @@ export function HomeContent({ saved, workshops, sessions }: { saved: EditorialDa
                 <ArrowNorthEast />
               </span>
             </div>
-          </a>
-          <a className="universe-card" href="/ateliers/">
+          </SiteLink>
+          <SiteLink className="universe-card" href="/ateliers/">
             <PhotoCarousel
               names={['atelier-table', 'atelier-partage', 'atelier-mains']}
               photos={content.photos('workshopsPhotos')}
@@ -121,7 +122,7 @@ export function HomeContent({ saved, workshops, sessions }: { saved: EditorialDa
                 <ArrowNorthEast />
               </span>
             </div>
-          </a>
+          </SiteLink>
         </div>
       </section>
       <section data-preview-section="page-accueil-2" className="workshops-section section">
@@ -135,9 +136,9 @@ export function HomeContent({ saved, workshops, sessions }: { saved: EditorialDa
                 <em>{content.text('catalogueAccent')}</em>
               </h2>
             </div>
-            <a className="text-link" href="/ateliers/">
+            <SiteLink className="text-link" href="/ateliers/">
               {content.text('catalogueLink')} <span aria-hidden="true"><ArrowNorthEast /></span>
-            </a>
+            </SiteLink>
           </div>
           <div className="workshop-grid">
             {featured.map((workshop, index) => (
@@ -173,9 +174,9 @@ export function HomeContent({ saved, workshops, sessions }: { saved: EditorialDa
             {content.text('studioIntroduction')}
           </p>
           <p>{content.text('studioText')}</p>
-          <a className="text-link" href="/realisations/">
+          <SiteLink className="text-link" href="/realisations/">
             {content.text('studioLink')} <span aria-hidden="true"><ArrowNorthEast /></span>
-          </a>
+          </SiteLink>
         </div>
       </section>
       <EditorialSections sections={content.extraSections} preview="page-accueil" />

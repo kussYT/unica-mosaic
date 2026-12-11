@@ -3,6 +3,7 @@
 import { Suspense } from 'react'
 
 import { ContactForm } from '@/components/ContactForm'
+import { SiteLink } from '@/components/SiteLink'
 import { useEditorial } from '@/components/LiveEditorial'
 import type { EditorialData } from '@/data/editorial-content'
 
@@ -29,7 +30,7 @@ export function PrivatisationContent({ saved, email, privateSend }: {
           const photo = content.image(card.photo)
           return (
             <li key={card.subject}>
-              <a className="privatisation-card" href={`/privatisation/?sujet=${encodeURIComponent(card.subject)}#demande`}>
+              <SiteLink className="privatisation-card" href={`/privatisation/?sujet=${encodeURIComponent(card.subject)}#demande`}>
                 {photo
                   ? <img src={photo.url} alt={photo.alt} />
                   : <img src={card.placeholder} alt="" />}
@@ -38,7 +39,7 @@ export function PrivatisationContent({ saved, email, privateSend }: {
                   <em>{content.text(card.text)}</em>
                   <b>Faire une demande</b>
                 </span>
-              </a>
+              </SiteLink>
             </li>
           )
         })}

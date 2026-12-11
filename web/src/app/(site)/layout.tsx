@@ -1,5 +1,9 @@
 import type { Metadata, Viewport } from 'next'
 import type { ReactNode } from 'react'
+import { preload } from 'react-dom'
+import montserrat400 from '@fontsource/montserrat/files/montserrat-latin-400-normal.woff2'
+import montserrat600 from '@fontsource/montserrat/files/montserrat-latin-600-normal.woff2'
+import cormorant500 from '@fontsource/cormorant-garamond/files/cormorant-garamond-latin-500-normal.woff2'
 import '@fontsource/montserrat/latin-400.css'
 import '@fontsource/montserrat/latin-600.css'
 import '@fontsource/montserrat/latin-700.css'
@@ -40,6 +44,9 @@ export const metadata: Metadata = {
 }
 
 export default async function SiteLayout({ children }: { children: ReactNode }) {
+  preload(montserrat400, { as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' })
+  preload(montserrat600, { as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' })
+  preload(cormorant500, { as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' })
   const savedNavigation = await getEditorialData('navigation')
   return (
     <html lang="fr" suppressHydrationWarning>

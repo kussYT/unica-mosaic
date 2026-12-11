@@ -4,6 +4,7 @@ import { getPayload } from 'payload'
 
 import config from '@payload-config'
 import { BookingForm } from '@/components/BookingForm'
+import { SiteLink } from '@/components/SiteLink'
 import { ArrowLeft } from '@/components/Icons'
 import { BookingUnavailableError, loadBookableSession } from '@/lib/booking'
 import { offersDeposit } from '@/lib/booking-pricing'
@@ -39,9 +40,9 @@ export default async function ReservePage({ searchParams }: Args) {
     return (
       <section className="section wrap booking-page">
         <div className="breadcrumb">
-          <a href={`/ateliers/${session.workshopSlug}/#date-${session.sessionId}`}>
+          <SiteLink href={`/ateliers/${session.workshopSlug}/#date-${session.sessionId}`}>
             <ArrowLeft /> {session.workshopTitle}
-          </a>
+          </SiteLink>
         </div>
         <div className="booking-layout">
           <div>
@@ -75,7 +76,7 @@ export default async function ReservePage({ searchParams }: Args) {
       <section className="section wrap booking-page">
         <h1>Date indisponible</h1>
         <p>{error.message}</p>
-        <a className="button" href="/ateliers/#calendrier">Voir les autres dates</a>
+        <SiteLink className="button" href="/ateliers/#calendrier">Voir les autres dates</SiteLink>
       </section>
     )
   }

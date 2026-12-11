@@ -4,6 +4,7 @@ import { coverStyle } from '@/lib/cover-style'
 import { WithEmoji } from './WithEmoji'
 import { ArrowNorthEast } from './Icons'
 import { Photo } from './Photo'
+import { SiteLink } from './SiteLink'
 import { PhotoCarousel } from './PhotoCarousel'
 
 type CardWorkshop = {
@@ -40,7 +41,7 @@ export function WorkshopCard({
     ? [workshop.priceCents != null ? formatEuros(workshop.priceCents) : '', workshop.durationMinutes ? formatDuration(workshop.durationMinutes) : ''].filter(Boolean)
     : []
   return (
-    <a className={`workshop-card tone-${workshop.tone}`} href={`/ateliers/${workshop.slug}/`}>
+    <SiteLink className={`workshop-card tone-${workshop.tone}`} href={`/ateliers/${workshop.slug}/`}>
       <div className="card-photo">
         {gallery.length > 1 ? (
           <PhotoCarousel
@@ -81,6 +82,6 @@ export function WorkshopCard({
         </div>
         {details.length > 0 && <p className="workshop-card-details">{details.join(' · ')}</p>}
       </div>
-    </a>
+    </SiteLink>
   )
 }

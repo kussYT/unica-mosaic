@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { canBookSession } from '@/components/ActivityCard'
 import { ArrowLeft, ArrowRight } from '@/components/Icons'
+import { SiteLink } from '@/components/SiteLink'
 import {
   dayLabel,
   parisDay,
@@ -181,9 +182,9 @@ export function SessionPicker({ sessions }: { sessions: CalendarSession[] }) {
             {scarce ? <p className="date-urgency">{scarce}</p> : null}
           </div>
           {bookable ? (
-            <a className="date-reserve" href={`/reserver/?session=${selected.id}`}>
+            <SiteLink className="date-reserve" href={`/reserver/?session=${selected.id}`}>
               Réserver ma place <ArrowRight />
-            </a>
+            </SiteLink>
           ) : soldOut ? (
             <span className="date-reserve is-disabled">Complet</span>
           ) : null}

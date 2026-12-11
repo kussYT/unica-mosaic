@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { getPayload } from 'payload'
 
 import config from '@payload-config'
+import { SiteLink } from '@/components/SiteLink'
 import { formatEuros } from '@/lib/calendar'
 import { pageMeta } from '@/lib/meta'
 import { confirmPaidReservation, findReservationByCheckout } from '@/lib/stripe-fulfillment'
@@ -87,9 +88,9 @@ export default async function ReservationReturnPage({ searchParams }: Args) {
         </p>
       )}
       <p>
-        <a className="button" href="/#calendrier">
+        <SiteLink className="button" href="/#calendrier">
           Retour au calendrier
-        </a>
+        </SiteLink>
       </p>
     </section>
   )

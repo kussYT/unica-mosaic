@@ -6,6 +6,7 @@ import { bookingContactLink } from '@/lib/booking-pricing'
 import { coverStyle } from '@/lib/cover-style'
 import { WithEmoji } from './WithEmoji'
 import { Photo } from './Photo'
+import { SiteLink } from './SiteLink'
 
 export function canBookSession(session: Pick<CalendarSession, 'priceCents' | 'depositCents' | 'remainingSeats' | 'state'>) {
   const price = session.priceCents ?? 0
@@ -50,8 +51,8 @@ export function ActivityCard({ session, day, showBanner = true }: {
         <h3><WithEmoji text={session.workshopTitle} /></h3>
         {session.summary && <p className="activity-summary"><WithEmoji text={session.summary} /></p>}
         <div className="activity-actions">
-          <a className="activity-more" href={`/ateliers/${session.workshopSlug}/#date-${session.id}`}>Voir plus</a>
-          {reserve ? <a className="activity-book" href={reserve.href}>{reserve.label}</a>
+          <SiteLink className="activity-more" href={`/ateliers/${session.workshopSlug}/#date-${session.id}`}>Voir plus</SiteLink>
+          {reserve ? <SiteLink className="activity-book" href={reserve.href}>{reserve.label}</SiteLink>
             : <strong>{seatsLabel(session.remainingSeats, session.state, { seats: session.seatsMessage, full: session.fullMessage })}</strong>}
         </div>
       </div>

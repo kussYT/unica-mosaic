@@ -1,4 +1,5 @@
 import { ArrowNorthEast } from './Icons'
+import { SiteLink } from './SiteLink'
 
 export function CallToAction({
   title = 'Et si on créait quelque chose ensemble ?',
@@ -12,9 +13,9 @@ export function CallToAction({
       <span className="eyebrow">À VOUS DE JOUER</span>
       <h2>{title}</h2>
       <p>{text}</p>
-      <a className="button button-yellow" href="/contact/">
+      <SiteLink className="button button-yellow" href="/contact/">
         Parlons-en <span aria-hidden="true"><ArrowNorthEast /></span>
-      </a>
+      </SiteLink>
       <span className="tile tile-a" aria-hidden="true"></span>
       <span className="tile tile-b" aria-hidden="true"></span>
     </section>

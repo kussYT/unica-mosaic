@@ -33,7 +33,7 @@ export function ActivityCard({ session, day, showBanner = true }: {
   return (
     <article
       className={`activity-card${soldOut ? ' is-sold-out' : ''}`}
-      style={{ '--tone-bg': colors.bg, '--tone-fg': colors.fg, background: `color-mix(in srgb, ${colors.bg} 16%, white)` } as CSSProperties}
+      style={{ '--tone-bg': colors.bg, '--tone-fg': colors.fg } as CSSProperties}
     >
       <div className="activity-photo">
         {session.imageUrl ? <img src={session.imageUrl} alt={session.alt} loading="lazy" style={coverStyle(session.coverX, session.coverY, session.coverZoom)} />

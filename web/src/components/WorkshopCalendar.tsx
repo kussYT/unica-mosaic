@@ -147,11 +147,14 @@ export function WorkshopCalendar({ sessions, heading }: {
                         onKeyDown={(event) => onDayKey(event, day)}
                       >
                         <span>{day}</span>
-                        {availability === 'open' && colors.length > 1 ? (
-                          <span className="calendar-dots" aria-hidden="true">
-                            {colors.map((tone) => <i key={tone} style={{ background: toneColors(tone).bg }} />)}
+                        {availability === 'open' && colors.length > 0 ? (
+                          <span className={`calendar-tesserae${colors.length === 1 ? ' is-single' : ''}`} aria-hidden="true">
+                            {(colors.length > 1 ? colors.slice(0, 3) : [colors[0], colors[0], colors[0]]).map((tone, index) => (
+                              <i key={`${tone}-${index}`} style={{ background: toneColors(tone).bg }} />
+                            ))}
                           </span>
                         ) : null}
+                        {availability === 'full' ? <small className="calendar-complet">Complet</small> : null}
                       </button>
                     )
                   })}

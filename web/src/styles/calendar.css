@@ -1,4 +1,4 @@
-.home-calendar { border-top: 1px solid var(--line); }
+.home-calendar { border-top: 0; }
 .home-calendar .section-heading > p { width: min(340px, 100%); }
 .calendar-layout { display: grid; grid-template-columns: minmax(320px, .92fr) 1.15fr; gap: 28px; align-items: start; }
 .calendar-board {

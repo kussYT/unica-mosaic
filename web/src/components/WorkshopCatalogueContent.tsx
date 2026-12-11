@@ -59,7 +59,6 @@ export function WorkshopCatalogueContent({ saved, workshops, sessions = [], agen
             <WorkshopCard workshop={{ ...workshop, soldOut: full.has(workshop.slug) }} index={index} key={workshop.slug} showDetails />
           ))}
         </div>
-        <p className="quiet-note">Les tarifs et les modalités restent indiqués seulement lorsqu’ils ont été confirmés.</p>
       </section>
       {agenda}
       <section data-preview-section="page-ateliers-1" className="steps-section section wrap">

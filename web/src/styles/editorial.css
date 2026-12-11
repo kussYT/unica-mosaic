@@ -8,6 +8,10 @@
 .editorial-section h2 { overflow-wrap: anywhere; }
 .editorial-section p { margin-top: 1rem; max-width: 65ch; }
 .home-hero .hero-copy h1 em { white-space: normal; }
+.steps-section,
+.steps article,
+.other-workshops { border-top: 0; }
+.faq-list details { border-bottom: 0; }
 .is-home .site-header {
   border-bottom: 1px solid var(--line);
   min-height: 110px;

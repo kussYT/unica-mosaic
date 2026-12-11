@@ -136,7 +136,7 @@ export function HomeContent({ saved, workshops, sessions }: { saved: EditorialDa
             </a>
           </div>
           <div className="workshop-grid">
-            {workshops.slice(0, 4).map((workshop, index) => (
+            {workshops.map((workshop, index) => (
               <WorkshopCard workshop={{ ...workshop, soldOut: fullWorkshops.has(workshop.slug) }} index={index} key={workshop.slug} rotating />
             ))}
           </div>

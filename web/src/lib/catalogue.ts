@@ -114,7 +114,9 @@ export async function getPublicWorkshops(): Promise<PublicWorkshop[]> {
       overrideAccess: false,
       sort: 'title',
     })
+    const fromPayload: PublicWorkshop[] = []
     for (const doc of result.docs) {
+      if (doc._status === 'draft') continue
       const photos = (doc.gallery ?? []).flatMap((item) => {
         const photo = mediaUrl(item)
         return photo ? [photo] : []
@@ -122,7 +124,7 @@ export async function getPublicWorkshops(): Promise<PublicWorkshop[]> {
       const cover = mediaUrl(doc.cover)
       const first = cover ?? photos[0]
       const current = catalogue.get(doc.slug)
-      catalogue.set(doc.slug, {
+      fromPayload.push({
         slug: doc.slug,
         name: doc.slug === 'recolle-toi-meuf' ? 'Recolle-toi Meuf' : doc.title,
         label: doc.label || current?.label || 'ATELIER',
@@ -155,6 +157,7 @@ export async function getPublicWorkshops(): Promise<PublicWorkshop[]> {
           : null,
       })
     }
+    if (fromPayload.length > 0) return fromPayload
   } catch (error) {
     console.error('Catalogue Payload indisponible, conservation du contenu statique.', error)
   }

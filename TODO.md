@@ -2,7 +2,7 @@
 Mis à jour le 11 décembre 2026. Lire et mettre à jour ce fichier à chaque intervention. Ne cocher qu'après vérification.
 
 ## Fiche Recolle — vidéo seule
-- [ ] La vidéo pratique n’est plus dans la carte rose. Dates, tarif et lieu de cette carte sont retirés quand une vidéo remplace le bloc. La première image s’affiche, puis la lecture démarre au défilement.
+- [x] La vidéo pratique n’est plus dans la carte rose. Dates, tarif et lieu de cette carte sont retirés quand une vidéo remplace le bloc. La première image s’affiche, puis la lecture démarre au défilement. Vérifié sur la fiche Recolle en production.
 
 ## Déploiement production du 11 décembre
 - [x] Production sur le commit `c4704ce`, qui contient `40c0978` et le code déjà en ligne du 5 décembre. Migrations `20261210_220000_payment_settings` et `20261211_001000_workshop_pages` appliquées. Les 20 réservations sont intactes. Paiement intégral ouvert, acompte et paiement sur place fermés.

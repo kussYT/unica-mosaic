@@ -2,7 +2,7 @@
 Mis à jour le 11 décembre 2026. Lire et mettre à jour ce fichier à chaque intervention. Ne cocher qu'après vérification.
 
 ## Doublons d’ateliers
-- [ ] Les fiches statiques Pixel Kids et Numéro de maison ne s’affichent plus dès que Payload a des ateliers. On garde les six ateliers créés par Marie, avec leurs dates et réservations.
+- [x] Les fiches statiques Pixel Kids et Numéro de maison ne s’affichent plus dès que Payload a des ateliers. On garde les six ateliers créés par Marie, avec leurs dates et réservations. Vérifié sur la page Ateliers en production.
 
 ## Fiche Recolle — vidéo seule
 - [x] La vidéo pratique n’est plus dans la carte rose. Dates, tarif et lieu de cette carte sont retirés quand une vidéo remplace le bloc. La première image s’affiche, puis la lecture démarre au défilement. Vérifié sur la fiche Recolle en production.

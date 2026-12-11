@@ -26,6 +26,10 @@ function soldOutSlugs(sessions: CalendarSession[]) {
 export function HomeContent({ saved, workshops, sessions }: { saved: EditorialData; workshops: PublicWorkshop[]; sessions: CalendarSession[] }) {
   const content = useEditorial('page-accueil', saved)
   const fullWorkshops = soldOutSlugs(sessions)
+  const dateCount = (slug: string) => sessions.filter((session) => session.workshopSlug === slug && session.state !== 'cancelled').length
+  const featured = [...workshops]
+    .sort((a, b) => dateCount(b.slug) - dateCount(a.slug) || a.name.localeCompare(b.name, 'fr'))
+    .slice(0, 4)
   return (
     <>
       {!content.hideIntro && <VideoIntro video={content.video('introVideo')} poster={content.image('introPoster')?.url} />}
@@ -136,7 +140,7 @@ export function HomeContent({ saved, workshops, sessions }: { saved: EditorialDa
             </a>
           </div>
           <div className="workshop-grid">
-            {workshops.map((workshop, index) => (
+            {featured.map((workshop, index) => (
               <WorkshopCard workshop={{ ...workshop, soldOut: fullWorkshops.has(workshop.slug) }} index={index} key={workshop.slug} rotating />
             ))}
           </div>

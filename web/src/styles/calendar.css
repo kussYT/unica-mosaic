@@ -57,8 +57,8 @@
   box-shadow: inset 0 0 0 3px var(--yellow), inset 0 0 0 5px rgba(89, 0, 61, .28);
 }
 .calendar-day.has-session {
-  background: var(--pink);
-  color: var(--cream);
+  background: var(--day-tone, var(--pink));
+  color: var(--day-ink, var(--cream));
   box-shadow: inset 0 0 0 1px rgba(89, 0, 61, .08);
 }
 .calendar-day.has-session.is-today {
@@ -71,16 +71,17 @@
   box-shadow: inset 0 0 0 3px var(--yellow), inset 0 0 0 5px rgba(89, 0, 61, .4), 0 6px 14px rgba(240, 0, 135, .18);
 }
 .calendar-day.is-full {
-  background: color-mix(in srgb, var(--plum) 12%, #ffffff);
-  color: var(--plum);
-  box-shadow: inset 0 0 0 1.5px rgba(89, 0, 61, .28);
+  background: #e4dfe2;
+  color: #8a767e;
+  box-shadow: inset 0 0 0 1px rgba(89, 0, 61, .12);
 }
+.calendar-day.is-full > span:first-child { text-decoration: line-through; text-decoration-thickness: 1.5px; }
 .calendar-day.is-full.is-today {
   box-shadow: inset 0 0 0 3px var(--yellow), inset 0 0 0 5px rgba(89, 0, 61, .22);
 }
 .calendar-day.is-full.is-selected {
-  background: color-mix(in srgb, var(--plum) 18%, var(--blush));
-  box-shadow: inset 0 0 0 2.5px rgba(89, 0, 61, .5);
+  background: #d9d3d6;
+  box-shadow: inset 0 0 0 2px rgba(89, 0, 61, .35);
 }
 .calendar-day.is-full.is-today.is-selected {
   box-shadow: inset 0 0 0 3px var(--yellow), inset 0 0 0 5px rgba(89, 0, 61, .45);
@@ -92,20 +93,14 @@
   background: var(--yellow);
   flex: none;
 }
-.calendar-day.is-full { position: relative; }
-.calendar-sold-out {
-  position: absolute;
-  left: 50%;
-  bottom: 7px;
-  transform: translateX(-50%) rotate(-8deg);
-  background: #59003d;
-  color: #ffe14d;
-  font: 800 8px/1 var(--sans);
-  letter-spacing: .08em;
-  padding: 3px 5px;
-  border-radius: 2px;
-  pointer-events: none;
+.calendar-complet {
+  font: 700 9px/1 var(--sans);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: inherit;
 }
+.calendar-dots { display: flex; gap: 3px; }
+.calendar-dots i { width: 7px; height: 7px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(255,255,255,.7); }
 .calendar-day.has-session .calendar-dot { background: var(--yellow); }
 .calendar-day.is-full .calendar-full-mark { background: rgba(89, 0, 61, .5); }
 .calendar-quiet { border-radius: 28px; overflow: hidden; }

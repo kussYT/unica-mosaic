@@ -15,3 +15,6 @@ export const cardTones = [
 ] as const
 
 export type CardTone = (typeof cardTones)[number]['value']
+
+export const toneColors = (tone: string) =>
+  cardTones.find((item) => item.value === tone) ?? cardTones.find((item) => item.value === 'plum')!

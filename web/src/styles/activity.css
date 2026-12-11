@@ -45,7 +45,7 @@
   box-shadow: 0 10px 22px rgba(35, 0, 25, .28);
 }
 .activity-copy h3 { margin: 3px 0 5px; font: 500 clamp(23px, 3vw, 34px)/1 var(--serif); overflow-wrap: anywhere; }
-.activity-time { margin: 0; font-size: 12px; font-weight: 700; }
+.activity-time { margin: 0; font-size: 12px; font-weight: 700; color: var(--tone-bg, var(--pink-dark)); }
 .activity-summary {
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -57,7 +57,7 @@
 .activity-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 12px; margin-top: 6px; }
 .activity-actions a { display: inline-flex; align-items: center; min-height: 44px; font-size: 12px; font-weight: 700; }
 .activity-more { text-decoration: underline; text-underline-offset: 3px; }
-.activity-book { padding: 0 11px; background: #ffe14d; border-radius: 999px; }
+.activity-book { padding: 0 14px; background: var(--tone-bg, #ffe14d); color: var(--tone-fg, var(--plum)); border-radius: 999px; }
 .activity-actions strong { font-size: 12px; }
 @media (max-width: 420px) {
   .activity-card { grid-template-columns: minmax(108px, 34%) minmax(0, 1fr); min-height: 168px; }

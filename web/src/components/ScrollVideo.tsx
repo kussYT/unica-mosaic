@@ -41,7 +41,7 @@ export function ScrollVideo({ src, label }: { src: string; label: string }) {
       src={framed}
       muted
       playsInline
-      preload="auto"
+      preload="metadata"
       controls
       aria-label={label}
     />

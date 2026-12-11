@@ -1,8 +1,9 @@
 'use client'
 
-import { useMemo, useState, type KeyboardEvent } from 'react'
+import { useMemo, useState, type CSSProperties, type KeyboardEvent } from 'react'
 
 import { ActivityCard } from '@/components/ActivityCard'
+import { toneColors } from '@/lib/card-tones'
 import { ArrowLeft, ArrowRight } from '@/components/Icons'
 import {
   WEEKDAYS,
@@ -115,6 +116,10 @@ export function WorkshopCalendar({ sessions, heading }: {
                     const key = dayKey(cursor.year, cursor.month, day)
                     const daySessions = byDay.get(key) || []
                     const availability = dayAvailability(daySessions)
+                    const openSessions = daySessions.filter((session) => dayAvailability([session]) === 'open')
+                    const painted = openSessions.length > 0 ? openSessions : daySessions
+                    const colors = [...new Set(painted.map((session) => session.tone))]
+                    const ink = colors[0] ? toneColors(colors[0]) : null
                     const isToday = key === today.key
                     const isSelected = selected === key
                     const classes = [
@@ -133,6 +138,7 @@ export function WorkshopCalendar({ sessions, heading }: {
                         type="button"
                         role="gridcell"
                         className={classes}
+                        style={ink ? { '--day-tone': ink.bg, '--day-ink': ink.fg } as CSSProperties : undefined}
                         aria-selected={isSelected}
                         aria-current={isToday ? 'date' : undefined}
                         aria-label={`${dayLabel(cursor.year, cursor.month, day)}, ${dayStatusLabel(availability, daySessions.length)}`}
@@ -141,8 +147,13 @@ export function WorkshopCalendar({ sessions, heading }: {
                         onKeyDown={(event) => onDayKey(event, day)}
                       >
                         <span>{day}</span>
-                        {availability === 'open' ? <span className="calendar-dot" aria-hidden="true" /> : null}
-                        {availability === 'full' ? <span className="calendar-sold-out">SOLD OUT</span> : null}
+                        {availability === 'open' && colors.length > 1 ? (
+                          <span className="calendar-dots" aria-hidden="true">
+                            {colors.map((tone) => <i key={tone} style={{ background: toneColors(tone).bg }} />)}
+                          </span>
+                        ) : null}
+                        {availability === 'open' && colors.length <= 1 ? <span className="calendar-dot" aria-hidden="true" /> : null}
+                        {availability === 'full' ? <small className="calendar-complet">Complet</small> : null}
                       </button>
                     )
                   })}
@@ -186,7 +197,7 @@ export function WorkshopCalendar({ sessions, heading }: {
               <div className="calendar-events">
                 {selectedParts ? <p className="eyebrow">{dayLabel(selectedParts[0], selectedParts[1], selectedParts[2])}</p> : null}
                 {chosen.map((session) => (
-                  <ActivityCard key={session.id} session={session} />
+                  <ActivityCard key={session.id} session={session} showBanner={false} />
                 ))}
               </div>
             ) : (

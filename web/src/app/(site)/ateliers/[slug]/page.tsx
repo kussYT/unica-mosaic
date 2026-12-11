@@ -1,9 +1,5 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { getPayload } from 'payload'
-
-import config from '@payload-config'
-
 import { canBookSession, reservationLink } from '@/components/ActivityCard'
 import { SessionPicker } from '@/components/SessionPicker'
 import { ArrowLeft, ArrowNorthEast } from '@/components/Icons'
@@ -12,7 +8,6 @@ import { WithEmoji } from '@/components/WithEmoji'
 import { Photo } from '@/components/Photo'
 import { ScrollVideo } from '@/components/ScrollVideo'
 import { stripeCheckoutConfigured } from '@/lib/stripe'
-import { getPaymentSettings } from '@/lib/payment-settings'
 import { workshopFacts } from '@/data/site'
 import { formatDuration, formatEuros, getPublicWorkshops, getCalendarSessions } from '@/lib/catalogue'
 import { pageMeta } from '@/lib/meta'
@@ -58,13 +53,13 @@ export default async function WorkshopPage({ params }: Args) {
   const workshop = workshops.find((item) => item.slug === slug)
   if (!workshop) notFound()
   const sessions = await getCalendarSessions(slug)
-  const paymentSettings = await getPaymentSettings(await getPayload({ config }))
   const price = workshop.priceCents == null ? 'À confirmer' : formatEuros(workshop.priceCents)
-  const deposit = paymentSettings.depositEnabled && workshop.depositCents ? formatEuros(workshop.depositCents) : null
   const facts = workshopFacts[slug]
   const minutes = workshop.durationMinutes ?? facts?.durationMinutes
   const duration = minutes == null ? null : formatDuration(minutes)
   const video = workshopVideos[slug]
+  const practicalVideo = workshop.practicalMediaKind !== 'image' ? workshop.practicalMediaUrl : null
+  const heroVideo = video && video.src !== practicalVideo ? video : null
   const checkoutAvailable = stripeCheckoutConfigured()
   const bookable = sessions.filter(canBookSession)
   const request = sessions.map((session) => reservationLink(session)).find(Boolean)
@@ -79,9 +74,9 @@ export default async function WorkshopPage({ params }: Args) {
         <div className="detail-photo">
           {workshop.imageUrl ? (
             <img src={workshop.imageUrl} alt={workshop.alt} style={coverStyle(workshop.coverX, workshop.coverY, workshop.coverZoom)} />
-          ) : video ? (
-            <video controls playsInline preload="none" poster={video.poster} aria-label={video.label}>
-              <source src={video.src} type="video/mp4" />
+          ) : heroVideo ? (
+            <video controls playsInline preload="none" poster={heroVideo.poster} aria-label={heroVideo.label}>
+              <source src={heroVideo.src} type="video/mp4" />
             </video>
           ) : workshop.image ? (
             <Photo name={workshop.image} alt={workshop.alt} eager />
@@ -120,7 +115,7 @@ export default async function WorkshopPage({ params }: Args) {
           </p>
         </div>
       </section>
-      <section className="section wrap detail-info" id="presentation">
+      <section className={`section wrap detail-info${practicalVideo ? '' : ' is-text'}`} id="presentation">
         <div>
           <p className="eyebrow">L’ATELIER EN QUELQUES MOTS</p>
           <h2>
@@ -129,45 +124,8 @@ export default async function WorkshopPage({ params }: Args) {
             <em>une pièce à imaginer.</em>
           </h2>
           <p><WithEmoji text={workshop.description} /></p>
-          {workshop.showPracticalInfo !== false && workshop.detail ? <p>{workshop.detail}</p> : null}
         </div>
-        {workshop.practicalMediaUrl && workshop.practicalMediaKind !== 'image' ? (
-          <ScrollVideo src={workshop.practicalMediaUrl} label={workshop.practicalMediaAlt || `Vidéo de ${workshop.name}`} />
-        ) : <aside className="info-panel">
-          {workshop.practicalMediaKind === 'image' && workshop.practicalMediaUrl ? (
-            <figure>
-              <img src={workshop.practicalMediaUrl} alt={workshop.practicalMediaAlt || workshop.name} />
-            </figure>
-          ) : <h3>Les infos pratiques</h3>}
-          <dl>
-            <div>
-              <dt>Dates</dt>
-              <dd>{sessions.length === 0 ? 'Aucune session programmée' : `${sessions.length} session${sessions.length > 1 ? 's' : ''} à venir`}</dd>
-            </div>
-            <div>
-              <dt>Durée & tarif</dt>
-              <dd>{duration ? `${duration} · ${price}` : price === 'À confirmer' ? 'À confirmer pour chaque séance' : price}</dd>
-            </div>
-            {deposit ? (
-              <div>
-                <dt>Acompte</dt>
-                <dd>{deposit}</dd>
-              </div>
-            ) : null}
-            <div>
-              <dt>Lieu</dt>
-              <dd>{sessions.find((session) => session.place)?.place || 'Précisé pour chaque session'}</dd>
-            </div>
-            {workshop.showPracticalInfo !== false && facts?.audience && <div><dt>Pour qui ?</dt><dd>{facts.audience}</dd></div>}
-            {workshop.showPracticalInfo !== false && facts?.takeaway && <div><dt>Votre création</dt><dd>{facts.takeaway}</dd></div>}
-            {workshop.showPracticalInfo !== false && (
-            <div>
-              <dt>Matériel et informations pratiques</dt>
-              <dd>{workshop.practicalInfo || facts?.supplies || 'À confirmer pour chaque session'}</dd>
-            </div>
-            )}
-          </dl>
-        </aside>}
+        {practicalVideo ? <ScrollVideo src={practicalVideo} label={workshop.practicalMediaAlt || `Vidéo de ${workshop.name}`} /> : null}
       </section>
       {workshop.photos.length > 0 && (
         <section className="section wrap workshop-photos" aria-label="Photos de l’atelier">

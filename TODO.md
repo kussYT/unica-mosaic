@@ -1,6 +1,11 @@
 # UNICA — Suivi du projet
 Mis à jour le 11 décembre 2026. Lire et mettre à jour ce fichier à chaque intervention. Ne cocher qu'après vérification.
 
+## Corrections graphiques du 11 décembre
+- [x] Calendrier d’accueil : la case et la carte prennent le ton Payload de l’atelier. Une date complète est grise, barrée, avec « Complet », sans réservation. Deux ateliers le même jour gardent deux pastilles. Tesselles et flèches jaunes conservées. Vérifié en local, pas encore déployé.
+- [x] Le bloc Infos pratiques n’est plus affiché. Une vidéo Payload s’affiche seule ; sans vidéo, la colonne disparaît. Recolle garde sa vidéo déjà en ligne. Pas encore déployé.
+- [x] Le sélecteur de fiche est une rangée de dates, plus un calendrier mensuel. Vérifié en local, pas encore déployé.
+
 ## Accueil
 - [x] Quatre ateliers seulement, classés du plus grand nombre de dates au plus petit. Vérifié sur l’accueil : Pixel Kids, Recolle-toi Meuf, Dimanche Café Mosaïque, Ma croix.
 

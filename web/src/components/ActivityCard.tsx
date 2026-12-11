@@ -1,4 +1,6 @@
+import type { CSSProperties } from 'react'
 import type { CalendarSession } from '@/lib/calendar'
+import { toneColors } from '@/lib/card-tones'
 import { parisTime, seatsLabel } from '@/lib/calendar'
 import { bookingContactLink } from '@/lib/booking-pricing'
 import { coverStyle } from '@/lib/cover-style'
@@ -20,19 +22,24 @@ export function reservationLink(session: CalendarSession) {
   return { href: bookingContactLink(session.workshopTitle, session.startsAt), label: 'Contacter l’atelier' }
 }
 
-export function ActivityCard({ session, day }: {
+export function ActivityCard({ session, day, showBanner = true }: {
   session: CalendarSession
   day?: string
+  showBanner?: boolean
 }) {
   const soldOut = session.state === 'full' || session.remainingSeats === 0
-  const reserve = reservationLink(session)
+  const reserve = soldOut ? null : reservationLink(session)
+  const colors = toneColors(session.tone)
   return (
-    <article className={`activity-card${soldOut ? ' is-sold-out' : ''}`}>
+    <article
+      className={`activity-card${soldOut ? ' is-sold-out' : ''}`}
+      style={{ '--tone-bg': colors.bg, '--tone-fg': colors.fg, background: `color-mix(in srgb, ${colors.bg} 16%, white)` } as CSSProperties}
+    >
       <div className="activity-photo">
         {session.imageUrl ? <img src={session.imageUrl} alt={session.alt} loading="lazy" style={coverStyle(session.coverX, session.coverY, session.coverZoom)} />
           : <Photo name={session.image ?? 'atelier-mains'} alt={session.image ? session.alt : ''}
               sizes="(max-width: 760px) 25vw, 170px" />}
-        {soldOut ? <p className="sold-out-banner" aria-hidden="true"><span>SOLD OUT</span></p> : null}
+        {showBanner && soldOut ? <p className="sold-out-banner" aria-hidden="true"><span>SOLD OUT</span></p> : null}
       </div>
       <div className="activity-copy">
         <p className="activity-time">

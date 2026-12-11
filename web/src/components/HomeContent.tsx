@@ -30,7 +30,17 @@ export function HomeContent({ saved, workshops, sessions }: { saved: EditorialDa
   const dateCount = (slug: string) => sessions.filter((session) => session.workshopSlug === slug && session.state !== 'cancelled').length
   useLayoutEffect(() => {
     if (window.location.hash !== '#studio') return
-    document.getElementById('studio')?.scrollIntoView()
+    const align = () => {
+      const target = document.getElementById('studio')
+      const header = document.querySelector('.site-header')
+      if (!target || !header) return
+      const offset = header.getBoundingClientRect().height + 16
+      const top = target.getBoundingClientRect().top + window.scrollY - offset
+      window.scrollTo(0, top)
+    }
+    align()
+    const frame = requestAnimationFrame(align)
+    return () => cancelAnimationFrame(frame)
   }, [])
   const featured = [...workshops]
     .sort((a, b) => dateCount(b.slug) - dateCount(a.slug) || a.name.localeCompare(b.name, 'fr'))

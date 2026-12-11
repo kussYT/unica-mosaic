@@ -2,67 +2,50 @@
 
 import { useState } from 'react'
 import Image, { getImageProps } from 'next/image'
-import type { CSSProperties } from 'react'
+import type { CSSProperties, SyntheticEvent } from 'react'
 
 const loaded = new Set<string>()
 const sizes = '(max-width: 420px) 34vw, 240px'
 
-function optimizable(src: string) {
-  return src.startsWith('/api/media/')
+/** Le slash final provoque une redirection que l’optimiseur d’images refuse. */
+function stillSrc(src: string) {
+  return src.startsWith('/api/media/') ? src.replace(/\/+$/, '') : src
 }
 
 /** Précharge uniquement les photos du mois affiché, jamais les vidéos. */
 export function preloadActivityImage(src: string) {
-  if (!src || loaded.has(src)) return
+  const url = stillSrc(src)
+  if (!url || loaded.has(url)) return
+  const { props } = getImageProps({ alt: '', src: url, fill: true, sizes })
   const img = new window.Image()
   img.decoding = 'async'
-  const done = () => loaded.add(src)
-  img.onload = done
-  if (optimizable(src)) {
-    const { props } = getImageProps({ alt: '', src, fill: true, sizes })
-    if (props.srcSet) img.srcset = props.srcSet
-    img.src = props.src
-    return
+  img.onload = () => {
+    if (img.naturalWidth > 0) loaded.add(url)
   }
-  img.src = src
+  if (props.srcSet) img.srcset = props.srcSet
+  img.src = props.src || url
 }
 
 export function ActivityStill({ src, alt, style }: { src: string; alt: string; style: CSSProperties }) {
-  const [readySrc, setReadySrc] = useState<string | null>(() => loaded.has(src) ? src : null)
-  if (loaded.has(src) && readySrc !== src) setReadySrc(src)
-  const ready = readySrc === src || loaded.has(src)
-  const mark = () => {
-    loaded.add(src)
-    setReadySrc(src)
-  }
-
-  if (optimizable(src)) {
-    return (
-      <Image
-        src={src}
-        alt={alt}
-        fill
-        sizes={sizes}
-        loading="eager"
-        className={ready ? 'is-ready' : undefined}
-        style={style}
-        onLoad={mark}
-      />
-    )
+  const url = stillSrc(src)
+  const [readySrc, setReadySrc] = useState<string | null>(() => loaded.has(url) ? url : null)
+  if (loaded.has(url) && readySrc !== url) setReadySrc(url)
+  const ready = readySrc === url || loaded.has(url)
+  const mark = (event: SyntheticEvent<HTMLImageElement>) => {
+    if (event.currentTarget.naturalWidth <= 0) return
+    loaded.add(url)
+    setReadySrc(url)
   }
 
   return (
-    <img
-      src={src}
+    <Image
+      src={url}
       alt={alt}
-      width={960}
-      height={1280}
-      decoding="async"
+      fill
+      sizes={sizes}
+      loading="eager"
       className={ready ? 'is-ready' : undefined}
       style={style}
-      ref={(node) => {
-        if (node?.complete && node.naturalWidth > 0) mark()
-      }}
       onLoad={mark}
     />
   )

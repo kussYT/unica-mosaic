@@ -14,6 +14,7 @@ Mis à jour le 11 décembre 2026. Lire et mettre à jour ce fichier à chaque in
 
 ## Accueil
 - [x] Quatre ateliers seulement, classés du plus grand nombre de dates au plus petit. Vérifié sur l’accueil : Pixel Kids, Recolle-toi Meuf, Dimanche Café Mosaïque, Ma croix.
+- [x] La photo de la date choisie dans le calendrier est préchargée pour le mois affiché, à la taille de la carte, avec un fondu de 150 ms sur la couleur de l’atelier. Vérifié en production le 11 décembre, bureau et mobile 390 : la carte ne change pas de hauteur, l’image est déjà opaque 50 ms après le clic.
 
 ## Sélecteur de dates
 - [x] La fiche atelier remplace la pile de cartes par un calendrier mensuel et une carte de la date choisie. La couleur vient du ton de l’atelier. Une date complète reste visible, marquée Complet, sans bouton de réservation. Vérifié sur Recolle, bureau et mobile.

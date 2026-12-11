@@ -111,8 +111,8 @@ export const dayAvailability = (
   const active = sessions.filter((session) => session.state !== 'cancelled')
   if (active.length === 0) return 'none'
   const hasOpen = active.some((session) => {
-    if (typeof session.remainingSeats === 'number') return session.remainingSeats > 0
     if (session.state === 'full') return false
+    if (typeof session.remainingSeats === 'number') return session.remainingSeats > 0
     return session.state === 'scheduled'
   })
   return hasOpen ? 'open' : 'full'

@@ -1,8 +1,9 @@
 'use client'
 
-import { useMemo, useState, type CSSProperties, type KeyboardEvent } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties, type KeyboardEvent } from 'react'
 
 import { ActivityCard } from '@/components/ActivityCard'
+import { preloadActivityImage } from '@/components/ActivityStill'
 import { toneColors } from '@/lib/card-tones'
 import { ArrowLeft, ArrowRight } from '@/components/Icons'
 import {
@@ -31,6 +32,18 @@ export function WorkshopCalendar({ sessions, heading }: {
   const opening = firstSession || today
   const [cursor, setCursor] = useState({ year: opening.year, month: opening.month })
   const [selected, setSelected] = useState<string | null>(firstSession?.key && firstSession.year === opening.year && firstSession.month === opening.month ? firstSession.key : null)
+
+  useEffect(() => {
+    const seen = new Set<string>()
+    for (const session of sessions) {
+      const day = parisDay(session.startsAt)
+      if (day.year !== cursor.year || day.month !== cursor.month) continue
+      const src = session.imageUrl || (session.image ? `/images/${session.image}-960.webp` : '')
+      if (!src || seen.has(src)) continue
+      seen.add(src)
+      preloadActivityImage(src)
+    }
+  }, [sessions, cursor.year, cursor.month])
 
   const month = buildMonth(cursor.year, cursor.month)
   const byDay = useMemo(() => {

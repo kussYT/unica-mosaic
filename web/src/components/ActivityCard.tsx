@@ -5,7 +5,7 @@ import { parisTime, seatsLabel } from '@/lib/calendar'
 import { bookingContactLink } from '@/lib/booking-pricing'
 import { coverStyle } from '@/lib/cover-style'
 import { WithEmoji } from './WithEmoji'
-import { Photo } from './Photo'
+import { ActivityStill } from './ActivityStill'
 import { SiteLink } from './SiteLink'
 
 export function canBookSession(session: Pick<CalendarSession, 'priceCents' | 'depositCents' | 'remainingSeats' | 'state'>) {
@@ -37,9 +37,12 @@ export function ActivityCard({ session, day, showBanner = true }: {
       style={{ '--tone-bg': colors.bg, '--tone-fg': colors.fg } as CSSProperties}
     >
       <div className="activity-photo">
-        {session.imageUrl ? <img src={session.imageUrl} alt={session.alt} loading="lazy" style={coverStyle(session.coverX, session.coverY, session.coverZoom)} />
-          : <Photo name={session.image ?? 'atelier-mains'} alt={session.image ? session.alt : ''}
-              sizes="(max-width: 760px) 25vw, 170px" />}
+        <ActivityStill
+          key={session.imageUrl || session.image || 'atelier-mains'}
+          src={session.imageUrl || `/images/${session.image || 'atelier-mains'}-960.webp`}
+          alt={session.alt}
+          style={coverStyle(session.coverX, session.coverY, session.coverZoom)}
+        />
         {showBanner && soldOut ? <p className="sold-out-banner" aria-hidden="true"><span>SOLD OUT</span></p> : null}
       </div>
       <div className="activity-copy">

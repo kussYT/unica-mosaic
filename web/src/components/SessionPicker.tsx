@@ -36,15 +36,19 @@ const compactDuration = (minutes: number | null) => {
 
 const chipSeats = (session: CalendarSession) => {
   if (full(session)) return 'Complet'
-  const custom = session.seatsMessage?.trim()
-  if (custom) return custom.replaceAll('{{places}}', String(session.remainingSeats ?? ''))
-  if (session.remainingSeats == null) return null
-  return session.remainingSeats === 1 ? '1 place' : `${session.remainingSeats} places`
+  if (session.remainingSeats == null) {
+    const custom = session.seatsMessage?.trim()
+    return custom ? custom.replaceAll('{{places}}', '') : null
+  }
+  if (session.remainingSeats <= 0) return 'Complet'
+  if (session.remainingSeats === 1) return '1 place !'
+  if (session.remainingSeats === 2) return 'Plus que 2 places !'
+  return `Encore ${session.remainingSeats} places`
 }
 
 const urgency = (session: CalendarSession) => {
   if (full(session) || session.remainingSeats == null || session.remainingSeats > 2 || session.remainingSeats < 1) return null
-  return session.remainingSeats === 1 ? 'Plus qu’une place !' : 'Plus que 2 places !'
+  return session.remainingSeats === 1 ? '1 place !' : 'Plus que 2 places !'
 }
 
 function ClockIcon() {

@@ -25,4 +25,5 @@
 }
 .lesson-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin: 28px 0; }
 .lesson-grid section { padding: 16px 18px; border-radius: 16px; background: #f8e7ec; color: var(--plum); }
-.lesson-page video, .info-panel video { width: 100%; border-radius: 16px; }
+.lesson-page video, .info-panel video, .scroll-video { width: 100%; border-radius: 16px; background: transparent; display: block; }
+.detail-info .scroll-video { align-self: start; }

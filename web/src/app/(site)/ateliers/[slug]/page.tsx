@@ -10,6 +10,7 @@ import { ArrowLeft, ArrowNorthEast } from '@/components/Icons'
 import { coverStyle } from '@/lib/cover-style'
 import { WithEmoji } from '@/components/WithEmoji'
 import { Photo } from '@/components/Photo'
+import { ScrollVideo } from '@/components/ScrollVideo'
 import { stripeCheckoutConfigured } from '@/lib/stripe'
 import { getPaymentSettings } from '@/lib/payment-settings'
 import { workshopFacts } from '@/data/site'
@@ -130,16 +131,12 @@ export default async function WorkshopPage({ params }: Args) {
           <p><WithEmoji text={workshop.description} /></p>
           {workshop.showPracticalInfo !== false && workshop.detail ? <p>{workshop.detail}</p> : null}
         </div>
-        <aside className="info-panel">
-          {workshop.practicalMediaUrl ? (
+        {workshop.practicalMediaUrl && workshop.practicalMediaKind !== 'image' ? (
+          <ScrollVideo src={workshop.practicalMediaUrl} label={workshop.practicalMediaAlt || `Vidéo de ${workshop.name}`} />
+        ) : <aside className="info-panel">
+          {workshop.practicalMediaKind === 'image' && workshop.practicalMediaUrl ? (
             <figure>
-              {workshop.practicalMediaKind === 'image' ? (
-                <img src={workshop.practicalMediaUrl} alt={workshop.practicalMediaAlt || workshop.name} />
-              ) : (
-                <video controls playsInline preload="none" aria-label={workshop.practicalMediaAlt || `Vidéo de ${workshop.name}`}>
-                  <source src={workshop.practicalMediaUrl} type="video/mp4" />
-                </video>
-              )}
+              <img src={workshop.practicalMediaUrl} alt={workshop.practicalMediaAlt || workshop.name} />
             </figure>
           ) : <h3>Les infos pratiques</h3>}
           <dl>
@@ -170,7 +167,7 @@ export default async function WorkshopPage({ params }: Args) {
             </div>
             )}
           </dl>
-        </aside>
+        </aside>}
       </section>
       {workshop.photos.length > 0 && (
         <section className="section wrap workshop-photos" aria-label="Photos de l’atelier">

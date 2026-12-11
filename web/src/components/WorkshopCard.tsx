@@ -62,7 +62,6 @@ export function WorkshopCard({
           <Photo name={workshop.image} alt={workshop.alt} sizes="(max-width: 700px) 90vw, (max-width: 1000px) 45vw, 25vw" />
         ) : null}
         {workshop.soldOut ? <p className="sold-out-banner" aria-hidden="true"><span>SOLD OUT</span></p> : null}
-        <span className="card-index">0{index + 1}</span>
       </div>
       <div className="card-copy">
         <span className="eyebrow">{workshop.label}</span>

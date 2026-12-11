@@ -8,6 +8,21 @@
   color: var(--pink-dark);
 }
 #studio { scroll-margin-top: 128px; }
+.workshop-card {
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-row: span 4;
+  height: auto;
+}
+.workshop-card .card-copy {
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-row: span 3;
+}
+.workshop-card .card-title,
+.workshop-card-details {
+  align-self: start;
+}
 @media (max-width: 760px) {
   #studio { scroll-margin-top: 96px; }
   .workshop-card .card-title .circle-arrow { display: none; }

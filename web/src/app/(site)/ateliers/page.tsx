@@ -1,12 +1,11 @@
-import { CompactAgenda } from '@/components/CompactAgenda'
+import { WorkshopCalendar } from '@/components/WorkshopCalendar'
 import { WorkshopCatalogueContent } from '@/components/WorkshopCatalogueContent'
+import { resolveEditorial } from '@/data/editorial-content'
 import { getPublicWorkshops, getCalendarSessions } from '@/lib/catalogue'
-import { getPaymentSettings } from '@/lib/payment-settings'
 import '@/styles/agenda.css'
+import '@/styles/calendar.css'
 import { getEditorialData } from '@/lib/editorial'
 import { pageMeta } from '@/lib/meta'
-import { getPayload } from 'payload'
-import config from '@payload-config'
 
 export const metadata = pageMeta(
   'Les ateliers créatifs',
@@ -16,9 +15,28 @@ export const metadata = pageMeta(
 export const dynamic = 'force-dynamic'
 
 export default async function WorkshopsPage() {
-  const payload = await getPayload({ config })
-  const [workshops, sessions, saved, settings] = await Promise.all([
-    getPublicWorkshops(), getCalendarSessions(), getEditorialData('page-ateliers'), getPaymentSettings(payload),
+  const [workshops, sessions, saved, homeSaved] = await Promise.all([
+    getPublicWorkshops(),
+    getCalendarSessions(),
+    getEditorialData('page-ateliers'),
+    getEditorialData('page-accueil'),
   ])
-  return <WorkshopCatalogueContent saved={saved} workshops={workshops} sessions={sessions} agenda={<CompactAgenda sessions={sessions} showDeposit={settings.depositEnabled} />} />
+  const home = resolveEditorial('page-accueil', homeSaved)
+  return (
+    <WorkshopCatalogueContent
+      saved={saved}
+      workshops={workshops}
+      sessions={sessions}
+      agenda={(
+        <WorkshopCalendar
+          sessions={sessions}
+          heading={{
+            eyebrow: home.text('calendarEyebrow'),
+            title: home.text('calendarTitle'),
+            accent: home.text('calendarAccent'),
+          }}
+        />
+      )}
+    />
+  )
 }

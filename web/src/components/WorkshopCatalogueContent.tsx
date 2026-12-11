@@ -33,7 +33,7 @@ export function WorkshopCatalogueContent({ saved, workshops, sessions = [], agen
             <a className="button button-yellow" href="#les-ateliers">
               Trouver mon atelier <span aria-hidden="true"><ArrowDown /></span>
             </a>
-            <a className="text-link workshop-agenda-link" href="#agenda">
+            <a className="text-link workshop-agenda-link" href="#calendrier">
               Voir les prochaines dates
             </a>
           </div>

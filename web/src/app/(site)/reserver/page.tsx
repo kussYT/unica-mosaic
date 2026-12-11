@@ -75,7 +75,7 @@ export default async function ReservePage({ searchParams }: Args) {
       <section className="section wrap booking-page">
         <h1>Date indisponible</h1>
         <p>{error.message}</p>
-        <a className="button" href="/ateliers/#agenda">Voir les autres dates</a>
+        <a className="button" href="/ateliers/#calendrier">Voir les autres dates</a>
       </section>
     )
   }

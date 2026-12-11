@@ -6,7 +6,7 @@ import { privateContactConfig } from '@/lib/private-contact'
 
 export const metadata = pageMeta(
   'Privatisation',
-  'Anniversaire, team building, événement ou EVJF : envoyez une demande à l’atelier UNICA.',
+  'Anniversaire, team building, événement ou EVJF : préparez une demande à l’atelier UNICA.',
 )
 
 export const dynamic = 'force-dynamic'

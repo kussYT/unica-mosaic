@@ -12,7 +12,7 @@ const nav = [
   { href: '/realisations/', key: 'creations' },
   { href: '/ateliers/', key: 'workshops' },
   { href: '/privatisation/', label: 'Privatisation' },
-  { href: '/boutique/', key: 'shop' },
+  { href: '/boutique/', key: 'shop', pending: 'shop' },
   { href: '/#studio', key: 'studio' },
 ] as const
 
@@ -23,7 +23,11 @@ function normalize(pathname: string) {
   return pathname.endsWith('/') ? pathname : `${pathname}/`
 }
 
-export function SiteFrame({ children, savedNavigation = defaultNavigation }: { children: ReactNode; savedNavigation?: EditorialData }) {
+export function SiteFrame({ children, savedNavigation = defaultNavigation, pending = { shop: false, lessons: false } }: {
+  children: ReactNode
+  savedNavigation?: EditorialData
+  pending?: { shop: boolean; lessons: boolean }
+}) {
   const labels = useEditorial('navigation', savedNavigation)
   const pathname = normalize(usePathname() || '/')
   const [open, setOpen] = useState(false)
@@ -95,11 +99,12 @@ export function SiteFrame({ children, savedNavigation = defaultNavigation }: { c
               aria-current={link.href !== '/#studio' && pathname.startsWith(link.href) ? 'page' : undefined}
               onClick={() => setOpen(false)}
             >
-              {('label' in link ? link.label : labels.text(link.key))}
+              {'label' in link ? link.label : labels.text(link.key)}
+              {'pending' in link && pending[link.pending] ? <span className="nav-soon">bientôt</span> : null}
             </SiteLink>
           ))}
           <SiteLink href="/cours-de-mosaique/" aria-current={pathname.startsWith('/cours-de-mosaique/') ? 'page' : undefined} onClick={() => setOpen(false)}>
-            Cours
+            Cours{pending.lessons ? <span className="nav-soon">bientôt</span> : null}
           </SiteLink>
           <SiteLink className="button button-small" href="/contact/" onClick={() => setOpen(false)}>
             {labels.text('contact')} <span aria-hidden="true"><ArrowNorthEast /></span>
@@ -126,7 +131,7 @@ export function SiteFrame({ children, savedNavigation = defaultNavigation }: { c
           <nav aria-label="Navigation de pied de page">
             <SiteLink href="/realisations/">Créations</SiteLink>
             <SiteLink href="/ateliers/">Ateliers</SiteLink>
-            <SiteLink href="/cours-de-mosaique/">Cours</SiteLink>
+            <SiteLink href="/cours-de-mosaique/">Cours{pending.lessons ? <span className="nav-soon">bientôt</span> : null}</SiteLink>
             <SiteLink href="/contact/">Contact</SiteLink>
           </nav>
           <span>{labels.text('footerSignature')}</span>

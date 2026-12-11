@@ -30,11 +30,11 @@ export function ContactForm({ email, privateSend }: { email: string; privateSend
   const requestedPlaces = Number(search.get('places'))
   const places = Number.isSafeInteger(requestedPlaces) && requestedPlaces > 0 ? ` ${requestedPlaces} ${requestedPlaces === 1 ? 'place' : 'places'}` : ''
   const bookingMessage = workshop ? `Je souhaite réserver${places} pour l’atelier « ${workshop} »${date ? ` le ${date}` : ''}.` : undefined
-  const [subject, setSubject] = useState(subjects[0])
+  const initialSubject = requested === 'Atelier en groupe' ? 'Atelier privé' : requested
+  const [subject, setSubject] = useState(initialSubject && subjects.includes(initialSubject) ? initialSubject : subjects[0])
   useEffect(() => {
-    const initial = requested === 'Atelier en groupe' ? 'Atelier privé' : requested
-    if (initial) setSubject(subjects.includes(initial) ? initial : 'Autre envie')
-  }, [requested])
+    if (initialSubject) setSubject(subjects.includes(initialSubject) ? initialSubject : 'Autre envie')
+  }, [initialSubject])
   const [draft, setDraft] = useState('')
   const [ready, setReady] = useState(false)
   const [status, setStatus] = useState('')

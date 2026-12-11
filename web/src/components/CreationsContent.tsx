@@ -13,12 +13,11 @@ export function CreationsContent({ saved, works }: { saved: EditorialData; works
     <div className="works-gallery-page">
       <header data-preview-section="page-creations-0" className="wrap works-heading">
         <h1>{content.text('title')}</h1>
-        <p>{content.text('introduction')}</p>
-        <SiteLink className="text-link" href="/contact/?sujet=Cr%C3%A9ation%20sur%20mesure#formulaire">{content.text('contactLink')}</SiteLink>
+        {works.length > 0 ? <p>{content.text('introduction')}</p> : (
+          <p>Les créations publiées par l’atelier apparaîtront ici.</p>
+        )}
       </header>
-      {works.length > 0 ? <Gallery works={works} /> : (
-        <p className="wrap">Les créations publiées par l’atelier apparaîtront ici.</p>
-      )}
+      {works.length > 0 ? <Gallery works={works} /> : null}
       <EditorialSections sections={content.extraSections} preview="page-creations" />
       <div className="wrap works-contact">
         <SiteLink className="button" href="/contact/?sujet=Cr%C3%A9ation%20sur%20mesure#formulaire">

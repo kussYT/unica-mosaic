@@ -114,7 +114,7 @@ export const editorial = {
     sections: [{ label: 'Cartes et demande', fields: {
       eyebrow: ['Surtitre', 'L’ATELIER POUR VOUS'],
       title: ['Titre', 'Privatisation'],
-      introduction: ['Introduction', 'Choisissez l’occasion, puis envoyez une demande. Cela ne réserve pas une date : Marie vous répond.'],
+      introduction: ['Introduction', 'Choisissez l’occasion, puis préparez votre demande. Cela ne réserve pas une date : le message n’est pas envoyé automatiquement.'],
       anniversaireTitle: ['Carte Anniversaire · titre', 'Anniversaire'],
       anniversaireText: ['Carte Anniversaire · texte', 'Un anniversaire à passer autour de la mosaïque.'],
       anniversairePhoto: ['Carte Anniversaire · photo', 'photo'],

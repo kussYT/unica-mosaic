@@ -20,11 +20,18 @@ export function PrivatisationContent({ saved, email, privateSend }: {
   privateSend: boolean
 }) {
   const content = useEditorial('page-privatisation', saved)
+  const storedIntro = content.text('introduction')
+  const introduction = privateSend
+    ? 'Choisissez l’occasion, puis envoyez votre demande. Cela ne réserve pas une date : Marie vous répond.'
+    : /envoyez/i.test(storedIntro)
+      ? 'Choisissez l’occasion, puis préparez votre demande. Cela ne réserve pas une date : le message n’est pas envoyé automatiquement.'
+      : storedIntro
+  const cardAction = privateSend ? 'Envoyer ma demande' : 'Préparer ma demande'
   return (
     <section className="section wrap privatisation">
       <p className="eyebrow">{content.text('eyebrow')}</p>
       <h1>{content.text('title')}</h1>
-      <p className="privatisation-intro">{content.text('introduction')}</p>
+      <p className="privatisation-intro">{introduction}</p>
       <ul className="privatisation-grid">
         {cards.map((card) => {
           const photo = content.image(card.photo)
@@ -37,7 +44,7 @@ export function PrivatisationContent({ saved, email, privateSend }: {
                 <span>
                   <strong>{content.text(card.title)}</strong>
                   <em>{content.text(card.text)}</em>
-                  <b>Faire une demande</b>
+                  <b>{cardAction}</b>
                 </span>
               </SiteLink>
             </li>
@@ -46,6 +53,11 @@ export function PrivatisationContent({ saved, email, privateSend }: {
       </ul>
       <div id="demande" className="contact-panel">
         <h2>{content.text('formTitle')}</h2>
+        <p className="contact-notice">
+          {privateSend
+            ? 'Le bouton envoie la demande à l’atelier. Cela ne réserve pas une date.'
+            : 'Le bouton prépare la demande dans cette page. Le message n’est pas envoyé automatiquement.'}
+        </p>
         <Suspense fallback={null}>
           <ContactForm email={email} privateSend={privateSend} />
         </Suspense>

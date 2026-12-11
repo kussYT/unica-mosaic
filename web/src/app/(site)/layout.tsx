@@ -14,6 +14,9 @@ import '../../../../src/styles/global.css'
 import '@/styles/editorial.css'
 import '@/styles/activity.css'
 
+import { getPayload } from 'payload'
+
+import config from '@payload-config'
 import { getEditorialData } from '@/lib/editorial'
 import { SiteFrame } from '@/components/SiteFrame'
 
@@ -48,6 +51,20 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
   preload(montserrat600, { as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' })
   preload(cormorant500, { as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' })
   const savedNavigation = await getEditorialData('navigation')
+  const pending = { shop: false, lessons: false }
+  if (process.env.PAYLOAD_SECRET && process.env.DATABASE_URL) {
+    try {
+      const payload = await getPayload({ config })
+      const [lessons, products] = await Promise.all([
+        payload.findGlobal({ slug: 'page-cours', depth: 0 }),
+        payload.find({ collection: 'products', draft: false, depth: 0, limit: 1 }),
+      ])
+      pending.lessons = lessons.published !== true
+      pending.shop = products.totalDocs === 0
+    } catch {
+      // Le menu reste sans mention tant que l’état n’est pas lu.
+    }
+  }
   return (
     <html lang="fr" suppressHydrationWarning>
       <head>
@@ -59,7 +76,7 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
         />
       </head>
       <body>
-        <SiteFrame savedNavigation={savedNavigation}>{children}</SiteFrame>
+        <SiteFrame savedNavigation={savedNavigation} pending={pending}>{children}</SiteFrame>
       </body>
     </html>
   )

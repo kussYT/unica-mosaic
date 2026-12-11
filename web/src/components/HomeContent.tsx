@@ -1,6 +1,6 @@
 'use client'
 
-import { Fragment } from 'react'
+import { Fragment, useLayoutEffect } from 'react'
 import { CallToAction } from '@/components/CallToAction'
 import { ArrowNorthEast, Asterisk } from '@/components/Icons'
 import { HomePaths } from '@/components/HomePaths'
@@ -28,12 +28,15 @@ export function HomeContent({ saved, workshops, sessions }: { saved: EditorialDa
   const content = useEditorial('page-accueil', saved)
   const fullWorkshops = soldOutSlugs(sessions)
   const dateCount = (slug: string) => sessions.filter((session) => session.workshopSlug === slug && session.state !== 'cancelled').length
+  useLayoutEffect(() => {
+    if (window.location.hash !== '#studio') return
+    document.getElementById('studio')?.scrollIntoView()
+  }, [])
   const featured = [...workshops]
     .sort((a, b) => dateCount(b.slug) - dateCount(a.slug) || a.name.localeCompare(b.name, 'fr'))
     .slice(0, 4)
   return (
     <>
-      {!content.hideIntro && <VideoIntro video={content.video('introVideo')} poster={content.image('introPoster')?.url} />}
       <section data-preview-section="page-accueil-0" className="home-hero home-hero-craft wrap">
         <div className="hero-copy">
           <h1>
@@ -45,12 +48,14 @@ export function HomeContent({ saved, workshops, sessions }: { saved: EditorialDa
             <SiteLink className="button" href="/realisations/">
               {content.text('heroLink')} <span aria-hidden="true"><ArrowNorthEast /></span>
             </SiteLink>
+            <SiteLink className="text-link" href="/ateliers/">Les ateliers</SiteLink>
           </div>
         </div>
         <div className="hero-craft-visual">
           <img className="hero-tool hero-tool-nippers" src="/brand/pince-coupe.png" alt="" aria-hidden="true" />
           <img className="hero-tool hero-tool-rollers" src="/brand/pince-roulette.png" alt="" aria-hidden="true" />
           <div className="hero-craft-frame">
+            {!content.hideIntro && <VideoIntro video={content.video('introVideo')} poster={content.image('introPoster')?.url} />}
             <PhotoCarousel
               names={['atelier-mains', 'atelier-partage', 'atelier-table']}
               photos={content.photos('heroPhotos')}
@@ -152,7 +157,7 @@ export function HomeContent({ saved, workshops, sessions }: { saved: EditorialDa
         title: content.text('calendarTitle'),
         accent: content.text('calendarAccent'),
       }} />
-      <section data-preview-section="page-accueil-3" className="studio-section section wrap" id="studio">
+      <section data-preview-section="page-accueil-3" className="studio-section section wrap">
         <div className="studio-image">
           <PhotoCarousel
             names={['lion', 'tortue', 'dalida']}
@@ -163,7 +168,7 @@ export function HomeContent({ saved, workshops, sessions }: { saved: EditorialDa
             startDelayMs={5300}
           />
         </div>
-        <div className="studio-copy">
+        <div className="studio-copy" id="studio">
           <p className="eyebrow">{content.text('studioEyebrow')}</p>
           <h2>
             <EditorialLines text={content.text('studioTitle')} />

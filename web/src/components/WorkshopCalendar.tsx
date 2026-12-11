@@ -152,8 +152,6 @@ export function WorkshopCalendar({ sessions, heading }: {
                             {colors.map((tone) => <i key={tone} style={{ background: toneColors(tone).bg }} />)}
                           </span>
                         ) : null}
-                        {availability === 'open' && colors.length <= 1 ? <span className="calendar-dot" aria-hidden="true" /> : null}
-                        {availability === 'full' ? <small className="calendar-complet">Complet</small> : null}
                       </button>
                     )
                   })}

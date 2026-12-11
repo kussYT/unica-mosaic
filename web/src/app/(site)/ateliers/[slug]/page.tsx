@@ -5,7 +5,7 @@ import { getPayload } from 'payload'
 import config from '@payload-config'
 
 import { canBookSession, reservationLink } from '@/components/ActivityCard'
-import { Agenda } from '@/components/Agenda'
+import { SessionPicker } from '@/components/SessionPicker'
 import { ArrowLeft, ArrowNorthEast } from '@/components/Icons'
 import { coverStyle } from '@/lib/cover-style'
 import { WithEmoji } from '@/components/WithEmoji'
@@ -120,7 +120,7 @@ export default async function WorkshopPage({ params }: Args) {
           </p>
         </div>
       </section>
-      <section className="section wrap detail-info">
+      <section className="section wrap detail-info" id="presentation">
         <div>
           <p className="eyebrow">L’ATELIER EN QUELQUES MOTS</p>
           <h2>
@@ -184,7 +184,7 @@ export default async function WorkshopPage({ params }: Args) {
           </ul>
         </section>
       )}
-      <Agenda sessions={sessions} detail showDeposit={paymentSettings.depositEnabled} />
+      <SessionPicker sessions={sessions} />
       <section className="section wrap other-workshops">
         <h2>
           Encore un peu <em>curieux ?</em>

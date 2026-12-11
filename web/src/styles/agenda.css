@@ -27,3 +27,44 @@
 .lesson-grid section { padding: 16px 18px; border-radius: 16px; background: #f8e7ec; color: var(--plum); }
 .lesson-page video, .info-panel video, .scroll-video { width: 100%; border-radius: 16px; background: transparent; display: block; }
 .detail-info .scroll-video { align-self: start; }
+
+.session-layout { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(280px, .95fr); gap: 36px; align-items: start; }
+.session-month { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 18px; }
+.session-month h3 { font: 500 clamp(36px, 4vw, 52px)/1 var(--serif); letter-spacing: -.04em; }
+.session-nav { display: flex; gap: 8px; }
+.session-nav button { width: 44px; height: 44px; border-radius: 50%; border: 1px solid #59003d33; background: transparent; color: var(--plum); }
+.session-weekdays, .session-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.session-weekdays { margin-bottom: 8px; }
+.session-weekdays span { text-align: center; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #8a6074; }
+.session-day { min-height: 52px; border: 0; border-radius: 16px; background: transparent; color: #b9a3ae; display: grid; place-items: center; align-content: center; padding: 4px; }
+button.session-day { color: var(--plum); cursor: pointer; }
+.session-day b { font: 600 16px/1 var(--sans); }
+.session-day small { font-size: 9px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.session-day.is-open { background: color-mix(in srgb, var(--day-bg) 16%, white); color: var(--day-fg); }
+.session-day.is-selected { background: var(--day-bg); color: var(--day-fg); }
+.session-day.is-full { background: #f3e4ea; color: #9a7b88; }
+.session-day.is-full.is-selected { background: #e7d0d8; color: #6d4c5c; box-shadow: inset 0 0 0 1.5px #9a7b88; }
+.session-card { position: relative; background: #f8e7ec; border-radius: 28px; padding: 28px 26px; color: var(--plum); overflow: hidden; }
+.session-card h3 { font: 500 clamp(28px, 3vw, 40px)/1.1 var(--serif); margin-bottom: 14px; }
+.session-card.is-full h3 { color: #7d5c6a; }
+.session-badge { position: absolute; top: 18px; right: 18px; margin: 0; padding: 6px 12px; border-radius: 999px; background: #59003d; color: #f4e2da; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.session-choices { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.session-choices button { min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid #59003d33; background: transparent; color: var(--plum); }
+.session-choices button[aria-pressed='true'] { background: var(--day-bg); color: var(--day-fg); border-color: transparent; }
+.session-line, .session-name, .session-summary, .session-seats { margin: 0 0 8px; font-size: 14px; }
+.session-name { font-weight: 700; margin-top: 10px; }
+.session-summary { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.session-card .text-link { margin: 4px 0 18px; }
+.session-foot { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin-top: 8px; }
+.session-price { margin: 0; font: 500 36px/1 var(--serif); }
+.session-reserve { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 20px; border-radius: 999px; background: var(--day-bg); color: var(--day-fg); font-size: 14px; font-weight: 700; white-space: nowrap; }
+.session-reserve.is-disabled { background: #e7d0d8; color: #7d5c6a; }
+@media (hover: hover) and (pointer: fine) {
+  .session-nav button:hover, button.session-day.is-open:hover { transform: none; filter: brightness(.97); }
+}
+@media (max-width: 800px) {
+  .session-layout { grid-template-columns: 1fr; gap: 22px; }
+  .session-day { min-height: 48px; border-radius: 14px; }
+  .session-foot { align-items: stretch; flex-direction: column; }
+  .session-reserve { width: 100%; }
+}

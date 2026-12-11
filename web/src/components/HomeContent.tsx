@@ -47,6 +47,7 @@ export function HomeContent({ saved, workshops, sessions }: { saved: EditorialDa
     .slice(0, 4)
   return (
     <>
+      {!content.hideIntro && <VideoIntro video={content.video('introVideo')} poster={content.image('introPoster')?.url} />}
       <section data-preview-section="page-accueil-0" className="home-hero home-hero-craft wrap">
         <div className="hero-copy">
           <h1>
@@ -65,7 +66,6 @@ export function HomeContent({ saved, workshops, sessions }: { saved: EditorialDa
           <img className="hero-tool hero-tool-nippers" src="/brand/pince-coupe.png" alt="" aria-hidden="true" />
           <img className="hero-tool hero-tool-rollers" src="/brand/pince-roulette.png" alt="" aria-hidden="true" />
           <div className="hero-craft-frame">
-            {!content.hideIntro && <VideoIntro video={content.video('introVideo')} poster={content.image('introPoster')?.url} />}
             <PhotoCarousel
               names={['atelier-mains', 'atelier-partage', 'atelier-table']}
               photos={content.photos('heroPhotos')}

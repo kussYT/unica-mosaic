@@ -1,6 +1,9 @@
 # UNICA — Suivi du projet
 Mis à jour le 11 décembre 2026. Lire et mettre à jour ce fichier à chaque intervention. Ne cocher qu'après vérification.
 
+## Audit du 11 décembre
+- [x] Créations vide : plus de consigne pour agrandir une photo, un seul bouton de contact. Boutique et Cours portent « bientôt » tant qu’ils ne sont pas publiés. L’intro ne couvre plus l’accueil. L’ancre « L’univers UNICA » arrive sur « Marie, à l’atelier UNICA ». La privatisation emploie le même verbe que le bouton. Vérifié en production.
+
 ## Navigation
 - [x] La barre reste montée entre les pages, sans rechargement complet, sans glissement et sans saut de scrollbar. Vérifié en production le 11 décembre : bureau 1440 et mobile 390, enchaînement accueil, ateliers, créations, privatisation, boutique, cours, contact. La barre garde 110 px / 84 px, sans translation.
 

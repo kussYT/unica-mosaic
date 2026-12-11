@@ -18,7 +18,7 @@
 .calendar-move:disabled { opacity: .35; }
 .calendar-weekdays, .calendar-row { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; }
 .calendar-weekdays { margin-bottom: 10px; }
-.calendar-weekdays div { text-align: center; font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.calendar-weekdays div { text-align: center; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
 .calendar-row { margin-bottom: 8px; }
 .calendar-pad { position: relative; min-height: 58px; background: transparent; }
 .calendar-pad::before { content: ''; position: absolute; background: var(--pad, #f4cfe0); }

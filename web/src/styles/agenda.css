@@ -40,7 +40,7 @@
 .session-picker .eyebrow { color: var(--plum); letter-spacing: .16em; }
 .session-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; }
 .session-lead { margin: 0; max-width: 36ch; color: #6d4a58; font-size: 15px; }
-.session-count { margin: 22px 0 14px; font-size: 13px; font-weight: 650; color: #6d4a58; }
+.session-count { margin: 22px 0 14px; font-size: 15px; font-weight: 650; color: #6d4a58; }
 .date-arrows { display: flex; gap: 8px; flex: none; margin-top: 8px; }
 .date-arrow {
   width: 42px; height: 42px; padding: 0;
@@ -71,9 +71,9 @@
   padding: 18px 12px 16px;
   box-shadow: 0 8px 18px rgba(89, 0, 61, .06);
 }
-.date-chip span { font-size: 11px; font-weight: 700; letter-spacing: .08em; }
+.date-chip span { font-size: 12px; font-weight: 700; letter-spacing: .06em; }
 .date-chip b { font: 500 48px/1 var(--serif); letter-spacing: -.03em; margin: 10px 0 12px; }
-.date-chip small { margin-top: 12px; max-width: 12ch; font-size: 13px; font-weight: 650; line-height: 1.25; text-align: center; }
+.date-chip small { margin-top: 12px; max-width: 12ch; font-size: 14px; font-weight: 650; line-height: 1.25; text-align: center; }
 .date-chip.is-selected { background: var(--plum); color: var(--cream); border-color: var(--plum); box-shadow: 0 12px 24px rgba(89, 0, 61, .2); }
 .date-chip.is-full { background: #efe8ea; color: #9a868e; border-color: transparent; box-shadow: none; }
 .date-chip.is-full.is-selected { background: #e7dfe2; color: #6e5962; box-shadow: inset 0 0 0 1px rgba(89, 0, 61, .28); }
@@ -95,7 +95,7 @@
 .date-tesserae i:nth-child(2) { width: 14px; height: 14px; background: var(--plum); top: 0; right: 4px; transform: rotate(-8deg); }
 .date-tesserae i:nth-child(3) { width: 12px; height: 12px; background: var(--yellow); bottom: 2px; left: 0; transform: rotate(12deg); }
 .date-tesserae i:nth-child(4) { width: 13px; height: 13px; background: var(--blush); bottom: 0; right: 14px; transform: rotate(-16deg); }
-.date-panel .eyebrow { font-size: 11px; }
+.date-panel .eyebrow { font-size: 12px; }
 .date-panel h3 { font: 500 clamp(30px, 3vw, 40px)/1.05 var(--serif); margin: 6px 0 14px; max-width: 16ch; }
 .date-meta { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 14px; color: #5c3d4a; max-width: none; }
 .date-meta svg { width: 16px; height: 16px; flex: none; color: var(--plum); }

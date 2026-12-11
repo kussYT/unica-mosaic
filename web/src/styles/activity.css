@@ -45,20 +45,20 @@
   box-shadow: 0 10px 22px rgba(35, 0, 25, .28);
 }
 .activity-copy h3 { margin: 3px 0 5px; font: 500 clamp(23px, 3vw, 34px)/1 var(--serif); overflow-wrap: anywhere; }
-.activity-time { margin: 0; font-size: 12px; font-weight: 700; color: var(--plum); }
+.activity-time { margin: 0; font-size: 14px; font-weight: 700; color: var(--plum); }
 .activity-summary {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: hidden;
   margin: 0;
-  font-size: 13px;
+  font-size: 15px;
 }
 .activity-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 12px; margin-top: 6px; }
-.activity-actions a { display: inline-flex; align-items: center; min-height: 44px; font-size: 12px; font-weight: 700; }
+.activity-actions a { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; font-weight: 700; }
 .activity-more { text-decoration: underline; text-underline-offset: 3px; }
 .activity-book { padding: 0 14px; background: var(--plum); color: var(--cream); border-radius: 999px; }
-.activity-actions strong { font-size: 12px; }
+.activity-actions strong { font-size: 14px; }
 @media (max-width: 420px) {
   .activity-card { grid-template-columns: minmax(108px, 34%) minmax(0, 1fr); min-height: 168px; }
   .activity-photo { min-height: 168px; }

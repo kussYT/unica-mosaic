@@ -2,7 +2,7 @@
 Mis à jour le 11 décembre 2026. Lire et mettre à jour ce fichier à chaque intervention. Ne cocher qu'après vérification.
 
 ## Sélecteur de dates
-- [ ] La fiche atelier remplace la pile de cartes par un calendrier mensuel et une carte de la date choisie. La couleur vient du ton de l’atelier. Une date complète reste visible, marquée Complet, sans bouton de réservation.
+- [x] La fiche atelier remplace la pile de cartes par un calendrier mensuel et une carte de la date choisie. La couleur vient du ton de l’atelier. Une date complète reste visible, marquée Complet, sans bouton de réservation. Vérifié sur Recolle, bureau et mobile.
 
 ## Doublons d’ateliers
 - [x] Les fiches statiques Pixel Kids et Numéro de maison ne s’affichent plus dès que Payload a des ateliers. On garde les six ateliers créés par Marie, avec leurs dates et réservations. Vérifié sur la page Ateliers en production.

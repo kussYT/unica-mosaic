@@ -130,8 +130,7 @@ export function BookingForm({
         {quote ? (
           <ul>
             <li>Prix total <strong>{formatEuros(quote.totalCents)}</strong></li>
-            <li>{payingOnSite ? 'À régler sur place' : 'À régler en ligne'} <strong>{formatEuros(payingOnSite ? quote.totalCents : quote.chargeNowCents)}</strong></li>
-            {!payingOnSite && <li>Solde sur place <strong>{formatEuros(quote.balanceAfterCents)}</strong></li>}
+            <li>À régler <strong>{formatEuros(payingOnSite ? quote.totalCents : quote.chargeNowCents)}</strong></li>
           </ul>
         ) : <p>{validQuantity ? 'Le total dépasse la limite autorisée.' : `Choisissez entre 1 et ${session.remainingSeats} places.`}</p>}
       </div>

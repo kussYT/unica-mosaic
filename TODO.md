@@ -1,6 +1,9 @@
 # UNICA — Suivi du projet
 Mis à jour le 11 décembre 2026. Lire et mettre à jour ce fichier à chaque intervention. Ne cocher qu'après vérification.
 
+## Navigation
+- [x] La barre reste montée entre les pages, sans rechargement complet, sans glissement et sans saut de scrollbar. Vérifié en production le 11 décembre : bureau 1440 et mobile 390, enchaînement accueil, ateliers, créations, privatisation, boutique, cours, contact. La barre garde 110 px / 84 px, sans translation.
+
 ## Corrections graphiques du 11 décembre
 - [x] Calendrier d’accueil : la case et la carte prennent le ton Payload de l’atelier. Une date complète est seulement grisée. Deux ateliers le même jour gardent deux pastilles. Tesselles et flèches jaunes conservées. En production.
 - [x] Le bloc Infos pratiques n’est plus affiché. Une vidéo Payload s’affiche seule ; sans vidéo, la colonne disparaît. Recolle garde sa vidéo déjà en ligne. En production.

@@ -23,10 +23,11 @@ function normalize(pathname: string) {
   return pathname.endsWith('/') ? pathname : `${pathname}/`
 }
 
-export function SiteFrame({ children, savedNavigation = defaultNavigation, pending = { shop: false, lessons: false } }: {
+export function SiteFrame({ children, savedNavigation = defaultNavigation, pending = { shop: false, lessons: false }, giftCards = false }: {
   children: ReactNode
   savedNavigation?: EditorialData
   pending?: { shop: boolean; lessons: boolean }
+  giftCards?: boolean
 }) {
   const labels = useEditorial('navigation', savedNavigation)
   const pathname = normalize(usePathname() || '/')
@@ -106,6 +107,11 @@ export function SiteFrame({ children, savedNavigation = defaultNavigation, pendi
           <SiteLink href="/cours-de-mosaique/" aria-current={pathname.startsWith('/cours-de-mosaique/') ? 'page' : undefined} onClick={() => setOpen(false)}>
             Cours{pending.lessons ? <span className="nav-soon">bientôt</span> : null}
           </SiteLink>
+          {giftCards ? (
+            <SiteLink href="/cartes-cadeaux/" aria-current={pathname.startsWith('/cartes-cadeaux/') ? 'page' : undefined} onClick={() => setOpen(false)}>
+              Cartes cadeaux
+            </SiteLink>
+          ) : null}
           <SiteLink className="button button-small" href="/contact/" onClick={() => setOpen(false)}>
             {labels.text('contact')} <span aria-hidden="true"><ArrowNorthEast /></span>
           </SiteLink>
@@ -132,6 +138,7 @@ export function SiteFrame({ children, savedNavigation = defaultNavigation, pendi
             <SiteLink href="/realisations/">Créations</SiteLink>
             <SiteLink href="/ateliers/">Ateliers</SiteLink>
             <SiteLink href="/cours-de-mosaique/">Cours{pending.lessons ? <span className="nav-soon">bientôt</span> : null}</SiteLink>
+            {giftCards ? <SiteLink href="/cartes-cadeaux/">Cartes cadeaux</SiteLink> : null}
             <SiteLink href="/contact/">Contact</SiteLink>
           </nav>
           <span>{labels.text('footerSignature')}</span>

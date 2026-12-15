@@ -29,7 +29,7 @@ import { getStripe, siteUrl } from '@/lib/stripe'
 
 export const GIFT_CARD_PURPOSE = 'gift-card'
 export const GIFT_CARD_SUCCESS_PATH = '/cartes-cadeaux/retour/'
-export const GIFT_CARD_CANCEL_PATH = '/cartes-cadeaux/'
+export const GIFT_CARD_CANCEL_PATH = '/cartes-cadeaux/annulation/?session_id={CHECKOUT_SESSION_ID}'
 
 const UNAVAILABLE = 'Carte indisponible pour ce montant.'
 const SHOP_CLOSED = 'La vente des cartes cadeaux n’est pas ouverte.'
@@ -58,8 +58,10 @@ type GiftCardDoc = {
 
 type GiftShopDoc = {
   enabled?: boolean | null
+  homeHighlight?: boolean | null
   amounts?: Array<{ cents?: number | null }> | null
   validity?: string | null
+  howToUse?: string | null
 }
 
 type CheckoutSession = {
@@ -185,9 +187,8 @@ export async function createGiftCardPurchase(
   const settings = await readShop(payload)
   if (settings.enabled !== true) throw new Error(SHOP_CLOSED)
   const offered = (settings.amounts || []).map((row) => row?.cents).filter((value): value is number => asInt(value) !== null && (value as number) > 0)
-  if (!Number.isSafeInteger(input.amountCents) || input.amountCents < 1 || !offered.includes(input.amountCents)) {
-    throw new Error(AMOUNT_REFUSED)
-  }
+  if (!Number.isSafeInteger(input.amountCents) || input.amountCents < 1) throw new Error(AMOUNT_REFUSED)
+  if (input.kind === 'amount' && !offered.includes(input.amountCents)) throw new Error(AMOUNT_REFUSED)
   if (input.theme !== 'kids' && input.theme !== 'adults') throw new Error('Choisissez l’univers de la carte.')
   if (input.kind !== 'workshop' && input.kind !== 'amount') throw new Error('Choisissez le type de carte.')
   if (input.kind === 'workshop' && !input.workshopId) throw new Error('Choisissez l’atelier couvert par la carte.')
@@ -544,4 +545,172 @@ export async function recordGiftCardDelivery(
     )
     return { id }
   })
+}
+
+export type GiftTheme = 'kids' | 'adults'
+export type GiftKind = 'workshop' | 'amount'
+export type GiftDelivery = 'buyer' | 'recipient'
+
+export type GiftShopPublic = {
+  enabled: boolean
+  homeHighlight: boolean
+  amountsCents: number[]
+  validity: string
+  howToUse: string
+}
+
+export type GiftCardPurchase = {
+  theme: GiftTheme
+  kind: GiftKind
+  workshopSlug: string | null
+  amountCents: number | null
+  fromName: string
+  recipientName: string
+  message: string
+  buyerEmail: string
+  delivery: GiftDelivery
+  recipientEmail: string
+}
+
+export type GiftCardCheckoutStart = {
+  url: string
+}
+
+export const closedGiftShop: GiftShopPublic = {
+  enabled: false,
+  homeHighlight: false,
+  amountsCents: [],
+  validity: '',
+  howToUse: '',
+}
+
+const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+export function isGiftTheme(value: unknown): value is GiftTheme {
+  return value === 'kids' || value === 'adults'
+}
+
+export function isGiftKind(value: unknown): value is GiftKind {
+  return value === 'workshop' || value === 'amount'
+}
+
+export function normalizePurchase(input: unknown): GiftCardPurchase | null {
+  if (!input || typeof input !== 'object') return null
+  const body = input as Record<string, unknown>
+  const fromName = typeof body.fromName === 'string' ? body.fromName.trim() : ''
+  const buyerEmail = typeof body.buyerEmail === 'string' ? body.buyerEmail.trim() : ''
+  const recipientName = typeof body.recipientName === 'string' ? body.recipientName.trim() : ''
+  const recipientEmail = typeof body.recipientEmail === 'string' ? body.recipientEmail.trim() : ''
+  const message = typeof body.message === 'string' ? body.message.trim() : ''
+  const delivery = body.delivery === 'recipient' ? 'recipient' : body.delivery === 'buyer' ? 'buyer' : null
+  const theme = isGiftTheme(body.theme) ? body.theme : null
+  const kind = isGiftKind(body.kind) ? body.kind : null
+  const workshopSlug = typeof body.workshopSlug === 'string' ? body.workshopSlug.trim() : ''
+  const amountCents = typeof body.amountCents === 'number' ? body.amountCents : Number(body.amountCents)
+  if (!theme || !kind || !delivery) return null
+  if (fromName.length < 2 || fromName.length > 80) return null
+  if (!emailPattern.test(buyerEmail) || buyerEmail.length > 200) return null
+  if (message.length > 500) return null
+  if (recipientName.length > 80) return null
+  if (delivery === 'recipient' && !emailPattern.test(recipientEmail)) return null
+  if (kind === 'workshop' && !workshopSlug) return null
+  if (kind === 'amount' && (!Number.isInteger(amountCents) || amountCents < 1)) return null
+  return {
+    theme,
+    kind,
+    workshopSlug: kind === 'workshop' ? workshopSlug : null,
+    amountCents: kind === 'amount' ? amountCents : null,
+    fromName,
+    recipientName,
+    message,
+    buyerEmail,
+    delivery,
+    recipientEmail: delivery === 'recipient' ? recipientEmail : '',
+  }
+}
+
+function centsList(value: unknown): number[] {
+  if (!Array.isArray(value)) return []
+  const amounts = value.flatMap((row) => {
+    const cents = row && typeof row === 'object' && 'cents' in row ? Number((row as { cents: unknown }).cents) : NaN
+    return Number.isInteger(cents) && cents > 0 ? [cents] : []
+  })
+  return [...new Set(amounts)]
+}
+
+export async function readGiftShop(payload: Payload): Promise<GiftShopPublic> {
+  try {
+    const row = await readShop(payload)
+    return {
+      enabled: row.enabled === true,
+      homeHighlight: row.homeHighlight === true,
+      amountsCents: centsList(row.amounts),
+      validity: typeof row.validity === 'string' ? row.validity.trim() : '',
+      howToUse: typeof row.howToUse === 'string' ? row.howToUse.trim() : '',
+    }
+  } catch {
+    return closedGiftShop
+  }
+}
+
+/** Page publique : crée la carte `pending` et la session Stripe du serveur. */
+export async function startGiftCardCheckout(
+  payload: Payload,
+  purchase: GiftCardPurchase,
+  options: { origin: string },
+): Promise<GiftCardCheckoutStart> {
+  let workshopId: number | string | null = null
+  let amountCents = purchase.amountCents
+  if (purchase.kind === 'workshop') {
+    const found = await payload.find({
+      collection: 'workshops',
+      depth: 0,
+      limit: 1,
+      overrideAccess: true,
+      where: { slug: { equals: purchase.workshopSlug || '' } },
+    })
+    const workshop = found.docs[0] as { id?: number | string; priceCents?: number | null } | undefined
+    if (workshop?.id == null) throw new Error('Cet atelier n’est pas proposé en carte cadeau.')
+    workshopId = workshop.id
+    if ((amountCents == null || amountCents < 1) && typeof workshop.priceCents === 'number') amountCents = workshop.priceCents
+  }
+  if (amountCents == null || amountCents < 1) throw new Error(AMOUNT_REFUSED)
+  const created = await createGiftCardPurchase(
+    payload,
+    {
+      theme: purchase.theme,
+      kind: purchase.kind,
+      workshopId,
+      amountCents,
+      buyerName: purchase.fromName,
+      recipientName: purchase.recipientName,
+      fromName: purchase.fromName,
+      deliveryEmail: purchase.delivery === 'recipient' ? purchase.recipientEmail : purchase.buyerEmail,
+      message: purchase.message,
+    },
+    { origin: options.origin },
+  )
+  return { url: created.checkoutUrl }
+}
+
+/** Abandon : la carte reste pending ou passe cancelled. Un paiement déjà reçu n’est pas annulé. */
+export async function abandonGiftCardCheckout(
+  payload: Payload,
+  checkoutSessionId: string,
+): Promise<'unknown' | 'abandoned' | 'paid'> {
+  const id = checkoutSessionId.trim()
+  if (!id) return 'unknown'
+  try {
+    const session = await getStripe().checkout.sessions.retrieve(id)
+    if (session.payment_status === 'paid') {
+      await fulfillGiftCardCheckout(payload, session)
+      return 'paid'
+    }
+    const result = await cancelGiftCardCheckout(payload, session)
+    if ('cancelled' in result && result.cancelled) return 'abandoned'
+    if ('skipped' in result && result.status === 'active') return 'paid'
+    return 'abandoned'
+  } catch {
+    return 'unknown'
+  }
 }

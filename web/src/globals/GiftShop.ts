@@ -21,6 +21,15 @@ export const GiftShop: GlobalConfig = {
       },
     },
     {
+      name: 'homeHighlight',
+      label: 'Mettre en avant sur l’accueil',
+      type: 'checkbox',
+      defaultValue: false,
+      admin: {
+        description: 'Décoché par défaut. L’encart n’apparaît que si la vente est aussi ouverte.',
+      },
+    },
+    {
       name: 'amounts',
       label: 'Montants proposés',
       type: 'array',

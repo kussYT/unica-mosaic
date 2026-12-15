@@ -4,6 +4,7 @@ import type { AdminViewServerProps } from 'payload'
 import { userRole } from '@/access/roles'
 import { DashboardMenu } from './DashboardMenu'
 import { RegistrantsCalendar } from './RegistrantsCalendar'
+import { PaymentReviewAlert } from './PaymentReviewAlert'
 import { ReservationRows } from './ReservationRows'
 
 const actions = [
@@ -26,6 +27,7 @@ export async function MarieDashboard({ payload, user, searchParams }: AdminViewS
   return (
     <section className="unica-admin-home marie-dashboard" aria-labelledby="unica-admin-title">
       <DashboardMenu />
+      <PaymentReviewAlert payload={payload} />
       <header className="marie-dashboard-hero">
         <div>
           <p className="marie-dashboard-today"><time dateTime={now.toISOString()}>{today}</time></p>

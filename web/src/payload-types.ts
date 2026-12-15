@@ -298,6 +298,10 @@ export interface Session {
   capacity?: number | null;
   place?: string | null;
   state: 'scheduled' | 'full' | 'cancelled';
+  /**
+   * Coché quand la date est marquée complète à la main. Elle reste fermée aux nouveaux paiements.
+   */
+  manualFull?: boolean | null;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -640,6 +644,7 @@ export interface SessionsSelect<T extends boolean = true> {
   capacity?: T;
   place?: T;
   state?: T;
+  manualFull?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;

@@ -279,3 +279,15 @@ a[href$="/api/"] {
   align-items: center;
   gap: 0.4rem;
 }
+
+.marie-review-alert {
+  margin: 0 0 1rem;
+  padding: 0.9rem 1rem;
+  border: 2px solid #59003d;
+  border-radius: 0.75rem;
+  background: #ffe14d;
+  color: #59003d;
+}
+.marie-review-alert p { margin: 0.35rem 0; }
+.marie-review-alert ul { margin: 0.4rem 0 0; padding-left: 1.1rem; }
+.marie-review-alert a { color: #59003d; font-weight: 700; }

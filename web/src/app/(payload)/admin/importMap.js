@@ -1,4 +1,5 @@
 import { ReservationMailFilters as ReservationMailFilters_mail } from '../../../components/admin/ReservationMailFilters'
+import { PaymentReviewAlert as PaymentReviewAlert_review, PaymentReviewBanner as PaymentReviewBanner_review } from '../../../components/admin/PaymentReviewAlert'
 import { ReservationClientLink as ReservationClientLink_eacb07888e70e88a3785a23558a32b6b } from '../../../components/admin/ReservationClientLink'
 import { ResendOrderEmail as ResendOrderEmail_renvoi } from '../../../components/admin/ResendEmailControl'
 import { ResendReservationEmail as ResendReservationEmail_renvoi } from '../../../components/admin/ResendEmailControl'
@@ -19,6 +20,8 @@ import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } f
 /** @type import('payload').ImportMap */
 export const importMap = {
   "./components/admin/ReservationMailFilters#ReservationMailFilters": ReservationMailFilters_mail,
+  "./components/admin/PaymentReviewAlert#PaymentReviewAlert": PaymentReviewAlert_review,
+  "./components/admin/PaymentReviewAlert#PaymentReviewBanner": PaymentReviewBanner_review,
   "./components/admin/ReservationClientLink#ReservationClientLink": ReservationClientLink_eacb07888e70e88a3785a23558a32b6b,
   "./components/admin/ResendEmailControl#ResendOrderEmail": ResendOrderEmail_renvoi,
   "./components/admin/ResendEmailControl#ResendReservationEmail": ResendReservationEmail_renvoi,

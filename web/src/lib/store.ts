@@ -1,7 +1,14 @@
 import type { Payload, TypedUser } from 'payload'
 
 import { formatEuros, parisDay, parisTime } from './calendar'
+import { notifyManualConfirmation } from './manual-confirmation'
 import { GiftAmountError, remainderAfterGift } from './gift'
+import {
+  describeGiftQuote,
+  GiftCardUseError,
+  quoteGiftCardForSession,
+  redeemGiftCardAtConfirmation,
+} from './gift-card-admin'
 
 export class StoreInputError extends Error {}
 
@@ -85,7 +92,8 @@ export async function createStoreReservation(payload: Payload, user: TypedUser, 
   if (!firstName) throw new StoreInputError('Renseignez le prénom.')
   if (emailRaw && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailRaw)) throw new StoreInputError('Vérifiez l’adresse e-mail.')
   const paidCents = eurosToCents(field(form, 'paid'))
-  const giftCents = eurosToCents(field(form, 'gift'))
+  const manualGiftCents = eurosToCents(field(form, 'gift'))
+  const giftCode = field(form, 'giftCardCode', 80)
   const staffNote = field(form, 'note', 2000)
   const typedTotal = field(form, 'total')
   const { docs: [date] } = await payload.find({
@@ -99,20 +107,68 @@ export async function createStoreReservation(payload: Payload, user: TypedUser, 
   }
   const price = typeof workshop.priceCents === 'number' ? workshop.priceCents : null
   const totalCents = typedTotal ? eurosToCents(typedTotal) : price != null ? price * participants : paidCents
+  let quote: Awaited<ReturnType<typeof quoteGiftCardForSession>> | null = null
+  if (giftCode) {
+    try {
+      quote = await quoteGiftCardForSession(payload, user, {
+        sessionId: session,
+        code: giftCode,
+        totalCents,
+        paidCents,
+        manualGiftCents,
+        rateKey: String(user.id),
+      })
+    } catch (error) {
+      throw new StoreInputError(error instanceof GiftCardUseError ? error.message : 'Ce code n’est pas utilisable.')
+    }
+  }
+  const cardCents = quote?.applicableCents ?? 0
+  const giftCents = manualGiftCents + cardCents
   let balanceCents: number
   try {
     balanceCents = remainderAfterGift(totalCents, paidCents, giftCents)
   } catch (error) {
     throw new StoreInputError(error instanceof GiftAmountError ? error.message : 'Les montants ne peuvent pas être négatifs.')
   }
-  await payload.create({
+  const reservationData = {
+    session, participants, firstName, lastName: lastName || undefined, email: emailRaw || undefined, phone: field(form, 'phone') || undefined,
+    status: 'confirmed' as const, origin: 'manual' as const, paymentStatus: 'unpaid' as const,
+    totalCents, paidCents, giftCents, balanceCents,
+    staffNote: staffNote || undefined,
+  }
+  const created = await payload.create({
     collection: 'reservations', user, overrideAccess: false, depth: 0,
-    data: { session, participants, firstName, lastName: lastName || undefined, email: emailRaw || undefined, phone: field(form, 'phone') || undefined,
-      status: 'confirmed', origin: 'manual', paymentStatus: 'unpaid', totalCents, paidCents, giftCents, balanceCents,
-      staffNote: staffNote || undefined },
+    context: quote ? { holdConfirmationEmail: true } : undefined,
+    data: quote ? { ...reservationData, giftCard: quote.cardId, giftCardCents: cardCents } as typeof reservationData : reservationData,
   })
-  const giftNote = giftCents > 0 ? ` Bon cadeau : ${formatEuros(giftCents)}.` : ''
-  return `La réservation est confirmée.${giftNote} Reste à payer : ${formatEuros(balanceCents)}.`
+  if (quote) {
+    try {
+      await redeemGiftCardAtConfirmation(payload, {
+        cardId: quote.cardId,
+        cents: cardCents,
+        reservationId: created.id,
+      })
+    } catch (error) {
+      await payload.delete({
+        collection: 'reservations', id: created.id, user, overrideAccess: false,
+        context: { skipCapacityGuard: true, holdConfirmationEmail: true },
+      }).catch(() => undefined)
+      throw new StoreInputError(error instanceof GiftCardUseError || error instanceof StoreInputError
+        ? error.message
+        : 'La carte n’a pas été débitée. La réservation n’a pas été conservée.')
+    }
+    await notifyManualConfirmation({
+      doc: created,
+      operation: 'create',
+      req: { payload },
+    })
+  }
+  const giftNote = manualGiftCents > 0 ? ` Bon cadeau : ${formatEuros(manualGiftCents)}.` : ''
+  const cardNote = quote ? ` ${describeGiftQuote(quote)}` : ''
+  const due = balanceCents === 0
+    ? ' Rien à encaisser.'
+    : ` Reste à payer : ${formatEuros(balanceCents)}.`
+  return `La réservation est confirmée.${giftNote}${cardNote}${quote ? '' : due}`
 }
 
 /** Complète l’adresse d’une réservation déjà enregistrée. L’envoi part ensuite, une seule fois. */

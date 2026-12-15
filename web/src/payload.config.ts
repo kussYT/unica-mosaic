@@ -10,11 +10,13 @@ import { Appearances } from './collections/Appearances'
 import { EditorialPages } from './collections/EditorialPages'
 import { Courriers } from './globals/Courriers'
 import { CoursPage } from './globals/CoursPage'
+import { GiftShop } from './globals/GiftShop'
 import { ReservationSettings } from './globals/ReservationSettings'
 import { Media } from './collections/Media'
 import { Orders } from './collections/Orders'
 import { Products } from './collections/Products'
 import { Realisations } from './collections/Realisations'
+import { GiftCards } from './collections/GiftCards'
 import { Reservations } from './collections/Reservations'
 import { Sessions } from './collections/Sessions'
 import { Users } from './collections/Users'
@@ -68,8 +70,8 @@ export default buildConfig({
       titleSuffix: '— UNICA',
     },
   },
-  collections: [Users, Media, Workshops, Sessions, Reservations, Realisations, Products, Orders, Appearances],
-  globals: [...EditorialPages, Courriers, ReservationSettings, CoursPage],
+  collections: [Users, Media, Workshops, Sessions, Reservations, Realisations, Products, Orders, Appearances, GiftCards],
+  globals: [...EditorialPages, Courriers, ReservationSettings, CoursPage, GiftShop],
   i18n: {
     supportedLanguages: { fr },
     fallbackLanguage: 'fr',

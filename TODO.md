@@ -1,5 +1,10 @@
 # UNICA — Suivi du projet
-Mis à jour le 12 décembre 2026. Lire et mettre à jour ce fichier à chaque intervention. Ne cocher qu'après vérification.
+Mis à jour le 15 décembre 2026. Lire et mettre à jour ce fichier à chaque intervention. Ne cocher qu'après vérification.
+
+## Cartes cadeaux — back-office (branche locale, pas en production)
+- [ ] Rubrique Payload « Cartes cadeaux » : liste, recherche par code ou nom, montants en euros stockés en centimes, validité, historique, PDF (téléchargement et renvoi sans nouveau code), saisie d’une vente à l’atelier et d’une carte déjà vendue, échecs d’envoi, réglages (montants, types, conditions, durée, vente publique éteinte par défaut).
+- [ ] Réservation en magasin : « J’ai une carte cadeau », vérification sans débit, débit seulement à la confirmation, bon cadeau manuel conservé. Ligne « Carte cadeau » dans le récap seulement si un code est confirmé.
+- [ ] PDF et e-mail de carte : branchement encore explicite (`gift-card-delivery.ts`), aucun envoi réel dans ce tour. Débit SQL prêt dans `redeemGiftCardAtConfirmation`, à fusionner avec le débit atomique du backend s’il arrive sous un autre nom.
 
 ## Confirmation manuelle — 15 décembre
 - [x] Une réservation manuelle confirmée envoie la confirmation client (et la notification atelier, comme le renvoi déjà en place), sans nouvel envoi si les cases sont déjà cochées. Bouton « Renvoyer l’e-mail » valable aussi sans paiement en ligne. Les anciennes réservations manuelles non envoyées n’ont pas été relancées. Aperçu accepté par Resend (200, `01a27a0b-c887-7bdc-95dc-1dd4567e3b0f`) vers l’adresse de test seulement. En production le 15 décembre.

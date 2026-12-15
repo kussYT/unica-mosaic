@@ -45,6 +45,8 @@ export async function sendBookingEmails(
     balanceCents: number
     totalCents?: number | null
     giftCents?: number | null
+    /** Présent seulement si un code de carte a été confirmé. Le bon cadeau manuel reste dans giftCents. */
+    giftCardCents?: number | null
     practicalInfo?: string | null
     place?: string | null
     phone?: string | null
@@ -189,6 +191,20 @@ export const giftMailLine = (giftCents?: number | null): MailRow | null =>
     ? { label: 'Bon cadeau', value: formatMoney(giftCents) }
     : null
 
+/** Sans code confirmé, une seule ligne « Bon cadeau » comme avant. */
+export function giftCoverageRows(giftCents?: number | null, giftCardCents?: number | null): MailRow[] {
+  const card = typeof giftCardCents === 'number' && giftCardCents > 0 ? giftCardCents : 0
+  if (card <= 0) {
+    const line = giftMailLine(giftCents)
+    return line ? [line] : []
+  }
+  const totalGift = typeof giftCents === 'number' && giftCents > 0 ? giftCents : card
+  const manual = Math.max(0, totalGift - card)
+  const rows: MailRow[] = [{ label: 'Carte cadeau', value: formatMoney(card) }]
+  if (manual > 0) rows.push({ label: 'Bon cadeau', value: formatMoney(manual) })
+  return rows
+}
+
 const bookingRows = (args: {
   workshopTitle: string
   whenLabel: string
@@ -198,16 +214,18 @@ const bookingRows = (args: {
   balanceCents: number
   totalCents?: number | null
   giftCents?: number | null
+  giftCardCents?: number | null
 }): MailRow[] => {
-  const gift = giftMailLine(args.giftCents)
-  const total = args.totalCents ?? args.paidCents + args.balanceCents + (gift ? args.giftCents ?? 0 : 0)
+  const coverage = giftCoverageRows(args.giftCents, args.giftCardCents)
+  const giftApplied = typeof args.giftCents === 'number' && args.giftCents > 0 ? args.giftCents : 0
+  const total = args.totalCents ?? args.paidCents + args.balanceCents + giftApplied
   return [
     { label: 'Atelier', value: clean(args.workshopTitle) },
     { label: 'Date et horaires', value: clean(args.whenLabel) },
     { label: 'Lieu', value: lieuValue(args.place) },
     { label: 'Participants', value: String(args.participants) },
     ...(args.paidCents > 0 ? [{ label: 'Déjà payé', value: formatMoney(args.paidCents) }] : []),
-    ...(gift ? [gift] : []),
+    ...coverage,
     ...(args.balanceCents > 0 ? [{ label: 'Reste à payer', value: formatMoney(args.balanceCents), emphasis: true }] : []),
     ...(total > 0 ? [{ label: 'Total', value: formatMoney(total) }] : []),
   ]
@@ -237,12 +255,14 @@ function bookingFacts(args: {
   balanceCents: number
   totalCents?: number | null
   giftCents?: number | null
+  giftCardCents?: number | null
   practicalInfo?: string | null
   place?: string | null
   reservationId?: number | string | null
 }) {
-  const gift = giftMailLine(args.giftCents)
-  const total = args.totalCents ?? args.paidCents + args.balanceCents + (gift ? args.giftCents ?? 0 : 0)
+  const coverage = giftCoverageRows(args.giftCents, args.giftCardCents)
+  const giftApplied = typeof args.giftCents === 'number' && args.giftCents > 0 ? args.giftCents : 0
+  const total = args.totalCents ?? args.paidCents + args.balanceCents + giftApplied
   const lines = [
     args.reservationId ? `Référence : ${args.reservationId}` : '',
     `Prénom : ${clean(args.firstName)}`,
@@ -253,7 +273,7 @@ function bookingFacts(args: {
     `Participants : ${args.participants}`,
     total > 0 ? `Montant total : ${formatMoney(total)}` : '',
     args.paidCents > 0 ? `Déjà payé : ${formatMoney(args.paidCents)}` : '',
-    gift ? `Bon cadeau : ${gift.value}` : '',
+    ...coverage.map((row) => `${row.label} : ${row.value}`),
     args.balanceCents > 0 ? `Solde restant : ${formatMoney(args.balanceCents)}` : '',
   ].filter(Boolean)
   const practical = args.practicalInfo ? clean(args.practicalInfo) : ''

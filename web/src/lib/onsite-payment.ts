@@ -26,7 +26,8 @@ export async function collectOnSitePayment(payload: PayloadRequest['payload'], i
     return { status: 200, message: 'Le paiement sur place est déjà enregistré.' }
   }
   const total = reservation.totalCents ?? 0
-  if (!Number.isInteger(total) || total < 1) {
+  const gift = reservation.giftCents ?? 0
+  if (!Number.isInteger(total) || total < 1 || !Number.isInteger(gift) || gift < 0 || gift > total) {
     return { status: 409, message: 'Le montant total n’est pas confirmé. Rien n’a été marqué comme encaissé.' }
   }
   await payload.update({
@@ -35,7 +36,7 @@ export async function collectOnSitePayment(payload: PayloadRequest['payload'], i
     overrideAccess: true,
     context: { skipCapacityGuard: true },
     data: {
-      paidCents: total,
+      paidCents: total - gift,
       paymentStatus: 'paid',
       adminNote: [reservation.adminNote, 'Encaissement sur place confirmé.'].filter(Boolean).join('\n'),
     },

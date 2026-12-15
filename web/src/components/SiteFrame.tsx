@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react'
 import { useEditorial } from './LiveEditorial'
 import type { EditorialData } from '@/data/editorial-content'
 import { ArrowNorthEast } from './Icons'
+import { SocialIcons, safeSocialUrl } from './SocialIcons'
 import { SiteLink } from './SiteLink'
 import { usePathname } from 'next/navigation'
 
@@ -134,6 +135,7 @@ export function SiteFrame({ children, savedNavigation = defaultNavigation, pendi
             <SiteLink href="/cours-de-mosaique/">Cours{pending.lessons ? <span className="nav-soon">bientôt</span> : null}</SiteLink>
             <SiteLink href="/contact/">Contact</SiteLink>
           </nav>
+          <SocialIcons instagram={safeSocialUrl(labels.text('instagram'))} facebook={safeSocialUrl(labels.text('facebook'))} />
           <span>{labels.text('footerSignature')}</span>
         </div>
       </footer>

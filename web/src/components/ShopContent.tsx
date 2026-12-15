@@ -6,6 +6,7 @@ import { formatEuros } from '@/lib/calendar'
 import type { getPublishedProducts } from '@/lib/products'
 import { useEditorial } from '@/components/LiveEditorial'
 import type { EditorialData } from '@/data/editorial-content'
+import { appliedCover } from '@/lib/cover-style'
 
 export function ShopContent({ saved, products }: { saved: EditorialData; products: Awaited<ReturnType<typeof getPublishedProducts>> }) {
   const content = useEditorial('page-boutique', saved)
@@ -22,7 +23,7 @@ export function ShopContent({ saved, products }: { saved: EditorialData; product
           {products.map((product) => (
             <li key={product.id}>
               <Link href={`/boutique/${product.slug}/`} className="shop-card">
-                {product.photos[0] && <img src={product.photos[0].url} alt={product.photos[0].alt} loading="lazy" />}
+                {product.photos[0] && <img src={product.photos[0].url} alt={product.photos[0].alt} loading="lazy" style={appliedCover(product.photos[0])} />}
                 <div>
                   <h2>{product.title}</h2>
                   <p>{formatEuros(product.priceCents)}{product.stock === 0 ? ' · Épuisé' : ''}</p>

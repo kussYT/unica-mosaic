@@ -3,6 +3,7 @@ import { getPayload } from 'payload'
 import config from '@payload-config'
 import { workshops as staticWorkshops } from '@/data/site'
 import { effectiveCalendarState, getRemainingSeatsBySessionIds } from '@/lib/availability'
+import { framesMap } from '@/lib/cover-style'
 import type { CalendarSession } from '@/lib/calendar'
 
 export type PublicWorkshop = {
@@ -15,13 +16,14 @@ export type PublicWorkshop = {
   alt: string
   image: string | null
   imageUrl: string | null
-  photos: { url: string; alt: string }[]
+  photos: { url: string; alt: string; x?: number; y?: number; zoom?: number }[]
   coverX: number
   coverY: number
   coverZoom: number
   homeDisplay: 'image' | 'carousel'
   tone: string
   priceCents: number | null
+  priceUnit: 'person' | 'duo'
   depositCents: number | null
   durationMinutes: number | null
   practicalInfo: string | null
@@ -72,6 +74,7 @@ const staticCatalogue = (): PublicWorkshop[] =>
     homeDisplay: 'image',
     tone: workshop.tone,
     priceCents: null,
+    priceUnit: 'person',
     depositCents: null,
     durationMinutes: null,
     practicalInfo: null,
@@ -117,9 +120,12 @@ export async function getPublicWorkshops(): Promise<PublicWorkshop[]> {
     const fromPayload: PublicWorkshop[] = []
     for (const doc of result.docs) {
       if (doc._status === 'draft') continue
+      const galleryFrames = framesMap((doc as { galleryFrames?: unknown }).galleryFrames)
       const photos = (doc.gallery ?? []).flatMap((item) => {
         const photo = mediaUrl(item)
-        return photo ? [photo] : []
+        if (!photo) return []
+        const id = typeof item === 'object' && item && 'id' in item ? String(item.id) : ''
+        return [{ ...photo, ...galleryFrames[id] }]
       })
       const cover = mediaUrl(doc.cover)
       const first = cover ?? photos[0]
@@ -141,6 +147,7 @@ export async function getPublicWorkshops(): Promise<PublicWorkshop[]> {
         homeDisplay: doc.homeDisplay === 'carousel' ? 'carousel' : 'image',
         tone: doc.tone || current?.tone || tones[doc.slug] || 'pink',
         priceCents: typeof doc.priceCents === 'number' ? doc.priceCents : null,
+        priceUnit: doc.priceUnit === 'duo' ? 'duo' : 'person',
         depositCents: typeof doc.depositCents === 'number' ? doc.depositCents : null,
         durationMinutes: typeof doc.durationMinutes === 'number' ? doc.durationMinutes : null,
         practicalInfo: doc.practicalInfo || null,
@@ -181,6 +188,7 @@ export async function getCalendarSessions(slug?: string): Promise<CalendarSessio
       alt: workshop?.alt || session.workshopTitle,
       tone: workshop?.tone || 'pink',
       priceCents: workshop?.priceCents ?? null,
+      priceUnit: workshop?.priceUnit === 'duo' ? 'duo' : 'person',
       depositCents: workshop?.depositCents ?? null,
       durationMinutes: workshop?.durationMinutes ?? null,
       seatsMessage: workshop?.seatsMessage ?? null,

@@ -6,6 +6,7 @@ import { ContactForm } from '@/components/ContactForm'
 import { SiteLink } from '@/components/SiteLink'
 import { useEditorial } from '@/components/LiveEditorial'
 import type { EditorialData } from '@/data/editorial-content'
+import { appliedCover } from '@/lib/cover-style'
 
 const cards = [
   { subject: 'Anniversaire', title: 'anniversaireTitle', text: 'anniversaireText', photo: 'anniversairePhoto', placeholder: '/media/privatisation-anniversaire.svg' },
@@ -39,7 +40,7 @@ export function PrivatisationContent({ saved, email, privateSend }: {
             <li key={card.subject}>
               <SiteLink className="privatisation-card" href={`/privatisation/?sujet=${encodeURIComponent(card.subject)}#demande`}>
                 {photo
-                  ? <img src={photo.url} alt={photo.alt} />
+                  ? <img src={photo.url} alt={photo.alt} style={appliedCover(photo)} />
                   : <img src={card.placeholder} alt="" />}
                 <span>
                   <strong>{content.text(card.title)}</strong>

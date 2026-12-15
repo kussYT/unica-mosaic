@@ -2,6 +2,7 @@ import { getPayload } from 'payload'
 
 import config from '@payload-config'
 import { works } from '@/data/site'
+import { framesMap } from '@/lib/cover-style'
 
 export type GalleryImage = {
   key: string
@@ -13,6 +14,9 @@ export type GalleryImage = {
   preview: string
   width?: number
   height?: number
+  x?: number
+  y?: number
+  zoom?: number
 }
 
 const fallback: GalleryImage[] = works.map((work) => ({
@@ -34,12 +38,16 @@ export async function getPublicRealisations(): Promise<GalleryImage[]> {
       draft: false,
       depth: 1,
       pagination: false,
-      sort: ['displayOrder', 'id'],
+      sort: '-createdAt',
     })
-    const images = docs.flatMap((work) => (work.photos ?? []).flatMap((photo, index) => {
-      if (typeof photo !== 'object' || !photo.url || !photo.mimeType?.startsWith('image/')) return []
+    const images = docs.flatMap((work) => {
+      const frames = framesMap((work as { photosFrames?: unknown }).photosFrames)
+      const photo = (work.photos ?? []).find((item) => (
+        typeof item === 'object' && Boolean(item.url) && Boolean(item.mimeType?.startsWith('image/'))
+      ))
+      if (!photo || typeof photo !== 'object' || !photo.url) return []
       return [{
-        key: `${work.id}-${index}`,
+        key: String(work.id),
         title: work.title,
         description: work.description,
         alt: photo.alt,
@@ -47,8 +55,9 @@ export async function getPublicRealisations(): Promise<GalleryImage[]> {
         preview: photo.url,
         width: photo.width ?? undefined,
         height: photo.height ?? undefined,
+        ...frames[String(photo.id)],
       }]
-    }))
+    })
     return images
   } catch (error) {
     console.error('Galerie Payload indisponible, conservation des photos du site.', error)

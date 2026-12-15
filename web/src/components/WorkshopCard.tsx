@@ -1,4 +1,4 @@
-import { formatDuration, formatEuros } from '@/lib/calendar'
+import { formatDuration, formatEuros, priceUnitSuffix } from '@/lib/calendar'
 import { coverStyle } from '@/lib/cover-style'
 
 import { WithEmoji } from './WithEmoji'
@@ -19,8 +19,9 @@ type CardWorkshop = {
   coverY?: number
   coverZoom?: number
   homeDisplay?: 'image' | 'carousel'
-  photos?: { url: string; alt: string }[]
+  photos?: { url: string; alt: string; x?: number; y?: number; zoom?: number }[]
   priceCents?: number | null
+  priceUnit?: 'person' | 'duo' | null
   durationMinutes?: number | null
   soldOut?: boolean
 }
@@ -38,7 +39,7 @@ export function WorkshopCard({
   const carousel = rotating && workshop.homeDisplay !== 'image' ? rotatingImages[workshop.slug] : null
   const gallery = workshop.homeDisplay === 'carousel' ? (workshop.photos ?? []).filter((photo) => photo.url) : []
   const details = showDetails
-    ? [workshop.priceCents != null ? formatEuros(workshop.priceCents) : '', workshop.durationMinutes ? formatDuration(workshop.durationMinutes) : ''].filter(Boolean)
+    ? [workshop.priceCents != null ? `${formatEuros(workshop.priceCents)} ${priceUnitSuffix(workshop.priceUnit)}` : '', workshop.durationMinutes ? formatDuration(workshop.durationMinutes) : ''].filter(Boolean)
     : []
   return (
     <SiteLink className={`workshop-card tone-${workshop.tone}`} href={`/ateliers/${workshop.slug}/`}>
@@ -46,7 +47,7 @@ export function WorkshopCard({
         {gallery.length > 1 ? (
           <PhotoCarousel
             names={[]}
-            photos={gallery.map((photo) => ({ url: photo.url, alt: photo.alt }))}
+            photos={gallery.map((photo) => ({ url: photo.url, alt: photo.alt, x: photo.x, y: photo.y, zoom: photo.zoom }))}
             alt={workshop.alt}
           />
         ) : workshop.imageUrl ? (

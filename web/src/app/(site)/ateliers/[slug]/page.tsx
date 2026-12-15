@@ -3,14 +3,15 @@ import { notFound } from 'next/navigation'
 import { canBookSession, reservationLink } from '@/components/ActivityCard'
 import { SessionPicker } from '@/components/SessionPicker'
 import { ArrowLeft, ArrowNorthEast } from '@/components/Icons'
-import { coverStyle } from '@/lib/cover-style'
+import { appliedCover, coverStyle } from '@/lib/cover-style'
 import { WithEmoji } from '@/components/WithEmoji'
 import { Photo } from '@/components/Photo'
 import { SiteLink } from '@/components/SiteLink'
 import { ScrollVideo } from '@/components/ScrollVideo'
 import { stripeCheckoutConfigured } from '@/lib/stripe'
 import { workshopFacts } from '@/data/site'
-import { formatDuration, formatEuros, getPublicWorkshops, getCalendarSessions } from '@/lib/catalogue'
+import { formatDuration, formatEuros, priceUnitSuffix } from '@/lib/calendar'
+import { getPublicWorkshops, getCalendarSessions } from '@/lib/catalogue'
 import { pageMeta } from '@/lib/meta'
 import '@/styles/agenda.css'
 
@@ -54,7 +55,7 @@ export default async function WorkshopPage({ params }: Args) {
   const workshop = workshops.find((item) => item.slug === slug)
   if (!workshop) notFound()
   const sessions = await getCalendarSessions(slug)
-  const price = workshop.priceCents == null ? 'À confirmer' : formatEuros(workshop.priceCents)
+  const price = workshop.priceCents == null ? 'À confirmer' : `${formatEuros(workshop.priceCents)} ${priceUnitSuffix(workshop.priceUnit)}`
   const facts = workshopFacts[slug]
   const minutes = workshop.durationMinutes ?? facts?.durationMinutes
   const duration = minutes == null ? null : formatDuration(minutes)
@@ -109,11 +110,11 @@ export default async function WorkshopPage({ params }: Args) {
               </p>
             </>
           )}
-          <p className="quiet-note">
-            {workshop.priceCents == null
-              ? 'La réservation en ligne s’ouvre dès que le tarif est confirmé.'
-              : checkoutAvailable ? 'Les places ne sont retenues qu’après démarrage du paiement Stripe.' : 'La réservation en ligne est actuellement indisponible.'}
-          </p>
+          {workshop.priceCents == null ? (
+            <p className="quiet-note">La réservation en ligne s’ouvre dès que le tarif est confirmé.</p>
+          ) : !checkoutAvailable ? (
+            <p className="quiet-note">La réservation en ligne est actuellement indisponible.</p>
+          ) : null}
         </div>
       </section>
       <section className={`section wrap detail-info${practicalVideo ? '' : ' is-text'}`} id="presentation">
@@ -136,7 +137,7 @@ export default async function WorkshopPage({ params }: Args) {
             {workshop.photos.map((photo) => (
               <li key={photo.url}>
                 <a href={photo.url}>
-                  <img src={photo.url} alt={photo.alt || workshop.name} />
+                  <img src={photo.url} alt={photo.alt || workshop.name} style={appliedCover(photo)} />
                 </a>
               </li>
             ))}

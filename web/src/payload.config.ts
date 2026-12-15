@@ -20,6 +20,7 @@ import { Sessions } from './collections/Sessions'
 import { Users } from './collections/Users'
 import { Workshops } from './collections/Workshops'
 import { databaseTargetError } from './lib/database-target'
+import { IMAGE_MAX_BYTES, IMAGE_REQUEST_LIMIT_BYTES } from './lib/optimize-upload'
 import { migrations } from './migrations'
 
 const filename = fileURLToPath(import.meta.url)
@@ -88,5 +89,11 @@ export default buildConfig({
     prodMigrations: migrations,
   }),
   sharp,
+  upload: {
+    abortOnLimit: true,
+    responseOnLimit: 'Ce fichier dépasse 50 Mo. Réduisez la photo avant de l’importer. Les vidéos restent limitées à 30 Mo.',
+    limits: { fileSize: IMAGE_MAX_BYTES },
+    requestSizeLimit: IMAGE_REQUEST_LIMIT_BYTES,
+  },
   plugins: [],
 })

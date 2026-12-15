@@ -17,6 +17,7 @@ export type CalendarSession = {
   alt: string
   tone: string
   priceCents: number | null
+  priceUnit: 'person' | 'duo'
   depositCents: number | null
   durationMinutes: number | null
   seatsMessage: string | null
@@ -117,6 +118,8 @@ export const dayAvailability = (
   })
   return hasOpen ? 'open' : 'full'
 }
+
+export const priceUnitSuffix = (unit: string | null | undefined) => (unit === 'duo' ? '/ duo' : '/ personne')
 
 export const dayStatusLabel = (availability: DayAvailability, count: number) => {
   if (availability === 'none') return 'aucun atelier'

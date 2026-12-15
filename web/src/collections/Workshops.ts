@@ -133,6 +133,15 @@ export const Workshops: CollectionConfig = {
       hasMany: true,
     },
     {
+      name: 'galleryFrame',
+      type: 'ui',
+      admin: {
+        components: { Field: './components/admin/PhotoFrame#PhotoFrame' },
+        custom: { ratio: 16 / 10, many: true },
+      },
+    },
+    { name: 'galleryFrames', type: 'json', admin: { hidden: true } },
+    {
       name: 'priceCents',
       label: 'Tarif total',
       type: 'number',
@@ -143,6 +152,19 @@ export const Workshops: CollectionConfig = {
           Field: './components/admin/EurosField#EurosField',
           Cell: './components/admin/EurosField#EurosCell',
         },
+      },
+    },
+    {
+      name: 'priceUnit',
+      label: 'Unité du prix',
+      type: 'select',
+      defaultValue: 'person',
+      options: [
+        { label: 'Par personne', value: 'person' },
+        { label: 'Par duo', value: 'duo' },
+      ],
+      admin: {
+        description: 'Le montant reste le même. Le site affiche « / personne » ou « / duo » à côté du prix.',
       },
     },
     {

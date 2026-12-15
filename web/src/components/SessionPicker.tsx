@@ -8,6 +8,7 @@ import {
   dayLabel,
   parisDay,
   parisTime,
+  priceUnitSuffix,
   type CalendarSession,
 } from '@/lib/calendar'
 
@@ -176,7 +177,7 @@ export function SessionPicker({ sessions }: { sessions: CalendarSession[] }) {
             {selected.priceCents != null ? (
               <p className="date-price">
                 <b>{priceLabel(selected.priceCents)}</b>
-                <span>/ personne</span>
+                <span>{priceUnitSuffix(selected.priceUnit)}</span>
               </p>
             ) : null}
             {scarce ? <p className="date-urgency">{scarce}</p> : null}

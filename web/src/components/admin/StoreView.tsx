@@ -26,9 +26,9 @@ export async function StoreView({ payload, user, searchParams }: AdminViewServer
   ])
   const stocks = await getProductStocks(payload, products.docs.map(({ id }) => id))
   const sessions = dates
-    .flatMap(({ id, workshopTitle, startsAt, endsAt, remainingSeats }) => (
+    .flatMap(({ id, workshopTitle, startsAt, endsAt, remainingSeats, priceCents }) => (
       remainingSeats != null && remainingSeats > 0
-        ? [{ id, label: `${workshopTitle} · ${formatSessionWhen(startsAt, endsAt)}`, remaining: remainingSeats }]
+        ? [{ id, label: `${workshopTitle} · ${formatSessionWhen(startsAt, endsAt)}`, remaining: remainingSeats, priceCents }]
         : []
     ))
   return (

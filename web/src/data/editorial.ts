@@ -1,4 +1,5 @@
 import { site } from './site'
+import { defaultSocial } from '../lib/social'
 
 export const editorial = {
   'page-accueil': {
@@ -157,6 +158,8 @@ export const editorial = {
         footerAccent: ['Deuxième ligne · en italique', 'Et beaucoup de caractère'],
         footerContact: ['Lien Contact', 'Écrivons la suite ensemble'],
         footerSignature: ['Signature', 'Fait de petits morceaux et de grandes idées'],
+        instagram: ['Lien Instagram', defaultSocial.instagram],
+        facebook: ['Lien Facebook', defaultSocial.facebook],
       } },
     ],
   },

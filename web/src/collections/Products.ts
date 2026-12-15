@@ -25,6 +25,11 @@ export const Products: CollectionConfig = {
     { name: 'recommendedAge', label: 'Âge conseillé', type: 'text' },
     { name: 'photos', label: 'Photos', type: 'upload', relationTo: 'media', hasMany: true, required: true,
       filterOptions: { mimeType: { contains: 'image/' } } },
+    {
+      name: 'photosFrame', type: 'ui',
+      admin: { components: { Field: './components/admin/PhotoFrame#PhotoFrame' }, custom: { ratio: 4 / 3, many: true } },
+    },
+    { name: 'photosFrames', type: 'json', admin: { hidden: true } },
     { name: 'priceCents', label: 'Prix', type: 'number', required: true, min: 1,
       admin: {
         components: {

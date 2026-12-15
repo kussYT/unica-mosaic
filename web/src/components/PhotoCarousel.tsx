@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import type { EditorialImage } from '@/data/editorial-content'
+import { appliedCover } from '@/lib/cover-style'
 
 type PhotoCarouselProps = {
   names: string[]
@@ -52,6 +53,7 @@ export function PhotoCarousel({
           key={`${photo.url}-${index}`}
         >
           <img src={photo.url} alt="" width={photo.width} height={photo.height}
+            style={appliedCover(photo)}
             loading={eager && index === 0 ? 'eager' : 'lazy'}
             fetchPriority={eager && index === 0 ? 'high' : 'auto'} />
         </picture>

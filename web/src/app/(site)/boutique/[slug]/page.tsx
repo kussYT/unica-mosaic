@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { KitOrderForm } from '@/components/KitOrderForm'
 import { formatEuros } from '@/lib/calendar'
+import { appliedCover } from '@/lib/cover-style'
 import { pageMeta } from '@/lib/meta'
 import { getPublishedProducts } from '@/lib/products'
 import { stripeKitCheckoutConfigured } from '@/lib/stripe'
@@ -40,7 +41,7 @@ export default async function ProductPage({ params }: Props) {
         </div>
         {product.photos.length > 0 && <div className="shop-product-photos">
           {product.photos.map((photo) => (
-            <img key={photo.id} src={photo.url} alt={photo.alt} width={photo.width ?? undefined} height={photo.height ?? undefined} loading="lazy" />
+            <img key={photo.id} src={photo.url} alt={photo.alt} width={photo.width ?? undefined} height={photo.height ?? undefined} loading="lazy" style={appliedCover(photo)} />
           ))}
         </div>}
       </div>

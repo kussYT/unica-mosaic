@@ -4,6 +4,7 @@ import { fileURLToPath } from 'url'
 
 import { isAdmin, isStaff } from '../access/roles'
 import { videoUploadError } from '../lib/media-limits'
+import { optimizeIncomingMedia } from '../lib/optimize-upload'
 
 const dirname = path.dirname(fileURLToPath(import.meta.url))
 
@@ -24,7 +25,8 @@ export const Media: CollectionConfig = {
   labels: { singular: 'Média', plural: 'Médias' },
   admin: {
     group: 'Créations et médias',
-    description: 'Les vidéos sont limitées à 30 Mo et au format MP4. Les photos déjà utilisées par une page ne doivent pas être supprimées.',
+    description: 'Les nouvelles photos sont converties en WebP (2 560 px, 50 Mo maximum avant traitement). Les vidéos restent en MP4, 30 Mo. Les photos déjà utilisées par une page ne doivent pas être supprimées.',
+    defaultColumns: ['filename', 'alt', 'mimeType', 'filesize', 'updatedAt'],
   },
   access: {
     create: isStaff,
@@ -34,12 +36,35 @@ export const Media: CollectionConfig = {
   },
   upload: {
     staticDir: path.resolve(dirname, '../../media'),
-    mimeTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/svg+xml', 'video/mp4', 'video/webm', 'video/quicktime'],
+    mimeTypes: [
+      'image/jpeg',
+      'image/png',
+      'image/webp',
+      'image/gif',
+      'image/svg+xml',
+      'image/heic',
+      'image/heif',
+      'image/heic-sequence',
+      'image/heif-sequence',
+      'video/mp4',
+      'video/webm',
+      'video/quicktime',
+    ],
     crop: false,
     focalPoint: false,
   },
-  hooks: { beforeChange: [guardVideo] },
+  hooks: { beforeOperation: [optimizeIncomingMedia], beforeChange: [guardVideo] },
   fields: [
+    {
+      name: 'optimisationPhoto',
+      type: 'ui',
+      admin: {
+        disableListColumn: true,
+        components: {
+          Field: './components/admin/ImageOptimizeNote#ImageOptimizeNote',
+        },
+      },
+    },
     {
       name: 'alt',
       label: 'Texte alternatif',

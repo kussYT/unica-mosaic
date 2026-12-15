@@ -1,4 +1,5 @@
 import { privateContactConfig } from '@/lib/private-contact'
+import { loadSocialLinks, unicaMailHtml } from '@/lib/mail-html'
 
 const maxBodyBytes = 24_000
 const windowMs = 60_000
@@ -92,6 +93,7 @@ export async function POST(request: Request) {
   const email = read('email')
   const message = read('message')
   const date = read('date')
+  const session = read('session').slice(0, 80)
   const sizeText = read('effectif')
   const place = read('lieu')
   const blocked = rejectIfLimited(attemptKeys(ip, email))
@@ -99,7 +101,7 @@ export async function POST(request: Request) {
   if (
     read('website') || !name || name.length > 80 || email.length > 200 ||
     !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
-    message.length < 10 || message.length > 4000 || place.length > 160 ||
+    message.length < 10 || message.length > 4000 || place.length > 160 || session.length > 80 ||
     (date && (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(Date.parse(date)) ||
       new Date(date).toISOString().slice(0, 10) !== date)) ||
     (sizeText && (!/^\d+$/.test(sizeText) || !Number.isSafeInteger(Number(sizeText)) || Number(sizeText) < 1))
@@ -112,18 +114,36 @@ export async function POST(request: Request) {
     name,
     email,
     date && 'Date souhaitée : ' + date,
+    session && 'Session souhaitée : ' + session,
     sizeText && 'Nombre de participants : ' + sizeText,
     place && 'Lieu envisagé : ' + place,
     message,
   ].filter(Boolean).join('\n\n')
 
   try {
+    const social = await loadSocialLinks()
     const result = await fetch('https://api.resend.com/emails', {
       method: 'POST',
-      headers: { Authorization: 'Bearer ' + config.key, 'Content-Type': 'application/json' },
+      headers: { Authorization: 'Bearer ' + config.key, 'Content-Type': 'application/json', 'User-Agent': 'unica-mosaic' },
       body: JSON.stringify({
         from: config.from, to: [config.to], reply_to: email,
-    subject: 'UNICA — ' + (['Anniversaire', 'Team building', 'Événement', 'EVJF', 'Atelier privé'].includes(read('sujet')) ? read('sujet') : 'demande d’atelier privé'), text,
+        subject: 'UNICA — ' + (['Anniversaire', 'Team building', 'Événement', 'EVJF', 'Atelier privé', 'Cours de mosaïque'].includes(read('sujet')) ? read('sujet') : 'demande d’atelier privé'),
+        text,
+        html: unicaMailHtml({
+          eyebrow: 'Pour Marie',
+          title: read('sujet') || 'Nouvelle demande',
+          intro: message,
+          tone: 'plum',
+          rows: [
+            { label: 'Prénom', value: name },
+            { label: 'E-mail', value: email },
+            { label: 'Date', value: date },
+            { label: 'Session', value: session },
+            { label: 'Participants', value: sizeText },
+            { label: 'Lieu', value: place },
+          ],
+          social,
+        }),
       }),
       signal: AbortSignal.timeout(8_000),
     })

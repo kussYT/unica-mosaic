@@ -2,6 +2,9 @@
 
 import { startTransition, useActionState, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 
+import { formatEuros } from '@/lib/calendar'
+import { GiftAmountError, remainderAfterGift } from '@/lib/gift'
+
 import { runStoreAction, type StoreResult } from './store-actions'
 
 const tasks = [
@@ -12,7 +15,55 @@ const tasks = [
 
 type Operation = (typeof tasks)[number]['id']
 type Option = { id: string | number; label: string }
-type AvailableSession = Option & { remaining: number }
+type AvailableSession = Option & { remaining: number; priceCents: number | null }
+
+function centsFromEuros(raw: string) {
+  if (!raw.trim()) return 0
+  const normalized = raw.replace(/\s/g, '').replace(',', '.')
+  if (!/^\d+(\.\d{1,2})?$/.test(normalized)) return null
+  return Math.round(Number(normalized) * 100)
+}
+
+function GiftRemainder({ priceCents, maxParticipants }: { priceCents: number | null; maxParticipants: number }) {
+  const [participants, setParticipants] = useState('1')
+  const [paid, setPaid] = useState('')
+  const [gift, setGift] = useState('')
+  const [total, setTotal] = useState('')
+  const people = Number(participants)
+  const paidCents = centsFromEuros(paid)
+  const giftCents = centsFromEuros(gift)
+  const typedTotal = total.trim() ? centsFromEuros(total) : null
+  let note = 'Le reste à payer se calcule dès que le total est connu.'
+  if (!Number.isInteger(people) || people < 1) note = 'Indiquez le nombre de participants.'
+  else if (paidCents == null || giftCents == null || (total.trim() && typedTotal == null)) {
+    note = 'Indiquez un montant en euros, par exemple 15 ou 15,50.'
+  } else {
+    const totalCents = typedTotal != null ? typedTotal : priceCents != null ? priceCents * people : paidCents
+    try {
+      const balance = remainderAfterGift(totalCents, paidCents, giftCents)
+      note = `Reste à payer : ${formatEuros(balance)}.`
+    } catch (error) {
+      note = error instanceof GiftAmountError ? error.message : 'Les montants ne peuvent pas être négatifs.'
+    }
+  }
+  return (
+    <>
+      <label>Participants
+        <input name="participants" type="number" min="1" max={maxParticipants} step="1" required value={participants} onChange={(event) => setParticipants(event.target.value)} />
+      </label>
+      <label>Déjà encaissé, en euros (facultatif)
+        <input name="paid" inputMode="decimal" placeholder="15" value={paid} onChange={(event) => setPaid(event.target.value)} />
+      </label>
+      <label>Bon cadeau, en euros (facultatif)
+        <input name="gift" inputMode="decimal" placeholder="30" value={gift} onChange={(event) => setGift(event.target.value)} />
+      </label>
+      <label>Total à encaisser, en euros (facultatif)
+        <input name="total" inputMode="decimal" placeholder="Laisser vide pour reprendre le tarif de l’atelier" value={total} onChange={(event) => setTotal(event.target.value)} />
+      </label>
+      <p className="unica-store-feedback">{note}</p>
+    </>
+  )
+}
 type StockItem = Option & { stock: number }
 
 function StoreForm({ operation, children, submit, disabled = false }: {
@@ -95,11 +146,10 @@ export function StoreForms({ today, workshops, sessions, products, requestedActi
                   <label>E-mail (facultatif) <input name="email" autoComplete="off" type="email" maxLength={254} /></label>
                   <label>Téléphone (facultatif) <input name="phone" autoComplete="off" type="tel" maxLength={200} /></label>
                 </div>
-                <label>Participants
-                  <input name="participants" type="number" min="1" max={selectedSession.remaining} step="1" defaultValue="1" required />
+                <GiftRemainder priceCents={selectedSession.priceCents} maxParticipants={selectedSession.remaining} />
+                <label>Note (facultatif)
+                  <textarea name="note" rows={3} maxLength={2000} />
                 </label>
-                <label>Déjà encaissé, en euros (facultatif) <input name="paid" inputMode="decimal" placeholder="15" /></label>
-                <label>Total à encaisser, en euros (facultatif) <input name="total" inputMode="decimal" placeholder="Laisser vide pour reprendre le tarif de l’atelier" /></label>
                 </>}
               </> : <p>Aucune date à venir avec des places disponibles.</p>}
             </StoreForm>

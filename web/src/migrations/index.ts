@@ -22,6 +22,13 @@ import * as migration_20261205_190000_privatisation_page from './20261205_190000
 import * as migration_20261205_200000_appearances from './20261205_200000_appearances';
 import * as migration_20261210_220000_payment_settings from './20261210_220000_payment_settings';
 import * as migration_20261211_001000_workshop_pages from './20261211_001000_workshop_pages';
+import * as migration_20261211_120000_cours_sessions from './20261211_120000_cours_sessions';
+import * as migration_20261211_140000_social_links from './20261211_140000_social_links';
+import * as migration_20261211_150000_photo_frames from './20261211_150000_photo_frames';
+import * as migration_20261211_171500_reservation_gift from './20261211_171500_reservation_gift';
+import * as migration_20261211_184500_reservation_staff_note from './20261211_184500_reservation_staff_note';
+import * as migration_20261211_210000_cours_aside_photo from './20261211_210000_cours_aside_photo';
+import * as migration_20261212_090000_workshop_price_unit from './20261212_090000_workshop_price_unit';
 import * as migration_20261215_170000_reservation_payment_guard from './20261215_170000_reservation_payment_guard';
 
 export const migrations = [
@@ -144,6 +151,41 @@ export const migrations = [
     up: migration_20261211_001000_workshop_pages.up,
     down: migration_20261211_001000_workshop_pages.down,
     name: '20261211_001000_workshop_pages',
+  },
+  {
+    up: migration_20261211_120000_cours_sessions.up,
+    down: migration_20261211_120000_cours_sessions.down,
+    name: '20261211_120000_cours_sessions',
+  },
+  {
+    up: migration_20261211_140000_social_links.up,
+    down: migration_20261211_140000_social_links.down,
+    name: '20261211_140000_social_links',
+  },
+  {
+    up: migration_20261211_150000_photo_frames.up,
+    down: migration_20261211_150000_photo_frames.down,
+    name: '20261211_150000_photo_frames',
+  },
+  {
+    up: migration_20261211_171500_reservation_gift.up,
+    down: migration_20261211_171500_reservation_gift.down,
+    name: '20261211_171500_reservation_gift',
+  },
+  {
+    up: migration_20261211_184500_reservation_staff_note.up,
+    down: migration_20261211_184500_reservation_staff_note.down,
+    name: '20261211_184500_reservation_staff_note',
+  },
+  {
+    up: migration_20261211_210000_cours_aside_photo.up,
+    down: migration_20261211_210000_cours_aside_photo.down,
+    name: '20261211_210000_cours_aside_photo',
+  },
+  {
+    up: migration_20261212_090000_workshop_price_unit.up,
+    down: migration_20261212_090000_workshop_price_unit.down,
+    name: '20261212_090000_workshop_price_unit',
   },
   {
     up: migration_20261215_170000_reservation_payment_guard.up,

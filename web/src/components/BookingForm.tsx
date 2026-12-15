@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from 'react'
 
-import { formatEuros } from '@/lib/calendar'
+import { formatEuros, priceUnitSuffix } from '@/lib/calendar'
 
 import { bookingContactLink, computeBookingQuote, offersDeposit, type PaymentChoice } from '@/lib/booking-pricing'
 import { SiteLink } from '@/components/SiteLink'
@@ -16,6 +16,7 @@ export type BookingFormSession = {
   remainingSeats: number
   unitPriceCents: number
   unitDepositCents: number
+  priceUnit?: 'person' | 'duo'
 }
 
 export type BookingPayment = PaymentChoice | 'onsite'
@@ -147,7 +148,7 @@ export function BookingForm({
             onChange={() => setPaymentChoice('full')}
           />
           <span>
-            Intégralité maintenant ({formatEuros(session.unitPriceCents)} / personne)
+            Intégralité maintenant ({formatEuros(session.unitPriceCents)} {priceUnitSuffix(session.priceUnit)})
             <small>Aucun solde restant sur place.</small>
           </span>
         </label>}
@@ -160,7 +161,7 @@ export function BookingForm({
             onChange={() => setPaymentChoice('deposit')}
           />
           <span>
-            Acompte maintenant ({formatEuros(session.unitDepositCents)} / personne)
+            Acompte maintenant ({formatEuros(session.unitDepositCents)} {priceUnitSuffix(session.priceUnit)})
             <small>Solde à régler sur place le jour de l’atelier. Cette option n’est ouverte que si Marie l’a réactivée.</small>
           </span>
         </label>}
@@ -173,7 +174,7 @@ export function BookingForm({
             onChange={() => setPaymentChoice('onsite')}
           />
           <span>
-            Réserver et payer sur place ({formatEuros(session.unitPriceCents)} / personne)
+            Réserver et payer sur place ({formatEuros(session.unitPriceCents)} {priceUnitSuffix(session.priceUnit)})
             <small>La place est retenue. Le règlement se fait à l’atelier.</small>
           </span>
         </label>}

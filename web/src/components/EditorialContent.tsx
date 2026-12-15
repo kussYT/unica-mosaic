@@ -1,5 +1,6 @@
 import { Fragment } from 'react'
 import type { EditorialImage, EditorialSection } from '@/data/editorial-content'
+import { appliedCover } from '@/lib/cover-style'
 
 export function EditorialLines({ text }: { text: string }) {
   return text.split('\n').map((line, index) => (
@@ -12,8 +13,17 @@ export function EditorialPhoto({ photo, className, eager }: {
   className?: string
   eager?: boolean
 }) {
-  return <img className={className} src={photo.url} alt={photo.alt}
-    width={photo.width} height={photo.height} loading={eager ? 'eager' : 'lazy'} />
+  const style = appliedCover(photo)
+  if (!style) {
+    return <img className={className} src={photo.url} alt={photo.alt}
+      width={photo.width} height={photo.height} loading={eager ? 'eager' : 'lazy'} />
+  }
+  return (
+    <span className={className} style={{ display: 'block', overflow: 'hidden' }}>
+      <img src={photo.url} alt={photo.alt} width={photo.width} height={photo.height}
+        loading={eager ? 'eager' : 'lazy'} style={{ width: '100%', height: '100%', ...style }} />
+    </span>
+  )
 }
 
 export function EditorialSections({ sections, preview }: { sections: EditorialSection[]; preview?: string }) {

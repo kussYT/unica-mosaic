@@ -1,5 +1,6 @@
 import { getPayload } from 'payload'
 import config from '@payload-config'
+import { framesMap } from './cover-style'
 import { getSellableProductStocks } from './product-inventory'
 
 export async function getPublishedProducts(slug?: string) {
@@ -18,10 +19,11 @@ export async function getPublishedProducts(slug?: string) {
   return docs.map((item) => ({
     ...item,
     stock: stocks.get(item.id) ?? item.stock,
-    photos: (item.photos ?? []).flatMap((photo) =>
-      typeof photo === 'object' && photo.url && photo.mimeType?.startsWith('image/')
-        ? [{ id: photo.id, url: photo.url, alt: photo.alt, width: photo.width, height: photo.height }]
-        : [],
-    ),
+    photos: (item.photos ?? []).flatMap((photo) => {
+      const frames = framesMap((item as { photosFrames?: unknown }).photosFrames)
+      return typeof photo === 'object' && photo.url && photo.mimeType?.startsWith('image/')
+        ? [{ id: photo.id, url: photo.url, alt: photo.alt, width: photo.width, height: photo.height, ...frames[String(photo.id)] }]
+        : []
+    }),
   }))
 }

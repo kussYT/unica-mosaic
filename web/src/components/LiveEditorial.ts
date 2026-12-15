@@ -59,3 +59,40 @@ export function useEditorial<P extends EditorialPage>(slug: P, saved: EditorialD
 
   return resolveEditorial(slug, live ?? saved)
 }
+
+export function useLiveDocument<T extends object>(slug: string, saved: T): T {
+  const [live, setLive] = useState<T | null>(null)
+
+  useEffect(() => {
+    const parent = window.opener || window.parent
+    const origin = window.location.origin
+    if (parent === window || new URLSearchParams(location.search).get('apercu') !== slug) return
+
+    let active = true
+    let listener: ((event: MessageEvent) => void) | undefined
+    void import('@payloadcms/live-preview').then(({ mergeData, isLivePreviewEvent, ready }) => {
+      if (!active) return
+      let previousData: object = saved
+      listener = (event) => {
+        if (event.source !== parent || !isLivePreviewEvent(event, origin) || event.data.globalSlug !== slug) return
+        const { data, locale } = event.data
+        void mergeData({
+          serverURL: origin, globalSlug: slug, locale, incomingData: data, initialData: previousData, depth: 1,
+        }).then((next) => {
+          if (!active) return
+          if (!next || typeof next !== 'object' || 'errors' in next) throw new Error('Données d’aperçu indisponibles.')
+          previousData = next
+          setLive(next as T)
+        }).catch((error) => console.error('Aperçu UNICA indisponible', error))
+      }
+      window.addEventListener('message', listener)
+      ready({ serverURL: origin })
+    })
+    return () => {
+      active = false
+      if (listener) window.removeEventListener('message', listener)
+    }
+  }, [saved, slug])
+
+  return live ?? saved
+}

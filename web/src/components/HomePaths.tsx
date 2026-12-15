@@ -1,4 +1,5 @@
 import type { EditorialImage } from '@/data/editorial-content'
+import { appliedCover } from '@/lib/cover-style'
 import { homePaths } from '@/data/site'
 import { ArrowRight } from './Icons'
 import { SiteLink } from './SiteLink'
@@ -54,6 +55,20 @@ const cards = {
   }
 } as const
 
+function croppedSvg(photo: EditorialImage, x: number, y: number, width: number, height: number) {
+  const sourceWidth = photo.width || width
+  const sourceHeight = photo.height || height
+  const scale = Math.max(width / sourceWidth, height / sourceHeight) * (photo.zoom ?? 1)
+  const drawnWidth = sourceWidth * scale
+  const drawnHeight = sourceHeight * scale
+  return {
+    x: x + (width - drawnWidth) * ((photo.x ?? 50) / 100),
+    y: y + (height - drawnHeight) * ((photo.y ?? 50) / 100),
+    width: drawnWidth,
+    height: drawnHeight,
+  }
+}
+
 export function HomePaths({ cardsContent }: { cardsContent: { title: string; photo?: EditorialImage }[] }) {
   return (
     <section className="home-paths wrap" aria-label="Entrer dans l’univers UNICA">
@@ -61,6 +76,7 @@ export function HomePaths({ cardsContent }: { cardsContent: { title: string; pho
         {homePaths.map((card, index) => {
           const shape = cards[card.tone as keyof typeof cards]
           const { photo, title } = cardsContent[index]
+          const framed = photo && appliedCover(photo) ? croppedSvg(photo, 130, 6, 194, 140) : null
           const firstSpace = title.indexOf(' ')
           return (
             <SiteLink className={`path-card path-${card.tone}`} href={card.href} key={card.href}>
@@ -72,8 +88,9 @@ export function HomePaths({ cardsContent }: { cardsContent: { title: string; pho
                   </clipPath>
                 </defs>
                 <image href={photo?.url ?? `/images/${card.image}-960.webp`}
-                  x={photo ? 130 : shape.box.x} y={photo ? 6 : shape.box.y}
-                  width={photo ? 194 : shape.box.width} height={photo ? 140 : shape.box.height} preserveAspectRatio="xMidYMid slice" clipPath={`url(#clip-${card.tone})`} />
+                  x={framed?.x ?? (photo ? 130 : shape.box.x)} y={framed?.y ?? (photo ? 6 : shape.box.y)}
+                  width={framed?.width ?? (photo ? 194 : shape.box.width)} height={framed?.height ?? (photo ? 140 : shape.box.height)}
+                  preserveAspectRatio={framed ? 'none' : 'xMidYMid slice'} clipPath={`url(#clip-${card.tone})`} />
                 <path className="path-decoration" d={shape.tile} fill={shape.tileFill} />
               </svg>
               <span className="path-copy">

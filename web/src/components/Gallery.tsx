@@ -4,6 +4,7 @@ import Image from 'next/image'
 import { useRef, useState } from 'react'
 
 import type { GalleryImage } from '@/lib/realisations'
+import { appliedCover } from '@/lib/cover-style'
 
 export function Gallery({ works }: { works: GalleryImage[] }) {
   const dialog = useRef<HTMLDialogElement>(null)
@@ -34,9 +35,11 @@ export function Gallery({ works }: { works: GalleryImage[] }) {
                     height={work.height}
                     sizes="(max-width: 760px) calc(100vw - 40px), (max-width: 1100px) 50vw, 33vw"
                     loading={index < 3 ? 'eager' : 'lazy'}
+                    style={appliedCover(work)}
                   />
                 ) : <img
                   src={work.src}
+                  style={appliedCover(work)}
                   srcSet={work.srcSet}
                   sizes="(max-width: 760px) calc(100vw - 40px), (max-width: 1100px) 50vw, 33vw"
                   alt={work.alt}
@@ -68,7 +71,7 @@ export function Gallery({ works }: { works: GalleryImage[] }) {
         {preview && (
           <>
             <img id="lightbox-image" src={preview.preview} alt={preview.alt} loading="lazy" />
-            <p className="lightbox-caption" aria-live="polite">{preview.title} · {index + 1}/{works.length}</p>
+            <p className="lightbox-caption" aria-live="polite">{preview.title}</p>
             {preview.description && <p>{preview.description}</p>}
             {works.length > 1 && (
               <div className="lightbox-nav" aria-label="Navigation de la galerie">

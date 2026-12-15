@@ -243,6 +243,7 @@ export interface Workshop {
    * Laisser vide tant que le tarif n’est pas confirmé. Le montant est en centimes : 100 correspond à 1,00 €.
    */
   priceCents?: number | null;
+  priceUnit?: ('person' | 'duo') | null;
   /**
    * Montant compris entre zéro et le tarif total. Laisser vide tant qu’il n’est pas confirmé.
    */
@@ -619,6 +620,7 @@ export interface WorkshopsSelect<T extends boolean = true> {
   coverY?: T;
   coverZoom?: T;
   priceCents?: T;
+  priceUnit?: T;
   depositCents?: T;
   durationMinutes?: T;
   practicalInfo?: T;
@@ -808,7 +810,11 @@ export interface PageCours {
   title?: string | null;
   subtitle?: string | null;
   description?: string | null;
+  sessionOne?: string | null;
+  sessionTwo?: string | null;
+  sessionThree?: string | null;
   photo?: (number | null) | Media;
+  asidePhoto?: (number | null) | Media;
   gallery?: (number | Media)[] | null;
   video?: (number | null) | Media;
   presentation?: string | null;
@@ -828,7 +834,11 @@ export interface PageCoursSelect<T extends boolean = true> {
   title?: T;
   subtitle?: T;
   description?: T;
+  sessionOne?: T;
+  sessionTwo?: T;
+  sessionThree?: T;
   photo?: T;
+  asidePhoto?: T;
   gallery?: T;
   video?: T;
   presentation?: T;

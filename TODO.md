@@ -1,5 +1,10 @@
 # UNICA — Suivi du projet
-Mis à jour le 12 décembre 2026. Lire et mettre à jour ce fichier à chaque intervention. Ne cocher qu'après vérification.
+Mis à jour le 15 décembre 2026. Lire et mettre à jour ce fichier à chaque intervention. Ne cocher qu'après vérification.
+
+## Cartes cadeaux — PDF et e-mails — 15 décembre
+- [x] PDF : les modèles officiels kids et adultes sont repris tels quels (une page 210×100 mm). Par-dessus : le nom après « Offert par : », la date après « Date de validité : » si elle est renseignée, puis « Pour … · atelier ou montant » et « Code … » dans le blanc sous les libellés. Le message et le mode d’emploi restent dans l’e-mail. Fichiers générés un peu plus lourds que les modèles (police Montserrat Thin sous-ensemble), images non réécrites.
+- [x] Trois courriers via `unicaMailHtml` : confirmation d’achat, livraison avec le PDF, notification atelier. Un échec ajoute une ligne d’envoi `failed` sans nouveau code et sans changer le statut de la carte. Renvoi : `force` sur les mêmes données.
+- [ ] Aperçu Resend vers mariusfranck20@gmail.com non parti dans cette session : ni `RESEND_API_KEY` en local, ni la clé SSH du VPS. Rien n’a été envoyé à un client ni à Marie. Le script `web/scripts/preview-gift-cards.ts` force l’adresse de test et le code fictif TEST-APERCU.
 
 ## Confirmation manuelle — 15 décembre
 - [x] Une réservation manuelle confirmée envoie la confirmation client (et la notification atelier, comme le renvoi déjà en place), sans nouvel envoi si les cases sont déjà cochées. Bouton « Renvoyer l’e-mail » valable aussi sans paiement en ligne. Les anciennes réservations manuelles non envoyées n’ont pas été relancées. Aperçu accepté par Resend (200, `01a27a0b-c887-7bdc-95dc-1dd4567e3b0f`) vers l’adresse de test seulement. En production le 15 décembre.

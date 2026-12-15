@@ -12,6 +12,20 @@ import { getRemainingSeats, syncSessionAvailability } from '../lib/availability'
 const isConfirmedCapacity = (value: unknown): value is number =>
   typeof value === 'number' && Number.isInteger(value) && value >= 1
 
+const rememberManualFull: CollectionBeforeChangeHook = ({ data, originalDoc, context }) => {
+  if (!data || context?.availabilitySync) return data
+  const stateChanged = data.state !== undefined && data.state !== originalDoc?.state
+  if (stateChanged && (data.state === 'scheduled' || data.state === 'cancelled')) {
+    data.manualFull = false
+    return data
+  }
+  if (data.manualFull === true || (stateChanged && data.state === 'full')) {
+    data.manualFull = true
+    data.state = 'full'
+  }
+  return data
+}
+
 const guardSession: CollectionBeforeChangeHook = ({ data, originalDoc }) => {
   if (!data) return data
   const startsAt = data.startsAt !== undefined ? data.startsAt : originalDoc?.startsAt
@@ -52,7 +66,7 @@ export const Sessions: CollectionConfig = {
     update: isStaff,
   },
   hooks: {
-    beforeChange: [guardSession],
+    beforeChange: [rememberManualFull, guardSession],
     afterChange: [
       (async ({ doc, previousDoc, req, context }) => {
         if (!doc?.id || context?.availabilitySync) return doc
@@ -168,6 +182,16 @@ export const Sessions: CollectionConfig = {
         { label: 'Complète', value: 'full' },
         { label: 'Annulée', value: 'cancelled' },
       ],
+    },
+    {
+      name: 'manualFull',
+      label: 'Complet décidé à la main',
+      type: 'checkbox',
+      defaultValue: false,
+      admin: {
+        position: 'sidebar',
+        description: 'Coché quand la date est marquée complète à la main. Elle reste fermée aux nouveaux paiements, même s’il reste des places.',
+      },
     },
   ],
 }

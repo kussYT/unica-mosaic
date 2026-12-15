@@ -78,8 +78,8 @@ export default async function ReservationReturnPage({ searchParams }: Args) {
         </>
       ) : exception ? (
         <p>
-          Le paiement est arrivé, mais la place n’est pas confirmée. Marie doit vérifier cette réservation avant de
-          la compter. Ne payez pas une seconde fois.
+          Nous n’avons pas pu confirmer votre place. Ce paiement n’est pas validé, et l’argent n’est pas marqué comme
+          encaissé. Ne payez pas une seconde fois : l’atelier vérifie cette tentative.
         </p>
       ) : (
         <p>

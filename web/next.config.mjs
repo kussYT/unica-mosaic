@@ -4,9 +4,18 @@ import { withPayload } from '@payloadcms/next/withPayload'
 
 const dirname = path.dirname(fileURLToPath(import.meta.url))
 
+const noStore = { key: 'Cache-Control', value: 'private, no-store, max-age=0' }
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   trailingSlash: true,
+  // Les webhooks Stripe sont enregistrés sans slash. Le 308 automatique les ferait échouer.
+  // src/proxy.ts conserve le slash partout ailleurs.
+  skipTrailingSlashRedirect: true,
+  async headers() {
+    const paths = ['/', '/reserver', '/reserver/', '/api/checkout', '/api/checkout/', '/ateliers/:path*', '/reservation/:path*']
+    return paths.map((source) => ({ source, headers: [noStore] }))
+  },
   agentRules: false,
   outputFileTracingRoot: path.resolve(dirname, '..'),
   turbopack: {

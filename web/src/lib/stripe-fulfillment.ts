@@ -13,6 +13,7 @@ import {
 } from '@/lib/email-delivery'
 import { formatMoney, sendBookingEmails } from '@/lib/mail'
 import { customerCourriers, fillMail } from '@/lib/mail-template'
+import { maybeNotifyPaymentReview } from '@/lib/payment-review'
 import { getStripe, siteUrl, stripeConfigured } from '@/lib/stripe'
 
 /** Jour, date et horaires en heure française, jamais en UTC brut. */
@@ -32,20 +33,72 @@ export const formatReservationWhen = (startsAt: string, endsAt: string) => {
   return `${day}, ${time} – ${endTime}`
 }
 
+type PgClient = {
+  query: (text: string, params?: unknown[]) => Promise<{ rows: Array<Record<string, unknown>>; rowCount?: number | null }>
+  release: () => void
+}
+
+type PgPool = {
+  query: (text: string, params?: unknown[]) => Promise<{ rows: Array<Record<string, unknown>>; rowCount?: number | null }>
+  connect?: () => Promise<PgClient>
+}
+
+const poolOf = (payload: Payload): PgPool | null => {
+  const pool = (payload.db as { pool?: PgPool }).pool
+  return pool?.query ? pool : null
+}
+
+const reviewMarker = (checkoutId: string) => `Paiement à vérifier (${checkoutId})`
+
+/** Réserve l’événement. Un échec laisse succeeded_at vide pour qu’un retry aboutisse. */
+export async function claimStripeEvent(
+  payload: Payload,
+  eventId: string,
+  type: string,
+): Promise<'fresh' | 'retry' | 'done'> {
+  const pool = poolOf(payload)
+  if (!pool) return 'fresh'
+  const inserted = await pool.query(
+    `INSERT INTO stripe_webhook_events (event_id, event_type, processed_at, succeeded_at)
+     VALUES ($1, $2, NOW(), NULL)
+     ON CONFLICT (event_id) DO NOTHING
+     RETURNING event_id`,
+    [eventId, type],
+  )
+  if (inserted.rowCount) return 'fresh'
+  const existing = await pool.query(
+    `SELECT succeeded_at FROM stripe_webhook_events WHERE event_id = $1`,
+    [eventId],
+  )
+  return existing.rows[0]?.succeeded_at ? 'done' : 'retry'
+}
+
+export async function completeStripeEvent(payload: Payload, eventId: string) {
+  const pool = poolOf(payload)
+  if (!pool) return
+  await pool.query(
+    `UPDATE stripe_webhook_events
+     SET succeeded_at = NOW()
+     WHERE event_id = $1 AND succeeded_at IS NULL`,
+    [eventId],
+  )
+}
+
 export async function markStripeEventProcessed(payload: Payload, eventId: string, type: string) {
-  const pool = (payload.db as { pool?: { query: (text: string, params?: unknown[]) => Promise<{ rowCount?: number }> } }).pool
-  if (!pool) return false
+  const claim = await claimStripeEvent(payload, eventId, type)
+  return claim !== 'done'
+}
+
+async function withEventLock<T>(payload: Payload, eventId: string, run: () => Promise<T>): Promise<T> {
+  const pool = poolOf(payload)
+  if (!pool?.connect) return run()
+  const client = await pool.connect()
   try {
-    const result = await pool.query(
-      `INSERT INTO stripe_webhook_events (event_id, event_type, processed_at)
-       VALUES ($1, $2, NOW())
-       ON CONFLICT (event_id) DO NOTHING
-       RETURNING event_id`,
-      [eventId, type],
-    )
-    return Boolean(result.rowCount)
-  } catch {
-    return false
+    await client.query(`SELECT pg_advisory_lock(hashtext($1), 42015)`, [eventId])
+    return await run()
+  } finally {
+    await client.query(`SELECT pg_advisory_unlock(hashtext($1), 42015)`, [eventId]).catch(() => undefined)
+    client.release()
   }
 }
 
@@ -255,6 +308,68 @@ export async function resendReservationEmails(
   return { status: 200, body: { message, customerSent, staffSent } }
 }
 
+const holdLapsed = (reservation: { status?: string | null; heldUntil?: string | null }) =>
+  reservation.status === 'expired' ||
+  reservation.status === 'cancelled' ||
+  (reservation.status === 'held' &&
+    (!reservation.heldUntil || Date.parse(String(reservation.heldUntil)) <= Date.now()))
+
+async function markPaymentToReview(
+  payload: Payload,
+  reservation: {
+    id: number | string
+    status?: string | null
+    adminNote?: string | null
+    expiredAt?: string | null
+    stripePaymentIntentId?: string | null
+    firstName?: string | null
+    lastName?: string | null
+    email?: string | null
+  },
+  checkoutSession: Stripe.Checkout.Session,
+  paidCents: number,
+  paymentIntent: string | null,
+  detail?: string,
+) {
+  const marker = reviewMarker(checkoutSession.id)
+  const already = Boolean(reservation.adminNote?.includes(marker))
+  const line = [
+    marker,
+    `Signalé par le paiement en ligne : ${formatMoney(paidCents)}.`,
+    'La place n’est pas confirmée. Le montant n’est pas enregistré comme encaissé.',
+    'Ne pas relancer un second paiement pour cette tentative.',
+    detail || '',
+  ].filter(Boolean).join(' ')
+  const updated = await payload.update({
+    collection: 'reservations',
+    id: reservation.id,
+    overrideAccess: true,
+    context: { skipCapacityGuard: true },
+    data: {
+      status: reservation.status === 'cancelled'
+        ? 'cancelled'
+        : holdLapsed(reservation)
+          ? 'expired'
+          : reservation.status,
+      paymentStatus: 'exception',
+      stripeCheckoutSessionId: checkoutSession.id,
+      stripePaymentIntentId: paymentIntent || reservation.stripePaymentIntentId,
+      ...(holdLapsed(reservation) ? { expiredAt: reservation.expiredAt || new Date().toISOString() } : {}),
+      ...(already ? {} : { adminNote: [reservation.adminNote, line].filter(Boolean).join('\n') }),
+    },
+  })
+  if (!already) {
+    await maybeNotifyPaymentReview({
+      reservationId: reservation.id,
+      firstName: reservation.firstName,
+      lastName: reservation.lastName,
+      email: reservation.email,
+      signaledCents: paidCents,
+    }).catch(() => undefined)
+  }
+  return { reservation: updated, exception: true as const }
+}
+
 export async function confirmPaidReservation(
   payload: Payload,
   checkoutSession: Stripe.Checkout.Session,
@@ -276,8 +391,8 @@ export async function confirmPaidReservation(
 
   if (
     reservation.paymentStatus === 'exception' &&
-    paymentIntent &&
-    reservation.stripePaymentIntentId === paymentIntent
+    (reservation.adminNote?.includes(reviewMarker(checkoutSession.id)) ||
+      (paymentIntent && reservation.stripePaymentIntentId === paymentIntent))
   ) {
     return { reservation, exception: true as const }
   }
@@ -295,22 +410,8 @@ export async function confirmPaidReservation(
 
   const note = (line: string) => [reservation.adminNote, line].filter(Boolean).join('\n')
 
-  if (reservation.status === 'cancelled' || reservation.status === 'expired') {
-    const updated = await payload.update({
-      collection: 'reservations',
-      id: reservation.id,
-      overrideAccess: true,
-      context: { skipCapacityGuard: true },
-      data: {
-        paymentStatus: 'exception',
-        stripeCheckoutSessionId: checkoutSession.id,
-        stripePaymentIntentId: paymentIntent || reservation.stripePaymentIntentId,
-        adminNote: note(
-          `Exception : paiement Stripe reçu (${formatMoney(paidCents)}) alors que la réservation était ${reservation.status}. Réconciliation manuelle requise.`,
-        ),
-      },
-    })
-    return { reservation: updated, exception: true as const }
+  if (holdLapsed(reservation)) {
+    return markPaymentToReview(payload, reservation, checkoutSession, paidCents, paymentIntent)
   }
 
   const settlement =
@@ -368,24 +469,14 @@ export async function confirmPaidReservation(
     })
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Erreur de confirmation'
-    const updated = await payload.update({
-      collection: 'reservations',
-      id: reservation.id,
-      overrideAccess: true,
-      context: { skipCapacityGuard: true },
-      data: {
-        paymentStatus: 'exception',
-        stripeCheckoutSessionId: checkoutSession.id,
-        stripePaymentIntentId: paymentIntent,
-        adminNote: [
-          reservation.adminNote,
-          `Exception : paiement reçu (${formatMoney(paidCents)}) mais confirmation impossible (${message}).`,
-        ]
-          .filter(Boolean)
-          .join('\n'),
-      },
-    })
-    return { reservation: updated, exception: true as const }
+    return markPaymentToReview(
+      payload,
+      reservation,
+      checkoutSession,
+      paidCents,
+      paymentIntent,
+      `Confirmation impossible (${message}).`,
+    )
   }
 
   await retryPaidReservationEmails(payload, updated.id)
@@ -399,7 +490,7 @@ export async function expireCheckoutReservation(
   const reservation = await findReservationByCheckout(payload, checkoutSession)
   if (!reservation) return null
 
-  if (checkoutSession.status === 'complete' && checkoutSession.payment_status === 'paid') {
+  if (checkoutSession.payment_status === 'paid') {
     return confirmPaidReservation(payload, checkoutSession)
   }
 
@@ -493,12 +584,7 @@ export async function reconcileHeldReservation(payload: Payload, reservation: {
   return null
 }
 
-export async function processStripeEvent(payload: Payload, event: Stripe.Event) {
-  const inserted = await markStripeEventProcessed(payload, event.id, event.type)
-  if (!inserted) {
-    return { duplicate: true as const }
-  }
-
+async function dispatchStripeEvent(payload: Payload, event: Stripe.Event) {
   switch (event.type) {
     case 'checkout.session.completed': {
       const session = event.data.object as Stripe.Checkout.Session
@@ -525,4 +611,14 @@ export async function processStripeEvent(payload: Payload, event: Stripe.Event) 
     default:
       return { ignored: true as const, type: event.type }
   }
+}
+
+export async function processStripeEvent(payload: Payload, event: Stripe.Event) {
+  return withEventLock(payload, event.id, async () => {
+    const claim = await claimStripeEvent(payload, event.id, event.type)
+    if (claim === 'done') return { duplicate: true as const }
+    const result = await dispatchStripeEvent(payload, event)
+    await completeStripeEvent(payload, event.id)
+    return result
+  })
 }

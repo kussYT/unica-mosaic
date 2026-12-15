@@ -132,6 +132,7 @@ const guardReservation: CollectionBeforeChangeHook = async ({ data, originalDoc,
   const nextStatus = data.status !== undefined ? data.status : status
   const nextHeldUntil = data.heldUntil !== undefined ? data.heldUntil : heldUntil
   const willOccupy = occupiesSeats(nextStatus, nextHeldUntil)
+  const alreadyOccupies = operation === 'update' && occupiesSeats(originalDoc?.status, originalDoc?.heldUntil)
 
   if (willOccupy) {
     await assertCanOccupy(
@@ -139,6 +140,7 @@ const guardReservation: CollectionBeforeChangeHook = async ({ data, originalDoc,
       sessionId,
       Number(participants),
       operation === 'update' ? originalDoc?.id : undefined,
+      { keepOwnHold: alreadyOccupies },
     )
   }
 
@@ -162,9 +164,13 @@ export const Reservations: CollectionConfig = {
   admin: {
     useAsTitle: 'lastName',
     components: {
-      beforeListTable: ['./components/admin/ReservationMailFilters#ReservationMailFilters'],
+      beforeListTable: [
+        './components/admin/PaymentReviewAlert#PaymentReviewAlert',
+        './components/admin/ReservationMailFilters#ReservationMailFilters',
+      ],
       edit: {
         beforeDocumentControls: [
+          './components/admin/PaymentReviewAlert#PaymentReviewBanner',
           './components/admin/ReservationClientLink#ReservationClientLink',
           './components/admin/ResendEmailControl#ResendReservationEmail',
           './components/admin/CollectOnSiteButton#CollectOnSiteButton',

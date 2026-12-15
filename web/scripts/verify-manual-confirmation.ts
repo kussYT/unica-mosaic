@@ -142,6 +142,8 @@ try {
   check(sent.html.includes('Bonjour Pauline,'), 'Le bonjour reprend le prénom')
   check((sent.html.match(/Le règlement s’effectue directement à l’atelier\./g) || []).length === 1, 'La phrase de règlement une seule fois')
   check(sent.html.includes('Bon cadeau') && sent.html.includes('Déjà payé'), 'Bon cadeau et déjà payé visibles')
+  check(sent.html.includes('20,00') && sent.text.includes('20,00'), 'Le bon cadeau de 20 € et le reste à payer sont les mêmes montants')
+  check(docs.get(createdId)?.giftCents === 2000 && docs.get(createdId)?.balanceCents === 2000, '30 € payés et 20 € de bon sur 70 € laissent 20 €')
   check(sent.html.includes('Reste à payer') && sent.html.includes('font-size:22px'), 'Le reste à payer est mis en avant')
   check(sent.html.includes('Marie') && sent.html.includes('À très bientôt'), 'Signature de Marie')
   check(/14:00|14 h 00/.test(sent.html), `Horaire du mail en heure de Paris : ${sent.text}`)

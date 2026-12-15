@@ -1,7 +1,7 @@
 import type { Payload } from 'payload'
 import type Stripe from 'stripe'
 
-import { assertCanOccupy, getRemainingSeats } from '@/lib/availability'
+import { assertCanOccupy, expireHolds, getRemainingSeats } from '@/lib/availability'
 import { CHECKOUT_HOLD_MINUTES, getStripe, siteUrl } from '@/lib/stripe'
 import { computeBookingQuote, type PaymentChoice } from './booking-pricing'
 import { signBookingCancellation } from './booking-cancel'
@@ -53,7 +53,7 @@ export async function loadBookableSession(payload: Payload, sessionId: number | 
   if (!session || session._status !== 'published') {
     throw new BookingUnavailableError('Cette date n’est plus disponible à la réservation.')
   }
-  if (session.state === 'cancelled' || session.state === 'full' || Date.parse(session.startsAt) <= Date.now()) {
+  if (session.state === 'cancelled' || Date.parse(session.startsAt) <= Date.now()) {
     throw new BookingUnavailableError('Cette date a déjà commencé, est complète ou a été annulée.')
   }
 
@@ -67,6 +67,17 @@ export async function loadBookableSession(payload: Payload, sessionId: number | 
     throw new BookingUnavailableError('Le tarif de cet atelier n’est pas encore confirmé.')
   }
 
+  await expireHolds(payload, session.id)
+  const fresh = await payload.findByID({
+    collection: 'sessions',
+    id: session.id,
+    depth: 0,
+    overrideAccess: true,
+    context: { skipRemainingSeats: true },
+  }).catch(() => null)
+  if (!fresh || fresh.state === 'cancelled' || fresh.state === 'full' || fresh.manualFull === true) {
+    throw new BookingUnavailableError('Cette date a déjà commencé, est complète ou a été annulée.')
+  }
   const remainingSeats = await getRemainingSeats(payload, session.id)
   if (remainingSeats == null || remainingSeats < 1) {
     throw new BookingUnavailableError('Cette date est complète.')
@@ -144,6 +155,27 @@ export async function createCheckoutBooking(
 
   const quote = await buildBookingQuote(payload, input.sessionId, input.participants, input.paymentChoice)
   await assertCanOccupy(payload, quote.sessionId, quote.participants)
+  const openAttempt = await payload.find({
+    collection: 'reservations',
+    depth: 0,
+    limit: 1,
+    overrideAccess: true,
+    where: {
+      and: [
+        { session: { equals: quote.sessionId } },
+        { email: { equals: email } },
+        {
+          or: [
+            { paymentStatus: { equals: 'exception' } },
+            { and: [{ status: { equals: 'held' } }, { heldUntil: { greater_than: new Date().toISOString() } }] },
+          ],
+        },
+      ],
+    },
+  })
+  if (openAttempt.docs.length > 0) {
+    throw new BookingUnavailableError('Un paiement est déjà en cours ou à vérifier pour cette séance. Ne payez pas une seconde fois.')
+  }
 
   const heldUntil = new Date(Date.now() + (CHECKOUT_HOLD_MINUTES + 1) * 60_000).toISOString()
   const reservation = await payload.create({

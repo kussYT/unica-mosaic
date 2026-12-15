@@ -194,6 +194,7 @@ export async function assertCanOccupy(
   sessionId: number | string,
   participants: number,
   excludeId?: number | string,
+  options?: { keepOwnHold?: boolean },
 ) {
   if (!Number.isInteger(participants) || participants < 1) {
     throw new Error('Le nombre de participants doit être un entier supérieur à zéro.')
@@ -210,13 +211,18 @@ export async function assertCanOccupy(
   }).catch(() => null)
   if (!session) throw new Error('Session introuvable.')
   if (session.state === 'cancelled') throw new Error('Cette session est annulée.')
-  if (session.state === 'full') throw new Error('Cette session est complète.')
   if (typeof session.capacity !== 'number') {
     throw new Error('La capacité de la session n’est pas définie.')
   }
   const occupied = await getOccupiedSeats(payload, sessionId, excludeId)
   if (occupied + participants > session.capacity) {
     throw new Error('Plus assez de places disponibles pour cette session.')
+  }
+  // Une retenue déjà en place peut être confirmée même si elle a rendu la date complète.
+  // Un nouveau paiement, lui, est refusé.
+  const manualFull = session.manualFull === true
+  if (!options?.keepOwnHold && (session.state === 'full' || manualFull)) {
+    throw new Error('Cette session est complète.')
   }
 }
 

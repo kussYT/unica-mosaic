@@ -50,7 +50,9 @@ export function ReservationRows({ reservations, showClient = true }: {
             </div>
             <div className="marie-reservation-payment">
               <span className={`marie-payment marie-payment--${payment.kind}`}>{payment.text}</span>
-              <small>{formatEuros(booking.paidCents ?? 0)} payé · {formatEuros(booking.balanceCents ?? Math.max(0, (booking.totalCents ?? 0) - (booking.paidCents ?? 0)))} restant</small>
+              {booking.paymentStatus === 'exception'
+                ? <small>Montant non marqué comme encaissé</small>
+                : <small>{formatEuros(booking.paidCents ?? 0)} payé · {formatEuros(booking.balanceCents ?? Math.max(0, (booking.totalCents ?? 0) - (booking.paidCents ?? 0)))} restant</small>}
             </div>
           </li>
         )

@@ -1,6 +1,7 @@
 import type { Payload, TypedUser } from 'payload'
 
 import { formatEuros, parisDay, parisTime } from './calendar'
+import { GiftAmountError, remainderAfterGift } from './gift'
 
 export class StoreInputError extends Error {}
 
@@ -84,6 +85,8 @@ export async function createStoreReservation(payload: Payload, user: TypedUser, 
   if (!firstName) throw new StoreInputError('Renseignez le prénom.')
   if (emailRaw && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailRaw)) throw new StoreInputError('Vérifiez l’adresse e-mail.')
   const paidCents = eurosToCents(field(form, 'paid'))
+  const giftCents = eurosToCents(field(form, 'gift'))
+  const staffNote = field(form, 'note', 2000)
   const typedTotal = field(form, 'total')
   const { docs: [date] } = await payload.find({
     collection: 'sessions', user, overrideAccess: false, depth: 1, limit: 1,
@@ -96,13 +99,49 @@ export async function createStoreReservation(payload: Payload, user: TypedUser, 
   }
   const price = typeof workshop.priceCents === 'number' ? workshop.priceCents : null
   const totalCents = typedTotal ? eurosToCents(typedTotal) : price != null ? price * participants : paidCents
-  if (paidCents > totalCents) throw new StoreInputError('Le montant encaissé ne peut pas dépasser le total.')
+  let balanceCents: number
+  try {
+    balanceCents = remainderAfterGift(totalCents, paidCents, giftCents)
+  } catch (error) {
+    throw new StoreInputError(error instanceof GiftAmountError ? error.message : 'Les montants ne peuvent pas être négatifs.')
+  }
   await payload.create({
     collection: 'reservations', user, overrideAccess: false, depth: 0,
     data: { session, participants, firstName, lastName: lastName || undefined, email: emailRaw || undefined, phone: field(form, 'phone') || undefined,
-      status: 'confirmed', origin: 'manual', paymentStatus: 'unpaid', totalCents, paidCents },
+      status: 'confirmed', origin: 'manual', paymentStatus: 'unpaid', totalCents, paidCents, giftCents, balanceCents,
+      staffNote: staffNote || undefined },
   })
-  return `La réservation est confirmée. Solde à encaisser : ${formatEuros(totalCents)}.`
+  const giftNote = giftCents > 0 ? ` Bon cadeau : ${formatEuros(giftCents)}.` : ''
+  return `La réservation est confirmée.${giftNote} Reste à payer : ${formatEuros(balanceCents)}.`
+}
+
+/** Complète l’adresse d’une réservation déjà enregistrée. L’envoi part ensuite, une seule fois. */
+export async function completeReservationEmail(payload: Payload, user: TypedUser, form: FormData) {
+  const id = positiveInteger(field(form, 'reservation'), 'Réservation introuvable.')
+  const emailRaw = field(form, 'email', 254).toLowerCase()
+  if (!emailRaw || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailRaw)) {
+    throw new StoreInputError('Vérifiez l’adresse e-mail.')
+  }
+  const current = await payload.findByID({
+    collection: 'reservations',
+    id,
+    depth: 0,
+    user,
+    overrideAccess: false,
+  }).catch(() => null)
+  if (!current) throw new StoreInputError('Réservation introuvable.')
+  if (typeof current.email === 'string' && current.email.trim()) {
+    throw new StoreInputError('Cette réservation a déjà une adresse e-mail. Ouvrez la fiche pour la modifier.')
+  }
+  await payload.update({
+    collection: 'reservations',
+    id,
+    user,
+    overrideAccess: false,
+    depth: 0,
+    data: { email: emailRaw },
+  })
+  return 'Adresse enregistrée. La confirmation part vers le client si elle n’était pas déjà envoyée.'
 }
 
 export function readStockAdjustment(form: FormData) {

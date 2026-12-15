@@ -67,7 +67,7 @@ export async function resendKitOrderEmails(payload: Payload, id: number): Promis
 export const reservationResendEndpoint: Endpoint = {
   path: '/renvoi-email/:id',
   method: 'post',
-  handler: (req) => answer(req, (payload, id) => resendReservationEmails(payload, id)),
+  handler: (req) => answer(req, (payload, id) => resendReservationEmails(payload, id, { forceCustomer: true })),
 }
 
 export const orderResendEndpoint: Endpoint = {

@@ -1,8 +1,55 @@
 # UNICA — Suivi du projet
-Mis à jour le 11 décembre 2026. Lire et mettre à jour ce fichier à chaque intervention. Ne cocher qu'après vérification.
+Mis à jour le 12 décembre 2026. Lire et mettre à jour ce fichier à chaque intervention. Ne cocher qu'après vérification.
+
+## Confirmation manuelle — 15 décembre
+- [x] Une réservation manuelle confirmée envoie la confirmation client (et la notification atelier, comme le renvoi déjà en place), sans nouvel envoi si les cases sont déjà cochées. Bouton « Renvoyer l’e-mail » valable aussi sans paiement en ligne. Les anciennes réservations manuelles non envoyées n’ont pas été relancées. Aperçu accepté par Resend (200, `01a27a0b-c887-7bdc-95dc-1dd4567e3b0f`) vers l’adresse de test seulement. En production le 15 décembre.
+- [x] Mail corrigé : bonjour avec le prénom, règlement une seule fois s’il reste à payer, lignes de paiement seulement si le montant est positif, reste à payer mis en avant, signature Marie. Horaires déjà en Europe/Paris, couverts par le test (20 décembre 13:00 UTC → 14:00). Marie complète l’e-mail sur la fiche ou dans la liste, puis la confirmation part une fois ; « Renvoyer l’e-mail » peut renvoyer. Filtres « Sans adresse e-mail » et « Confirmation non envoyée ». Test local simulé : création un envoi, seconde sauvegarde rien, sans e-mail rien puis ajout un envoi, Stripe une fois. Aperçu Resend `01a27a19-703c-70b0-93fb-ad2b1e9318c7` vers l’adresse de test seulement. Aucune ancienne réservation relancée. Service actif le 15 décembre.
+
+## Fiches atelier — 12 décembre
+- [x] La phrase « Les places ne sont retenues qu’après démarrage du paiement Stripe. » n’apparaît plus sous le bouton Réserver des fiches publiques. Prix, durée et bouton inchangés. Vérifié en production le 12 décembre sur les sept ateliers, dont https://unica-mosaic.com/ateliers/atelier-noel-parent-enfant/ : phrase absente, « Réserver » toujours présent.
+
+## Prix par duo — 12 décembre
+- [x] Ateliers : champ « Unité du prix », « Par personne » par défaut ou « Par duo ». Le montant stocké ne change pas. Carte de session : « 60 € / duo ». Fiche et carte d’atelier : « 60,00 € / duo ». Les autres ateliers restent « / personne ». En production, seul `atelier-noel-parent-enfant` (6 000 centimes, dimanche 20 décembre) est en duo. Vérifié le 12 décembre sur https://unica-mosaic.com/ateliers/atelier-noel-parent-enfant/ et sur la liste des ateliers.
+
+## Réalisations du 11 décembre
+- [x] Page Cours : même enchaînement qu’une fiche atelier. Carte rose (photo, « Prochaine session : Février », règlement, bouton), puis « À votre rythme » à gauche (colonne pleine tant qu’aucun média n’est choisi), puis galerie large (3 photos, 436 px au bureau, une colonne de 350 px en 390 px), puis le formulaire. Bouton vers `#demande` vérifié au bureau et en 390 px. Champ « Photo à droite du texte » ajouté, avec recadrage ; la vidéo existante a la priorité. Migration `20261211_210000_cours_aside_photo`. Aucune photo retirée. En production le 11 décembre.
+
+
+- [x] Page Cours : la photo de gauche est la Photo principale (média 63, déjà choisi par Marie, non remplacé). Recadrage sous ce champ, au format de la colonne (670×620), y compris si le champ est vide : le flyer rose reste le secours. Cadrage public vérifié avec un décalage temporaire (object-position 50 % 18 %), puis remis à 50 / 50 / 1. Colonnes déjà présentes. En production le 11 décembre.
+
+
+- [x] Galerie : la légende de l’aperçu ne montre plus de compteur. Une seule photo par réalisation à l’écran (la première si plusieurs sont déjà liées). L’ordre d’affichage est masqué dans l’admin ; la page classe par date de création, la plus récente en premier. Marie ne peut plus ajouter une seconde photo (plafond d’une ligne). Fiche 1 conservée, une photo liée, médias non réécrits. Vérifié en production le 11 décembre : https://unica-mosaic.com/realisations/, titre et description seuls, sans « 1/1 » ni flèches.
+- [x] Page Privatisation : l’écran noir venait d’une exception Payload au chargement des photos (`flattenedFields`), non rattrapée par la page, HTTP 500. Les colonnes de recadrage étaient déjà en base. Après le build de 11 h 18 (Paris), la page répond 200 : quatre cartes, photos et formulaire. Vérifié dans le navigateur le 11 décembre.
+- [x] Menu admin : « Page Cours » est dans le groupe « Pages du site », plus sous Globals à côté des réglages de réservation. Slug `page-cours` inchangé. Build production réussi, service actif. Le menu n’a pas été ouvert connecté.
+- [x] Contrôle production : une seule fiche en base, id 1, « Logo Boulangerie "Au petit Monsieur" », publiée à 10 h 58 (Paris), photo téléphone, texte alternatif « logo boulangerie ». Pas un titre d’essai. Conservée. Aucun média supprimé. La page publique affiche toujours la galerie statique du site, avec la classe d’espacement. Vérifié le 11 décembre.
+
+## Médias du back-office — 11 décembre
+- [x] La liste Médias répond à nouveau : 58 documents en base, `/api/media` renvoie `totalDocs` 58. Le hook d’optimisation HEIC renvoyait le contexte Payload à la place des arguments de lecture, ce qui vidait la collection avant la requête. Les fichiers déjà en base ne sont pas réécrits. Vidéos et SVG inchangés.
+- [x] Colonne « Optimisation Photo » retirée de la liste (elle affichait « Pas de Optimisation Photo »). Le rappel dans le formulaire d’un média est conservé. La conversion WebP / HEIC à l’import aussi. Après déploiement, `/api/media` répond 200, `totalDocs` 59. Aucun fichier média réécrit.
 
 ## Audit du 11 décembre
+- [x] Page Créations : écarts entre photos (56 px au bureau, 32 px en 390 px), 72 px puis 80 px entre la dernière photo et « Parler de mon projet sur mesure », 140 px puis 96 px entre le bouton et le pied de page. Règles limitées à `.works-gallery-page`. Vérifié en production le 11 décembre, bureau 1920 et mobile 390.
 - [x] Créations vide : plus de consigne pour agrandir une photo, un seul bouton de contact. Boutique et Cours portent « bientôt » tant qu’ils ne sont pas publiés. L’intro ne couvre plus l’accueil. L’ancre « L’univers UNICA » arrive sur « Marie, à l’atelier UNICA ». La privatisation emploie le même verbe que le bouton. Vérifié en production.
+- [x] Page Cours : même composition qu’une fiche atelier, photo à gauche et titre à droite. Sessions février, mars, avril, modifiables dans Page Cours. Formulaire de demande, sans réservation ni paiement en ligne, sans tarif. En production le 11 décembre.
+- [x] Pied de page : Instagram et Facebook, pastilles bordeaux sur crème, survol rose, nouvel onglet. Liens dans Menu et pied de page. Même pied dans les e-mails. Vérifié en production le 11 décembre, bureau et mobile 390. Aperçu envoyé seulement à l’adresse de test.
+- [x] Recadrage des photos : bouton Recadrer sous chaque photo des pages, des ateliers, des réalisations, des kits et du cours. Le cadre reprend le format publié. Vérifié : migration en production, page Privatisation toujours en ligne.
+- [x] Photos à l’import : JPEG, PNG, WebP, HEIC et HEIF acceptés, convertis en WebP (qualité 85, côté long 2 560 px, sans agrandir, orientation corrigée, sans GPS). SVG, GIF et MP4 inchangés. Vidéos toujours 30 Mo. Limite photo 50 Mo : Payload était à 20 Mo par fichier, Next à 10 Mo (proxy) et 32 Mo (server actions), Caddy sans plafond. Aligné à 52 Mo pour le formulaire. Sharp du VPS ne décode pas le HEVC : `heif-convert` et libde265 installés, service non interrompu pour ça. Essai réel sur le VPS : HEIC public 294 Ko, 1 440×960, devenu WebP 449 Ko, mêmes dimensions, sans EXIF. En production le 11 décembre, accueil HTTP 200. Les médias déjà en base ne sont pas réécrits.
+
+## Textes de la page Cours — 11 décembre
+- [x] Une seule ligne « Prochaine session : Février » (session 1 de Payload, défaut Février). Titre du formulaire « Demander votre session au trimestre ». Le bloc « À votre rythme » est une liste des phrases déjà publiées. Phrase de règlement conservée. Vérifié en production, bureau et mobile 390.
+
+## Aperçu en direct — page Cours — 11 décembre
+- [x] Le global `page-cours` a le même aperçu que les autres pages du site : ouvert par défaut, URL `/cours-de-mosaique/?apercu=page-cours`, mobile 390. La page publique écoute les messages Payload seulement avec `?apercu=page-cours`. Sans ce paramètre, le rendu publié reste le même. Vérifié en production : config sur le serveur, les deux URLs répondent 200, titre, photo, « Prochaine session : Février », « À votre rythme » et « Faire ma demande » visibles. Admin non ouvert.
+
+## Galerie de la page Cours — 11 décembre
+- [x] Le champ Galerie (`gallery`) s’affiche sous le bloc d’introduction, avant « À votre rythme ». Trois photos déjà en base (IMG_8316, IMG_8311, IMG_8312) visibles sur https://unica-mosaic.com/cours-de-mosaique/. Galerie vide : rien. La photo principale reste à gauche, avec son recadrage. Aucun média réécrit. Vérifié en production le 11 décembre, HTTP 200.
+
+## Bouton de demande — 11 décembre
+- [x] Sous la phrase de règlement, bouton jaune « Faire ma demande » vers `#demande`. Pas de nouvelle page, pas de réservation, pas de paiement. Photo, rose pastel et textes Payload inchangés. Vérifié en production, bureau 1440 et mobile 390 : le clic arrive sur « Demander votre session au trimestre ».
+
+## Intro de la page Cours — 11 décembre
+- [x] Encadré d’introduction : une seule pastille, la première session (février). Libellé « Prochaine session ». Mars et Avril restent proposés dans le formulaire. Titre « Demander votre session au trimestre ». Règlement inchangé. Vérifié en production le 11 décembre.
+- [x] Bloc d’introduction seulement : espace sous la barre (40 px bureau, 24 px mobile), fond rose pastel `#F6D3E4`, textes bordeaux `#59003D`. Contrastes mesurés en production : 10,29:1 (titre, paragraphes, phrase de règlement), 12,34:1 (libellé des sessions), 14,07:1 (pastilles Février, Mars, Avril). Cormorant pour le titre et le libellé, Montserrat pour les textes. Phrase exacte « Le règlement s’effectue directement à l’atelier. » Photo à gauche au bureau, au-dessus du texte en 390 px, sans débordement. Formulaire inchangé. En production.
 
 ## Navigation
 - [x] La barre reste montée entre les pages, sans rechargement complet, sans glissement et sans saut de scrollbar. Vérifié en production le 11 décembre : bureau 1440 et mobile 390, enchaînement accueil, ateliers, créations, privatisation, boutique, cours, contact. La barre garde 110 px / 84 px, sans translation.
@@ -28,8 +75,13 @@ Mis à jour le 11 décembre 2026. Lire et mettre à jour ce fichier à chaque in
 ## Déploiement production du 11 décembre
 - [x] Production sur le commit `c4704ce`, qui contient `40c0978` et le code déjà en ligne du 5 décembre. Migrations `20261210_220000_payment_settings` et `20261211_001000_workshop_pages` appliquées. Les 20 réservations sont intactes. Paiement intégral ouvert, acompte et paiement sur place fermés.
 - [x] Sauvegarde hors VPS : `C:\Users\Marius\AppData\Local\unica-backups\unica-prod-20261210235031.tar.gz`. Sur le VPS : `/var/backups/unica-mosaic/20261210235031`.
-- [ ] E-mails : Resend refuse `atelier@unica-mosaic.com` car le domaine `unica-mosaic.com` n’est pas vérifié. Aucun message n’est parti, y compris vers l’adresse de test. À faire dans Resend, pas dans le code.
+- [x] E-mails : le domaine `unica-mosaic.com` est accepté par Resend. Expéditeur `atelier@unica-mosaic.com`, notification `unica.ateliermosaique@gmail.com`. Les deux modèles (confirmation client et notification atelier) ont été acceptés par Resend le 11 décembre, envoyés seulement à l’adresse de test, sans réservation ni paiement. La clé actuelle peut envoyer, pas consulter le statut. La réservation 20 (Tom Delvalée) n’a pas reçu ses e-mails : Resend avait répondu 403, domaine non vérifié. Les deux cases d’envoi sont restées décochées, donc un renvoi manuel n’enverra pas de doublon. Pas encore renvoyé.
+- [x] E-mails de réservation : la ligne Lieu reprend le lieu de la session. S’il ne contient pas déjà l’adresse postale publiée « UNICA 8 Rue Jean Jaurès 59770 MARLY », elle est ajoutée à la suite. Les 19 sessions publiées ont déjà cette adresse (une variante d’orthographe sur la session 29 est conservée). Kits et demandes privées inchangés. Déployé le 11 décembre. Deux aperçus seulement vers l’adresse de test, acceptés par Resend. Aucun envoi à un client ni à Marie.
 - [ ] Marie : publier la page Cours, choisir le paiement sur place, et valider les textes des fiches. L’acompte reste éteint.
+- [x] Bon cadeau sur une réservation manuelle : montant en euros, stocké en centimes, déduit du total. 30 € sur 70 € laisse 40 € ; bon égal au total laisse 0 ; bon supérieur au total est refusé. Vérifié par le calcul, sans e-mail et sans réservation de production.
+- [x] Bon cadeau visible à la création, en production le 11 décembre. Tableau de bord → Ajouter une réservation (En magasin) : après le choix de la date, champ « Bon cadeau, en euros ». Même champ sur la fiche Réservation. Colonne `gift_cents` ajoutée, défaut 0, réservations existantes non réécrites. Reste à payer = total − déjà payé − bon, jamais négatif. Le libellé est dans le JavaScript servi. Session admin non ouverte : pas de saisie réelle. Aucun e-mail.
+- [x] Note privée à la création, en production le 11 décembre. Même formulaire « Inscrire un client », sous le bon cadeau : case « Note (facultatif) ». La fiche Réservation a le champ « Note ». Le suivi automatique reste dans « Suivi interne ». Colonne `staff_note`, vide pour les 21 réservations déjà en base. Absente des e-mails et du site public. Session admin non ouverte : pas de saisie réelle.
+- [x] Note privée à la création, en production le 11 décembre. Même formulaire « Inscrire un client », sous le bon cadeau : case « Note (facultatif) ». La fiche Réservation a le champ « Note » (pense-bête). Le suivi automatique reste dans « Suivi interne ». Colonne `staff_note`, vide pour les 21 réservations déjà en base. Absente des e-mails et du site public. Session admin non ouverte : pas de saisie réelle.
 
 ## Retours du 10 décembre — avant la réunion du 11
 - [x] Les trois branches sont réunies sur `integration/preproduction-marie`. Build Next réussi. Catalogue, réservations, Stripe simulé, e-mails simulés et limite vidéo 30 Mo vérifiés en local.

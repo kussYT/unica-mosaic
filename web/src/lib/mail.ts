@@ -1,10 +1,27 @@
-export type MailResult = { sent: boolean; reason?: string; skipped?: boolean }
+import { loadSocialLinks, unicaMailHtml, type MailRow } from '@/lib/mail-html'
+
+export type MailResult = { sent: boolean; reason?: string; skipped?: boolean; status?: number; id?: string }
 
 export type MailAudience = { customer?: boolean; staff?: boolean }
 
 const skippedMail = (): MailResult => ({ sent: false, skipped: true })
 
 const clean = (value: string) => value.replace(/[\r\n]+/g, ' ').trim()
+
+/** Adresse postale déjà publiée sur les sessions d’atelier. */
+const publishedWorkshopAddress = 'UNICA 8 Rue Jean Jaurès 59770 MARLY'
+
+const hasPostalAddress = (value: string) => {
+  const folded = value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  return folded.includes('59770') && folded.includes('jean jaur')
+}
+
+/** Garde le lieu de la session. Ajoute l’adresse postale seulement si elle n’y figure pas. */
+const lieuValue = (place?: string | null) => {
+  const current = clean(place || '')
+  if (!current || hasPostalAddress(current)) return current
+  return `${current}, ${publishedWorkshopAddress}`
+}
 
 const paymentLabel = (status?: string | null) => {
   if (status === 'paid') return 'Payé'
@@ -27,6 +44,7 @@ export async function sendBookingEmails(
     paidCents: number
     balanceCents: number
     totalCents?: number | null
+    giftCents?: number | null
     practicalInfo?: string | null
     place?: string | null
     phone?: string | null
@@ -34,6 +52,11 @@ export async function sendBookingEmails(
     paymentStatus?: string | null
     adminUrl?: string | null
     awaitingOnSitePayment?: boolean
+    /** Réservation manuelle : atelier, ou confirmation sans parler d’un paiement en ligne. Absent pour Stripe. */
+    confirmationTone?: 'workshop' | 'reserved'
+    /** Préfixe d’aperçu, réservé aux essais. Absent en production. */
+    subjectPrefix?: string | null
+    tone?: string | null
   },
   audience?: MailAudience,
   customerMail?: { subject: string; text: string },
@@ -56,18 +79,60 @@ export async function sendBookingEmails(
     }
   }
 
+  const workshop = args.confirmationTone === 'workshop'
+  const reserved = args.confirmationTone === 'reserved'
+  const onSite = !workshop && !reserved && args.awaitingOnSitePayment === true
+  const balanceDue = args.balanceCents > 0
+  const paymentNote = balanceDue
+    ? workshop
+      ? 'Le règlement s’effectue directement à l’atelier.'
+      : onSite
+        ? 'Le règlement se fera sur place, le jour de l’atelier.'
+        : ''
+    : ''
+  const opening = paymentNote
+    ? `Votre réservation est confirmée. ${paymentNote}`
+    : workshop || reserved || onSite
+      ? 'Votre réservation est confirmée.'
+      : 'Votre paiement est confirmé.'
+  const collectOnSite = (workshop || onSite) && balanceDue
+  const staffSubject = collectOnSite
+    ? 'UNICA — réservation à encaisser sur place'
+    : reserved || workshop || onSite
+      ? 'UNICA — réservation d’atelier'
+      : 'UNICA — réservation d’atelier payée'
+  const staffOpening = paymentNote
+    ? `Nouvelle réservation confirmée. ${paymentNote}`
+    : 'Nouvelle réservation d’atelier.'
+
   const facts = bookingFacts(args)
+  const rows = bookingRows(args)
+  const social = await loadSocialLinks()
+  const hello = greeting(args.firstName)
+  const signature = 'À très bientôt,\nMarie'
+  const drafted = customerMail?.text || `Bonjour,\n\n${opening} Récapitulatif de la réservation :\n\n${facts}\n`
+  const withFacts = drafted.includes('Référence :') ? drafted : `${drafted.trim()}\n\n${facts}`
+  const customerText = `${withGreeting(withFacts, hello)}\n\n${signature}\n`
+  const staffText = `${staffOpening}\n\n${staffFacts(args, facts)}\n`
+  const customerHtml = unicaMailHtml({
+    eyebrow: 'Votre réservation',
+    title: workshop || onSite ? 'À très bientôt à l’atelier' : 'Votre place est confirmée',
+    intro: proseBeforeFields(customerText) || `${hello}\n\n${opening}`,
+    rows,
+    tone: args.tone || 'plum',
+    signature,
+    social,
+  })
+  const staffHtml = unicaMailHtml({
+    eyebrow: 'Pour Marie',
+    title: workshop || onSite ? 'À encaisser sur place' : 'Réservation confirmée',
+    intro: staffOpening,
+    rows: staffRows(args, rows),
+    tone: args.tone || 'plum',
+    social,
+  })
   const customerTo = clean(args.toCustomer)
   const staffReason = notify ? '' : 'Configuration d’envoi incomplète : BOOKING_NOTIFY_EMAIL.'
-  const opening = args.awaitingOnSitePayment
-    ? 'Votre réservation est confirmée. Le règlement se fera sur place, le jour de l’atelier.'
-    : 'Votre paiement est confirmé.'
-  const staffSubject = args.awaitingOnSitePayment
-    ? 'UNICA — réservation à encaisser sur place'
-    : 'UNICA — réservation d’atelier payée'
-  const staffOpening = args.awaitingOnSitePayment
-    ? 'Nouvelle réservation confirmée. Le paiement reste à encaisser sur place.'
-    : 'Nouvelle réservation d’atelier.'
 
   const [customer, staff] = await Promise.all([
     !wantCustomer
@@ -77,8 +142,9 @@ export async function sendBookingEmails(
             key,
             from,
             to: customerTo,
-            subject: customerMail?.subject || 'UNICA — confirmation de votre réservation',
-            text: customerMail?.text || `Bonjour,\n\n${opening} Récapitulatif de la réservation :\n\n${facts}\n`,
+            subject: `${args.subjectPrefix || ''}${customerMail?.subject || 'UNICA — confirmation de votre réservation'}`,
+            text: customerText,
+            html: customerHtml,
           })
         : Promise.resolve({ sent: false as const, reason: 'Adresse du client absente.' }),
     !wantStaff
@@ -91,12 +157,75 @@ export async function sendBookingEmails(
             to: notify,
             replyTo: customerTo || undefined,
             subject: staffSubject,
-            text: `${staffOpening}\n\n${staffFacts(args, facts)}\n`,
+            text: staffText,
+            html: staffHtml,
           }),
   ])
 
   return { customer, staff }
 }
+
+/** Prénom saisi, sans nom inventé. */
+export const greeting = (firstName?: string | null) => {
+  const name = clean(firstName || '')
+  if (!name) return 'Bonjour,'
+  return `Bonjour ${name},`
+}
+
+const withGreeting = (text: string, hello: string) =>
+  /^Bonjour\b/i.test(text.trimStart()) ? text.replace(/^Bonjour[^\n]*/, hello) : `${hello}\n\n${text}`
+
+const proseBeforeFields = (text: string) => {
+  const lines: string[] = []
+  for (const line of text.split('\n')) {
+    if (/^[^:\n]{2,40} : /.test(line.trim())) break
+    lines.push(line)
+  }
+  return lines.join('\n').trim()
+}
+
+export const giftMailLine = (giftCents?: number | null): MailRow | null =>
+  typeof giftCents === 'number' && giftCents > 0
+    ? { label: 'Bon cadeau', value: formatMoney(giftCents) }
+    : null
+
+const bookingRows = (args: {
+  workshopTitle: string
+  whenLabel: string
+  place?: string | null
+  participants: number
+  paidCents: number
+  balanceCents: number
+  totalCents?: number | null
+  giftCents?: number | null
+}): MailRow[] => {
+  const gift = giftMailLine(args.giftCents)
+  const total = args.totalCents ?? args.paidCents + args.balanceCents + (gift ? args.giftCents ?? 0 : 0)
+  return [
+    { label: 'Atelier', value: clean(args.workshopTitle) },
+    { label: 'Date et horaires', value: clean(args.whenLabel) },
+    { label: 'Lieu', value: lieuValue(args.place) },
+    { label: 'Participants', value: String(args.participants) },
+    ...(args.paidCents > 0 ? [{ label: 'Déjà payé', value: formatMoney(args.paidCents) }] : []),
+    ...(gift ? [gift] : []),
+    ...(args.balanceCents > 0 ? [{ label: 'Reste à payer', value: formatMoney(args.balanceCents), emphasis: true }] : []),
+    ...(total > 0 ? [{ label: 'Total', value: formatMoney(total) }] : []),
+  ]
+}
+
+const staffRows = (
+  args: { firstName: string; lastName: string; toCustomer: string; phone?: string | null; paymentStatus?: string | null; reservationId?: number | string | null; adminUrl?: string | null },
+  rows: MailRow[],
+): MailRow[] => [
+  { label: 'Référence', value: args.reservationId ? String(args.reservationId) : '' },
+  { label: 'Prénom', value: clean(args.firstName) },
+  { label: 'Nom', value: clean(args.lastName) },
+  ...rows,
+  { label: 'E-mail', value: clean(args.toCustomer) },
+  { label: 'Téléphone', value: clean(args.phone || '') },
+  { label: 'Paiement', value: paymentLabel(args.paymentStatus) },
+  { label: 'Fiche', value: clean(args.adminUrl || '') },
+]
 
 function bookingFacts(args: {
   firstName: string
@@ -107,22 +236,25 @@ function bookingFacts(args: {
   paidCents: number
   balanceCents: number
   totalCents?: number | null
+  giftCents?: number | null
   practicalInfo?: string | null
   place?: string | null
   reservationId?: number | string | null
 }) {
-  const total = args.totalCents ?? args.paidCents + args.balanceCents
+  const gift = giftMailLine(args.giftCents)
+  const total = args.totalCents ?? args.paidCents + args.balanceCents + (gift ? args.giftCents ?? 0 : 0)
   const lines = [
     args.reservationId ? `Référence : ${args.reservationId}` : '',
     `Prénom : ${clean(args.firstName)}`,
     `Nom : ${clean(args.lastName)}`,
     `Atelier : ${clean(args.workshopTitle)}`,
     `Date : ${clean(args.whenLabel)}`,
-    args.place ? `Lieu : ${clean(args.place)}` : '',
+    args.place ? `Lieu : ${lieuValue(args.place)}` : '',
     `Participants : ${args.participants}`,
-    `Montant total : ${formatMoney(total)}`,
-    `Montant payé : ${formatMoney(args.paidCents)}`,
-    `Solde restant : ${formatMoney(args.balanceCents)}`,
+    total > 0 ? `Montant total : ${formatMoney(total)}` : '',
+    args.paidCents > 0 ? `Déjà payé : ${formatMoney(args.paidCents)}` : '',
+    gift ? `Bon cadeau : ${gift.value}` : '',
+    args.balanceCents > 0 ? `Solde restant : ${formatMoney(args.balanceCents)}` : '',
   ].filter(Boolean)
   const practical = args.practicalInfo ? clean(args.practicalInfo) : ''
   if (practical) lines.push(`Informations pratiques : ${practical}`)
@@ -151,6 +283,7 @@ async function postResend(args: {
   to: string
   subject: string
   text: string
+  html?: string
   replyTo?: string
 }): Promise<MailResult> {
   let reason = 'L’appel à Resend a échoué.'
@@ -158,17 +291,27 @@ async function postResend(args: {
     try {
       const result = await fetch('https://api.resend.com/emails', {
         method: 'POST',
-        headers: { Authorization: 'Bearer ' + args.key, 'Content-Type': 'application/json' },
+        headers: { Authorization: 'Bearer ' + args.key, 'Content-Type': 'application/json', 'User-Agent': 'unica-mosaic' },
         body: JSON.stringify({
           from: args.from,
           to: [args.to],
           subject: args.subject,
           text: args.text,
+          ...(args.html ? { html: args.html } : {}),
           ...(args.replyTo ? { reply_to: args.replyTo } : {}),
         }),
         signal: AbortSignal.timeout(8_000),
       })
-      if (result.ok) return { sent: true }
+      if (result.ok) {
+        let id: string | undefined
+        try {
+          const body = (await result.json()) as { id?: unknown }
+          if (typeof body.id === 'string') id = body.id
+        } catch {
+          id = undefined
+        }
+        return { sent: true, status: result.status, id }
+      }
       reason = await resendRefusal(result)
       if (!transientStatus(result.status) || attempt === 3) return { sent: false, reason }
     } catch {

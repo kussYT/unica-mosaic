@@ -171,7 +171,10 @@ export async function resendReservationEmails(
     participants: reservation.participants,
     paidCents: reservation.paidCents ?? 0,
     balanceCents: reservation.balanceCents ?? 0,
-    giftCents: reservation.giftCents ?? 0,
+    giftCents: (reservation as { giftCents?: number | null }).giftCents ?? 0,
+    giftCardCents: typeof (reservation as unknown as { giftCardCents?: unknown }).giftCardCents === 'number'
+      ? (reservation as unknown as { giftCardCents: number }).giftCardCents
+      : undefined,
     practicalInfo: workshop?.practicalInfo || session?.place || null,
   }
   const courrier = await customerCourriers(payload)

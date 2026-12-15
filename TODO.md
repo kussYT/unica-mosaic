@@ -1,13 +1,10 @@
 # UNICA — Suivi du projet
 Mis à jour le 15 décembre 2026. Lire et mettre à jour ce fichier à chaque intervention. Ne cocher qu'après vérification.
 
-## Cartes cadeaux — backend, 15 décembre
-- [x] Collection `gift-cards`, global `gift-shop` (vente éteinte, montants vides, validité vide), migration `20261215_160000_gift_cards`. Webhook Stripe idempotent, débit par retenue puis confirmation SQL. Test local sans Stripe live : code, webhook, code invalide, double utilisation. Pas de page publique, pas de PDF, pas de déploiement.
-
-## Cartes cadeaux — PDF et e-mails — 15 décembre
-- [x] PDF : les modèles officiels kids et adultes sont repris tels quels (une page 210×100 mm). Par-dessus : le nom après « Offert par : », la date après « Date de validité : » si elle est renseignée, puis « Pour … · atelier ou montant » et « Code … » dans le blanc sous les libellés. Le message et le mode d’emploi restent dans l’e-mail. Fichiers générés un peu plus lourds que les modèles (police Montserrat Thin sous-ensemble), images non réécrites.
-- [x] Trois courriers via `unicaMailHtml` : confirmation d’achat, livraison avec le PDF, notification atelier. Un échec ajoute une ligne d’envoi `failed` sans nouveau code et sans changer le statut de la carte. Renvoi : `force` sur les mêmes données.
-- [ ] Aperçu Resend vers mariusfranck20@gmail.com non parti dans cette session : ni `RESEND_API_KEY` en local, ni la clé SSH du VPS. Rien n’a été envoyé à un client ni à Marie. Le script `web/scripts/preview-gift-cards.ts` force l’adresse de test et le code fictif TEST-APERCU.
+## Cartes cadeaux — intégration, 15 décembre
+- [x] Branche `sprint/cartes-cadeaux` depuis `e71fcaf` : serveur, PDF et e-mails, page publique (vente éteinte, pas de lien tant que `enabled` est faux), back-office. Le débit magasin passe par la retenue puis la confirmation du serveur. Le bon cadeau `giftCents` reste. La consigne des 15 minutes n’est pas dans cette branche. Build `web` réussi. Test local `verify-gift-cards.ts` réussi, sans Stripe live.
+- [x] Aperçus Resend uniquement vers mariusfranck20@gmail.com, code fictif TEST-APERCU, sujets `[Aperçu] carte cadeau`. Achat `01a27a46-7729-7eba-966e-a478e249a267`. Livraison kids `01a27a46-787c-7d37-a447-3012095a5e81`. Livraison adultes `01a27a46-7a36-74e6-b7da-509728af2b21`. Notification Marie (redirigée vers l’adresse de test) `01a27a46-7b98-714f-93a1-f67212f3c57a`. Aucun envoi à Marie ni à un client. Service non redémarré.
+- [ ] Prix, durée de validité et ouverture de la vente : à valider par Marius. Pas de mise en production.
 
 ## Confirmation manuelle — 15 décembre
 - [x] Une réservation manuelle confirmée envoie la confirmation client (et la notification atelier, comme le renvoi déjà en place), sans nouvel envoi si les cases sont déjà cochées. Bouton « Renvoyer l’e-mail » valable aussi sans paiement en ligne. Les anciennes réservations manuelles non envoyées n’ont pas été relancées. Aperçu accepté par Resend (200, `01a27a0b-c887-7bdc-95dc-1dd4567e3b0f`) vers l’adresse de test seulement. En production le 15 décembre.

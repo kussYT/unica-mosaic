@@ -1,6 +1,7 @@
-import type { CollectionBeforeChangeHook, CollectionConfig } from 'payload'
+import type { CollectionBeforeChangeHook, CollectionConfig, Endpoint, PayloadRequest } from 'payload'
 
-import { isAdmin, isStaff } from '../access/roles'
+import { isAdmin, isStaff, userRole } from '../access/roles'
+import { giftCardPdfBytes, GiftCardDeliveryError, resendGiftCardPdf, type GiftCardPdfSource } from '../lib/gift-card-delivery'
 import { generateGiftCardCode } from '../lib/gift-card-code'
 
 const cents = (value: unknown) => (typeof value === 'number' && Number.isSafeInteger(value) ? value : null)
@@ -8,18 +9,31 @@ const cents = (value: unknown) => (typeof value === 'number' && Number.isSafeInt
 const allocateCode: CollectionBeforeChangeHook = async ({ data, originalDoc, operation, req }) => {
   if (!data) return data
   if (operation === 'create') {
-    for (let attempt = 0; attempt < 5; attempt += 1) {
-      const code = generateGiftCardCode()
+    const requested = typeof data.code === 'string' ? data.code.trim() : ''
+    if (requested) {
       const existing = await req.payload.find({
         collection: 'gift-cards' as 'reservations',
         limit: 1,
         depth: 0,
         overrideAccess: true,
-        where: { code: { equals: code } },
+        where: { code: { equals: requested } },
       })
-      if (existing.docs.length === 0) {
-        data.code = code
-        break
+      if (existing.docs.length > 0) throw new Error('Ce code est déjà utilisé.')
+      data.code = requested
+    } else {
+      for (let attempt = 0; attempt < 5; attempt += 1) {
+        const code = generateGiftCardCode()
+        const existing = await req.payload.find({
+          collection: 'gift-cards' as 'reservations',
+          limit: 1,
+          depth: 0,
+          overrideAccess: true,
+          where: { code: { equals: code } },
+        })
+        if (existing.docs.length === 0) {
+          data.code = code
+          break
+        }
       }
     }
     if (!data.code) throw new Error('Impossible de préparer un code cadeau. Réessayez.')
@@ -122,6 +136,75 @@ const guardGiftCard: CollectionBeforeChangeHook = ({ data, originalDoc, operatio
   return data
 }
 
+const cardSource = (doc: Record<string, unknown> | null | undefined): GiftCardPdfSource | null => {
+  if (!doc || (typeof doc.id !== 'number' && typeof doc.id !== 'string')) return null
+  if (typeof doc.code !== 'string' || (doc.theme !== 'kids' && doc.theme !== 'adults')) return null
+  return {
+    id: doc.id,
+    code: doc.code,
+    theme: doc.theme,
+    fromName: typeof doc.fromName === 'string' ? doc.fromName : null,
+    recipientName: typeof doc.recipientName === 'string' ? doc.recipientName : null,
+    expiresAt: typeof doc.expiresAt === 'string' ? doc.expiresAt : null,
+    initialCents: typeof doc.initialCents === 'number' ? doc.initialCents : null,
+  }
+}
+
+async function staffCard(req: PayloadRequest) {
+  if (!userRole(req.user)) return null
+  const raw = req.routeParams?.id
+  const id = typeof raw === 'string' || typeof raw === 'number' ? raw : ''
+  if (!id) return null
+  const doc = await (req.payload as unknown as {
+    findByID: (args: Record<string, unknown>) => Promise<Record<string, unknown> | null>
+  }).findByID({
+    collection: 'gift-cards',
+    id,
+    depth: 0,
+    user: req.user,
+    overrideAccess: false,
+  }).catch(() => null)
+  return cardSource(doc)
+}
+
+const downloadPdf: Endpoint = {
+  path: '/pdf/:id',
+  method: 'get',
+  handler: async (req) => {
+    const card = await staffCard(req)
+    if (!card) return Response.json({ message: 'Carte introuvable.' }, { status: 404 })
+    try {
+      const bytes = await giftCardPdfBytes(card)
+      return new Response(Buffer.from(bytes), {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/pdf',
+          'Content-Disposition': `attachment; filename="carte-cadeau-${card.id}.pdf"`,
+        },
+      })
+    } catch (error) {
+      const message = error instanceof GiftCardDeliveryError
+        ? error.message
+        : 'Le PDF n’a pas pu être préparé. Le code de la carte n’a pas changé.'
+      return Response.json({ message }, { status: 501 })
+    }
+  },
+}
+
+const resendPdf: Endpoint = {
+  path: '/renvoi-pdf/:id',
+  method: 'post',
+  handler: async (req) => {
+    const card = await staffCard(req)
+    if (!card) return Response.json({ message: 'Carte introuvable.' }, { status: 404 })
+    const result = await resendGiftCardPdf(card)
+    if (result.sent) {
+      return Response.json({ message: 'PDF renvoyé. Le code est inchangé.' })
+    }
+    return Response.json({ message: result.reason }, { status: 501 })
+  },
+}
+
 const euros = {
   components: {
     Field: './components/admin/EurosField#EurosField',
@@ -135,9 +218,17 @@ export const GiftCards: CollectionConfig = {
   admin: {
     useAsTitle: 'code',
     group: 'Cartes cadeaux',
-    defaultColumns: ['code', 'theme', 'kind', 'initialCents', 'balanceCents', 'status', 'origin'],
+    defaultColumns: ['code', 'recipientName', 'fromName', 'initialCents', 'balanceCents', 'status', 'expiresAt'],
     description: 'Carte cadeau distincte du bon cadeau saisi sur une réservation. Le code n’est pas public.',
+    listSearchableFields: ['code', 'buyerName', 'recipientName', 'fromName'],
+    components: {
+      beforeListTable: ['./components/admin/GiftCardListIntro#GiftCardListIntro'],
+      edit: {
+        beforeDocumentControls: ['./components/admin/GiftCardDocumentActions#GiftCardDocumentActions'],
+      },
+    },
   },
+  endpoints: [downloadPdf, resendPdf],
   access: {
     create: isStaff,
     delete: isAdmin,

@@ -10,10 +10,10 @@ import { ClientView as ClientView_0ea7f44e6e484c9145105732d2b211ab } from '../..
 import { StoreView as StoreView_a0ce4eb9e5f511821f454068ac65774c } from '../../../components/admin/StoreView'
 import { RegistrantsCalendar as RegistrantsCalendar_cc3d573db054d2b65424d9987574f499 } from '../../../components/admin/RegistrantsCalendar'
 import { CoverFrame as CoverFrame_crop } from '../../../components/admin/CoverFrame'
-import { PhotoFrame as PhotoFrame_crop } from '../../../components/admin/PhotoFrame'
 import { EurosCell as EurosCell_euro, EurosField as EurosField_euro, EurosReadOnly as EurosReadOnly_euro } from '../../../components/admin/EurosField'
 import { ToneField as ToneField_swatch } from '../../../components/admin/ToneField'
-import { ImageOptimizeNote as ImageOptimizeNote_photo } from '../../../components/admin/ImageOptimizeNote'
+import { GiftCardListIntro as GiftCardListIntro_liste } from '../../../components/admin/GiftCardListIntro'
+import { GiftCardDocumentActions as GiftCardDocumentActions_pdf } from '../../../components/admin/GiftCardDocumentActions'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 
 /** @type import('payload').ImportMap */
@@ -30,9 +30,9 @@ export const importMap = {
   "./components/admin/StoreView#StoreView": StoreView_a0ce4eb9e5f511821f454068ac65774c,
   "./components/admin/RegistrantsCalendar#RegistrantsCalendar": RegistrantsCalendar_cc3d573db054d2b65424d9987574f499,
   "./components/admin/CoverFrame#CoverFrame": CoverFrame_crop,
-  "./components/admin/PhotoFrame#PhotoFrame": PhotoFrame_crop,
   "./components/admin/ToneField#ToneField": ToneField_swatch,
-  "./components/admin/ImageOptimizeNote#ImageOptimizeNote": ImageOptimizeNote_photo,
+  "./components/admin/GiftCardListIntro#GiftCardListIntro": GiftCardListIntro_liste,
+  "./components/admin/GiftCardDocumentActions#GiftCardDocumentActions": GiftCardDocumentActions_pdf,
   "./components/admin/EurosField#EurosField": EurosField_euro,
   "./components/admin/EurosField#EurosCell": EurosCell_euro,
   "./components/admin/EurosField#EurosReadOnly": EurosReadOnly_euro,

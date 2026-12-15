@@ -2,6 +2,7 @@
 
 import { startTransition, useActionState, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 
+import { previewGiftCardAction, type GiftCardActionResult } from './gift-card-actions'
 import { runStoreAction, type StoreResult } from './store-actions'
 
 const tasks = [
@@ -39,6 +40,52 @@ function StoreForm({ operation, children, submit, disabled = false }: {
         {result.error && <p className="is-error">{result.error}</p>}
       </div>
     </form>
+  )
+}
+
+function GiftCardCodeField() {
+  const [open, setOpen] = useState(false)
+  const [result, setResult] = useState<GiftCardActionResult>({})
+  const [pending, setPending] = useState(false)
+  return (
+    <>
+      <label className="unica-store-note">
+        <input
+          type="checkbox"
+          checked={open}
+          onChange={(event) => {
+            setOpen(event.target.checked)
+            setResult({})
+          }}
+        />{' '}
+        J’ai une carte cadeau
+      </label>
+      {open && (
+        <>
+          <label>Code de la carte
+            <input name="giftCardCode" required autoComplete="off" maxLength={80} />
+          </label>
+          <button
+            className="unica-store-submit is-secondary"
+            type="button"
+            disabled={pending}
+            onClick={async (event) => {
+              const form = event.currentTarget.form
+              if (!form) return
+              setPending(true)
+              setResult(await previewGiftCardAction({}, new FormData(form)))
+              setPending(false)
+            }}
+          >
+            {pending ? 'Vérification…' : 'Vérifier la carte'}
+          </button>
+          <div aria-live="polite">
+            {result.success ? <p className="is-success">{result.success}</p> : null}
+            {result.error ? <p className="is-error">{result.error}</p> : null}
+          </div>
+        </>
+      )}
+    </>
   )
 }
 
@@ -99,7 +146,9 @@ export function StoreForms({ today, workshops, sessions, products, requestedActi
                   <input name="participants" type="number" min="1" max={selectedSession.remaining} step="1" defaultValue="1" required />
                 </label>
                 <label>Déjà encaissé, en euros (facultatif) <input name="paid" inputMode="decimal" placeholder="15" /></label>
+                <label>Bon cadeau, en euros (facultatif) <input name="gift" inputMode="decimal" placeholder="0" /></label>
                 <label>Total à encaisser, en euros (facultatif) <input name="total" inputMode="decimal" placeholder="Laisser vide pour reprendre le tarif de l’atelier" /></label>
+                <GiftCardCodeField />
                 </>}
               </> : <p>Aucune date à venir avec des places disponibles.</p>}
             </StoreForm>

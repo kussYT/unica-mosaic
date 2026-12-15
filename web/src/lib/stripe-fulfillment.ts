@@ -13,6 +13,7 @@ import {
 } from '@/lib/email-delivery'
 import { formatMoney, sendBookingEmails } from '@/lib/mail'
 import { customerCourriers, fillMail } from '@/lib/mail-template'
+import { cancelGiftCardCheckout, fulfillGiftCardCheckout, isGiftCardCheckoutSession } from '@/lib/gift-cards'
 import { getStripe, siteUrl, stripeConfigured } from '@/lib/stripe'
 
 /** Jour, date et horaires en heure française, jamais en UTC brut. */
@@ -502,6 +503,10 @@ export async function processStripeEvent(payload: Payload, event: Stripe.Event) 
   switch (event.type) {
     case 'checkout.session.completed': {
       const session = event.data.object as Stripe.Checkout.Session
+      if (isGiftCardCheckoutSession(session)) {
+        if (session.payment_status === 'paid') return fulfillGiftCardCheckout(payload, session)
+        return { pendingAsync: true as const, session }
+      }
       if (session.payment_status === 'paid') {
         return confirmPaidReservation(payload, session)
       }
@@ -509,6 +514,10 @@ export async function processStripeEvent(payload: Payload, event: Stripe.Event) 
     }
     case 'checkout.session.async_payment_succeeded': {
       const session = event.data.object as Stripe.Checkout.Session
+      if (isGiftCardCheckoutSession(session)) {
+        if (session.payment_status !== 'paid') return { pendingAsync: true as const, session }
+        return fulfillGiftCardCheckout(payload, session)
+      }
       if (session.payment_status !== 'paid') {
         return { pendingAsync: true as const, session }
       }
@@ -516,10 +525,12 @@ export async function processStripeEvent(payload: Payload, event: Stripe.Event) 
     }
     case 'checkout.session.async_payment_failed': {
       const session = event.data.object as Stripe.Checkout.Session
+      if (isGiftCardCheckoutSession(session)) return cancelGiftCardCheckout(payload, session)
       return expireCheckoutReservation(payload, session)
     }
     case 'checkout.session.expired': {
       const session = event.data.object as Stripe.Checkout.Session
+      if (isGiftCardCheckoutSession(session)) return cancelGiftCardCheckout(payload, session)
       return expireCheckoutReservation(payload, session)
     }
     default:

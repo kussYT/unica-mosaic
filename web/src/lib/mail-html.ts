@@ -76,6 +76,11 @@ export function unicaMailHtml(input: {
   note?: string
   signature?: string
   social?: { instagram?: string | null; facebook?: string | null }
+  /** Visuel déjà hébergé ou image intégrée (cid:). */
+  figure?: { src: string; alt: string }
+  /** Message personnel, hors du tableau. */
+  quote?: string
+  action?: { href: string; label: string }
 }) {
   const tone = toneBg(input.tone || 'plum')
   const tiles = tesserae
@@ -108,6 +113,15 @@ export function unicaMailHtml(input: {
   const signature = input.signature
     ? `<p style="margin:22px 0 0;font-family:Georgia,'Times New Roman',serif;font-size:18px;line-height:1.45;color:#59003D;">${escapeHtml(input.signature).replace(/\n/g, '<br>')}</p>`
     : ''
+  const figure = input.figure
+    ? `<img src="${escapeHtml(input.figure.src)}" width="512" alt="${escapeHtml(input.figure.alt)}" style="display:block;width:100%;max-width:512px;height:auto;border:0;margin:0 0 18px;">`
+    : ''
+  const quote = input.quote
+    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 18px;"><tr><td bgcolor="#F4E2DA" style="background:#F4E2DA;padding:14px 16px;font-family:Georgia,'Times New Roman',serif;font-size:17px;line-height:1.45;color:#59003D;">${escapeHtml(input.quote)}</td></tr></table>`
+    : ''
+  const action = input.action
+    ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:20px 0 4px;"><tr><td bgcolor="#59003D" style="background:#59003D;"><a href="${escapeHtml(input.action.href)}" style="display:inline-block;padding:12px 18px;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.2;font-weight:bold;color:#F4E2DA;text-decoration:none;">${escapeHtml(input.action.label)}</a></td></tr></table>`
+    : ''
 
   return `<!DOCTYPE html>
 <html lang="fr">
@@ -132,8 +146,11 @@ export function unicaMailHtml(input: {
         <p style="margin:0 0 8px;font-family:Arial,Helvetica,sans-serif;font-size:12px;letter-spacing:0.14em;text-transform:uppercase;color:#59003D;">${escapeHtml(input.eyebrow)}</p>
         <h1 style="margin:0 0 18px;font-family:Georgia,'Times New Roman',serif;font-size:32px;line-height:1.05;font-weight:normal;color:#59003D;">${escapeHtml(input.title)}</h1>
         ${paragraphs}
+        ${figure}
+        ${quote}
         ${rows ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:8px;border-top:1px solid #E7D3CB;">${rows}</table>` : ''}
         ${note}
+        ${action}
         ${signature}
       </td></tr>
       <tr><td style="padding:18px 8px 0;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.6;color:#59003D;">

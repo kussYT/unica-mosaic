@@ -1,5 +1,8 @@
+import { existsSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+
 import { loadSocialLinks, unicaMailHtml, type MailRow } from '@/lib/mail-html'
-import { buildGiftCardPdf, giftCardExpiryLabel, giftCardOfferLabel } from '@/lib/gift-card-pdf'
+import { buildGiftCardPdf, giftCardExpiryLabel, giftCardOfferLabel, giftEuros } from '@/lib/gift-card-pdf'
 
 /** Adresse déjà publiée sur les confirmations d’atelier. */
 const workshopAddress = 'UNICA 8 Rue Jean Jaurès 59770 MARLY'
@@ -36,6 +39,17 @@ export type GiftCardMailCard = {
   message?: string | null
   howToUse?: string | null
   expiresAt?: string | null
+  /** Montant encaissé. Absent du message au bénéficiaire quand la carte couvre un atelier. */
+  paidCents?: number | null
+  workshopSlug?: string | null
+  reserveUrl?: string | null
+  /** buyer : l’acheteur reçoit la carte. recipient : elle part au bénéficiaire. */
+  handTo?: 'buyer' | 'recipient' | null
+  reference?: string | null
+  purchasedAt?: string | null
+  cardId?: number | string | null
+  /** Libellé déjà en français. Les mots techniques sont écartés. */
+  paymentLabel?: string | null
 }
 
 export type GiftCardSendOptions = {
@@ -83,7 +97,7 @@ async function postResend(args: {
   text: string
   html: string
   replyTo?: string
-  attachments?: { filename: string; content: Buffer }[]
+  attachments?: { filename: string; content: Buffer; contentId?: string }[]
 }): Promise<{ sent: boolean; id: string; reason: string }> {
   let reason = 'L’appel à Resend a échoué.'
   for (let attempt = 1; attempt <= 3; attempt += 1) {
@@ -103,6 +117,7 @@ async function postResend(args: {
                 attachments: args.attachments.map((file) => ({
                   filename: file.filename,
                   content: file.content.toString('base64'),
+                  ...(file.contentId ? { content_id: file.contentId } : {}),
                 })),
               }
             : {}),
@@ -141,6 +156,70 @@ const pdfFilename = (theme: 'kids' | 'adults', code: string) => {
   return theme === 'kids' ? `carte-cadeau-kids-${safe}.pdf` : `carte-cadeau-adultes-${safe}.pdf`
 }
 
+const themeLabel = (theme: 'kids' | 'adults') => (theme === 'adults' ? 'Adultes' : 'Kids')
+
+const handToOf = (card: GiftCardMailCard): 'buyer' | 'recipient' => {
+  if (card.handTo === 'buyer' || card.handTo === 'recipient') return card.handTo
+  const buyer = clean(card.buyerEmail || '').toLowerCase()
+  const dest = clean(card.deliveryEmail || '').toLowerCase()
+  if (buyer && dest && buyer !== dest) return 'recipient'
+  return 'buyer'
+}
+
+const reserveHref = (card: GiftCardMailCard) => {
+  const explicit = clean(card.reserveUrl || '')
+  if (/^https:\/\/unica-mosaic\.com\//.test(explicit)) return explicit
+  const slug = clean(card.workshopSlug || '')
+  if (card.kind === 'workshop' && slug) return `https://unica-mosaic.com/ateliers/${slug}/`
+  return 'https://unica-mosaic.com/ateliers/'
+}
+
+const adminHref = (card: GiftCardMailCard) => {
+  const id = card.cardId
+  if (typeof id === 'number' || (typeof id === 'string' && id.trim())) {
+    return `https://unica-mosaic.com/admin/collections/gift-cards/${encodeURIComponent(String(id).trim())}`
+  }
+  return 'https://unica-mosaic.com/admin'
+}
+
+const paymentWords = (value?: string | null) => {
+  const raw = clean(value || '')
+  const folded = raw.toLowerCase()
+  if (!raw || folded === 'paid' || folded.includes('stripe') || folded.includes('resend')) return 'Paiement reçu'
+  if (folded === 'pending' || folded === 'unpaid') return 'Paiement en attente'
+  if (folded === 'refunded') return 'Remboursé'
+  return raw
+}
+
+const publicReference = (value?: string | null) => {
+  const ref = clean(value || '')
+  if (!ref || /^(cs|pi)_(test|live)_/i.test(ref)) return ''
+  return ref
+}
+
+const deliveryWords = (card: GiftCardMailCard, handTo: 'buyer' | 'recipient') => {
+  if (handTo === 'buyer') return 'Vous la recevez pour l’offrir vous-même'
+  return clean(card.deliveryEmail || '') || 'E-mail du bénéficiaire'
+}
+
+const paidLabel = (card: GiftCardMailCard) => {
+  const cents = typeof card.paidCents === 'number' ? card.paidCents : card.amountCents
+  if (typeof cents !== 'number' || cents < 1) return ''
+  return giftEuros(cents)
+}
+
+const cardArt = {
+  kids: new URL('../../assets/gift-cards/carte-cadeau-kids.webp', import.meta.url),
+  adults: new URL('../../assets/gift-cards/carte-cadeau-adultes.webp', import.meta.url),
+}
+
+async function cardImage(theme: 'kids' | 'adults'): Promise<Buffer | null> {
+  const file = fileURLToPath(cardArt[theme])
+  if (!existsSync(file)) return null
+  const { default: sharp } = await import('sharp')
+  return sharp(file).resize({ width: 1040, withoutEnlargement: true }).png().toBuffer()
+}
+
 export async function sendGiftCardEmails(
   card: GiftCardMailCard,
   options: GiftCardSendOptions = {},
@@ -158,21 +237,21 @@ export async function sendGiftCardEmails(
   const expiry = giftCardExpiryLabel(card.expiresAt)
   const offerLabel = offer(card)
   const place = lieu(card.place)
-  const facts: Array<[string, string]> = [
-    ['Offert par', card.fromName],
-    ['Bénéficiaire', card.recipientName || ''],
-    [card.kind === 'workshop' ? 'Atelier' : 'Montant', offerLabel],
-    ['Date de validité', expiry],
-    ['Code', card.code],
-    ['Lieu', place],
-  ]
+  const handTo = handToOf(card)
+  const purchased = giftCardExpiryLabel(card.purchasedAt)
+  const reference = publicReference(card.reference)
+  const paid = paidLabel(card)
+  const giver = clean(card.fromName)
+  const beneficiary = clean(card.recipientName || '')
+  const message = clean(card.message || '')
 
   const missing: string[] = []
   if (!key) missing.push('RESEND_API_KEY')
   if (!from) missing.push('BOOKING_FROM_EMAIL ou CONTACT_FROM_EMAIL')
   const configReason = missing.length ? `Configuration d’envoi incomplète : ${missing.join(', ')}.` : ''
 
-  const pdf = kinds.includes('card')
+  const wantsPdf = kinds.some((kind) => kind === 'card' || (kind === 'buyer' && handTo === 'buyer'))
+  const pdf = wantsPdf
     ? Buffer.from(
         await buildGiftCardPdf({
           theme: card.theme,
@@ -184,6 +263,7 @@ export async function sendGiftCardEmails(
         }),
       )
     : null
+  const image = kinds.includes('card') ? await cardImage(card.theme).catch(() => null) : null
 
   const deliveries: GiftCardDelivery[] = []
 
@@ -204,37 +284,81 @@ export async function sendGiftCardEmails(
       continue
     }
 
-    const helloName = kind === 'card' ? card.recipientName || card.buyerName : card.buyerName
-    const hello = helloName ? `Bonjour ${clean(helloName)},` : 'Bonjour,'
+    const helloName = kind === 'card' ? beneficiary : clean(card.buyerName)
+    const hello = helloName ? `Bonjour ${helloName},` : 'Bonjour,'
     let subject = ''
     let title = ''
     let eyebrow = ''
     let intro = ''
     let note = ''
-    const rows = rowsOf(
-      kind === 'staff'
-        ? [...facts, ['Acheteur', card.buyerName], ['E-mail d’envoi', card.deliveryEmail || card.buyerEmail || '']]
-        : facts,
-    )
+    let quote = ''
+    let action: { href: string; label: string } | undefined
+    let figure: { src: string; alt: string } | undefined
+    let rows: MailRow[] = []
+    const attachments: { filename: string; content: Buffer; contentId?: string }[] = []
 
     if (kind === 'buyer') {
       eyebrow = 'Votre achat'
-      title = 'Votre carte cadeau est confirmée'
-      subject = `${prefix}UNICA — confirmation de votre carte cadeau`
-      intro = `${hello}\n\nMerci. Votre carte cadeau UNICA est confirmée. Le fichier à imprimer part avec le message de livraison.`
-      note = clean(card.message || '')
+      title = 'Merci pour ce cadeau'
+      subject = `${prefix}UNICA — votre carte cadeau est confirmée`
+      intro = handTo === 'buyer'
+        ? `${hello}\n\nVotre carte cadeau UNICA est confirmée. La carte à imprimer est jointe à ce message : vous la recevez pour l’offrir vous-même.`
+        : `${hello}\n\nVotre carte cadeau UNICA est confirmée. Elle part vers la personne à qui vous l’offrez.`
+      rows = rowsOf([
+        ['Montant payé', paid],
+        ['Carte', [themeLabel(card.theme), offerLabel].filter(Boolean).join(' · ')],
+        ['Bénéficiaire', beneficiary],
+        ['Date de validité', expiry],
+        ['Livraison', deliveryWords(card, handTo)],
+        ['Référence', reference],
+        ['Code cadeau', card.code],
+      ])
+      if (handTo === 'buyer' && pdf) attachments.push({ filename: pdfFilename(card.theme, card.code), content: pdf })
     } else if (kind === 'card') {
       eyebrow = 'Carte cadeau'
-      title = 'Une carte cadeau pour vous'
-      subject = `${prefix}UNICA — votre carte cadeau`
-      intro = `${hello}\n\nVoici votre carte cadeau UNICA, en pièce jointe, prête à imprimer.`
-      const parts = [clean(card.message || ''), clean(card.howToUse || '')].filter(Boolean)
-      note = parts.join('\n\n')
+      title = 'Une parenthèse créative vous attend !'
+      subject = `${prefix}UNICA — une parenthèse créative vous attend`
+      const giftSentence = giver
+        ? `${giver} a choisi de vous offrir un moment de créativité à l’atelier UNICA.`
+        : 'Un moment de créativité à l’atelier UNICA vous est offert.'
+      const amountSentence = card.kind === 'amount' && offerLabel
+        ? `Un montant de ${offerLabel} est à votre disposition pour choisir un atelier.`
+        : ''
+      intro = `${hello}\n\n${giftSentence} Préparez-vous à découvrir l’univers de la mosaïque, à jouer avec les couleurs et à créer quelque chose qui vous ressemble.${amountSentence ? `\n\n${amountSentence}` : ''}`
+      quote = message
+      rows = rowsOf([
+        [card.kind === 'workshop' ? 'Atelier' : 'Montant disponible', offerLabel],
+        ['Date de validité', expiry],
+        ['Code cadeau', card.code],
+        ['Lieu', place],
+      ]).map((row) => (row.label === 'Code cadeau' ? { ...row, emphasis: true } : row))
+      const extra = clean(card.howToUse || '')
+      const instructions = 'Pour en profiter, saisissez ce code lors de la réservation en ligne, ou présentez-le à Marie à l’atelier.'
+      note = extra && extra !== instructions ? `${instructions}\n\n${extra}` : instructions
+      action = { href: reserveHref(card), label: 'Réserver mon atelier' }
+      if (image) {
+        figure = { src: 'cid:carte-cadeau', alt: 'Carte cadeau UNICA' }
+        attachments.push({ filename: 'carte-cadeau.png', content: image, contentId: 'carte-cadeau' })
+      }
+      if (pdf) attachments.push({ filename: pdfFilename(card.theme, card.code), content: pdf })
     } else {
       eyebrow = 'Pour Marie'
-      title = 'Nouvelle carte cadeau'
-      subject = `${prefix}UNICA — carte cadeau`
-      intro = 'Une carte cadeau est confirmée. Le code ne change pas si l’envoi est à refaire.'
+      title = 'Nouvelle carte cadeau vendue'
+      subject = `${prefix}UNICA — nouvelle carte cadeau vendue`
+      intro = 'Une carte cadeau vient d’être vendue.'
+      const buyerBits = [clean(card.buyerName), clean(card.buyerEmail || '')].filter(Boolean).join(' · ')
+      rows = rowsOf([
+        ['Montant encaissé', paid],
+        ['Type', [themeLabel(card.theme), card.kind === 'workshop' ? 'Atelier' : 'Montant', offerLabel].filter(Boolean).join(' · ')],
+        ['Acheteur', buyerBits],
+        ['Bénéficiaire', beneficiary],
+        ['Code cadeau', card.code],
+        ['Date d’achat', purchased],
+        ['Expiration', expiry],
+        ['Paiement', paymentWords(card.paymentLabel)],
+        ['Livraison', handTo === 'buyer' ? 'L’acheteur la reçoit pour l’offrir' : deliveryWords(card, 'recipient')],
+      ]).map((row) => (row.label === 'Code cadeau' ? { ...row, emphasis: true } : row))
+      action = { href: adminHref(card), label: 'Ouvrir la fiche' }
     }
 
     const html = unicaMailHtml({
@@ -244,10 +368,13 @@ export async function sendGiftCardEmails(
       rows,
       tone,
       note: note || undefined,
+      quote: quote || undefined,
+      figure,
+      action,
       signature: kind === 'staff' ? undefined : 'À très bientôt,\nMarie',
       social,
     })
-    const text = [intro, ...rows.map((row) => `${row.label} : ${row.value}`), note, kind === 'staff' ? '' : 'À très bientôt,\nMarie']
+    const text = [intro, quote, ...rows.map((row) => `${row.label} : ${row.value}`), note, action ? `${action.label} : ${action.href}` : '', kind === 'staff' ? '' : 'À très bientôt,\nMarie']
       .filter(Boolean)
       .join('\n\n')
 
@@ -259,7 +386,7 @@ export async function sendGiftCardEmails(
       text,
       html,
       replyTo: kind === 'staff' && !redirect ? clean(card.buyerEmail || '') || undefined : undefined,
-      attachments: kind === 'card' && pdf ? [{ filename: pdfFilename(card.theme, card.code), content: pdf }] : undefined,
+      attachments: attachments.length ? attachments : undefined,
     })
 
     deliveries.push({

@@ -28,6 +28,7 @@ type StoredCard = GiftCardPdfSource & {
   deliveryEmail?: string | null
   message?: string | null
   workshopTitle?: string | null
+  workshopSlug?: string | null
 }
 
 async function loadCard(id: number | string): Promise<StoredCard | null> {
@@ -46,6 +47,9 @@ async function loadCard(id: number | string): Promise<StoredCard | null> {
     : workshop && typeof workshop === 'object' && 'name' in workshop
       ? String((workshop as { name?: unknown }).name || '')
       : null
+  const workshopSlug = workshop && typeof workshop === 'object' && 'slug' in workshop
+    ? String((workshop as { slug?: unknown }).slug || '')
+    : null
   return {
     id: row.id as number | string,
     code: typeof row.code === 'string' ? row.code : '',
@@ -59,6 +63,7 @@ async function loadCard(id: number | string): Promise<StoredCard | null> {
     deliveryEmail: typeof row.deliveryEmail === 'string' ? row.deliveryEmail : null,
     message: typeof row.message === 'string' ? row.message : null,
     workshopTitle,
+    workshopSlug,
   }
 }
 
@@ -95,7 +100,9 @@ export async function resendGiftCardPdf(card: GiftCardPdfSource): Promise<{ sent
     theme: card.theme,
     kind: stored?.kind === 'workshop' ? 'workshop' : 'amount',
     workshopTitle: stored?.workshopTitle,
+    workshopSlug: stored?.workshopSlug,
     amountCents: card.initialCents ?? stored?.initialCents,
+    paidCents: card.initialCents ?? stored?.initialCents,
     buyerName: stored?.buyerName || card.fromName || 'Marie',
     fromName: card.fromName || stored?.fromName || '',
     recipientName: card.recipientName || stored?.recipientName,

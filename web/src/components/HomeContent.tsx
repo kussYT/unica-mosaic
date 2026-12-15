@@ -2,6 +2,7 @@
 
 import { Fragment, useLayoutEffect } from 'react'
 import { CallToAction } from '@/components/CallToAction'
+import { GiftHomeHighlight } from '@/components/GiftHomeHighlight'
 import { ArrowNorthEast, Asterisk } from '@/components/Icons'
 import { HomePaths } from '@/components/HomePaths'
 import { EditorialLines, EditorialSections } from '@/components/EditorialContent'
@@ -14,6 +15,7 @@ import type { CalendarSession } from '@/lib/calendar'
 import type { PublicWorkshop } from '@/lib/catalogue'
 import { useEditorial } from '@/components/LiveEditorial'
 import type { EditorialData } from '@/data/editorial-content'
+import '@/styles/gift-cards.css'
 
 function soldOutSlugs(sessions: CalendarSession[]) {
   const flags = new Map<string, boolean[]>()
@@ -24,7 +26,7 @@ function soldOutSlugs(sessions: CalendarSession[]) {
   return new Set([...flags].filter(([, values]) => values.length > 0 && values.every(Boolean)).map(([slug]) => slug))
 }
 
-export function HomeContent({ saved, workshops, sessions }: { saved: EditorialData; workshops: PublicWorkshop[]; sessions: CalendarSession[] }) {
+export function HomeContent({ saved, workshops, sessions, giftHighlight = false }: { saved: EditorialData; workshops: PublicWorkshop[]; sessions: CalendarSession[]; giftHighlight?: boolean }) {
   const content = useEditorial('page-accueil', saved)
   const fullWorkshops = soldOutSlugs(sessions)
   const dateCount = (slug: string) => sessions.filter((session) => session.workshopSlug === slug && session.state !== 'cancelled').length
@@ -195,6 +197,7 @@ export function HomeContent({ saved, workshops, sessions }: { saved: EditorialDa
         </div>
       </section>
       <EditorialSections sections={content.extraSections} preview="page-accueil" />
+      {giftHighlight ? <GiftHomeHighlight /> : null}
       <CallToAction title={content.text('contactTitle')} text={content.text('contactText')} />
     </>
   )

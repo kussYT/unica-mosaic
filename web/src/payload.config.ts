@@ -10,6 +10,7 @@ import { Appearances } from './collections/Appearances'
 import { EditorialPages } from './collections/EditorialPages'
 import { Courriers } from './globals/Courriers'
 import { CoursPage } from './globals/CoursPage'
+import { GiftShop } from './globals/GiftShop'
 import { ReservationSettings } from './globals/ReservationSettings'
 import { Media } from './collections/Media'
 import { Orders } from './collections/Orders'
@@ -69,7 +70,7 @@ export default buildConfig({
     },
   },
   collections: [Users, Media, Workshops, Sessions, Reservations, Realisations, Products, Orders, Appearances],
-  globals: [...EditorialPages, Courriers, ReservationSettings, CoursPage],
+  globals: [...EditorialPages, Courriers, ReservationSettings, CoursPage, GiftShop],
   i18n: {
     supportedLanguages: { fr },
     fallbackLanguage: 'fr',

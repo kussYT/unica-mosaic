@@ -16,8 +16,7 @@ import { customerCourriers, fillMail } from '@/lib/mail-template'
 import { maybeNotifyPaymentReview } from '@/lib/payment-review'
 import { getStripe, siteUrl, stripeConfigured } from '@/lib/stripe'
 
-/** Jour, date et horaires en heure française, jamais en UTC brut. */
-export const formatReservationWhen = (startsAt: string, endsAt: string) => {
+const parisWhen = (startsAt: string, endsAt: string) => {
   const start = new Date(startsAt)
   const end = new Date(endsAt)
   const day = new Intl.DateTimeFormat('fr-FR', {
@@ -27,9 +26,8 @@ export const formatReservationWhen = (startsAt: string, endsAt: string) => {
     month: 'long',
     year: 'numeric',
   }).format(start)
-  const clock = { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' } as const
-  const time = new Intl.DateTimeFormat('fr-FR', clock).format(start)
-  const endTime = new Intl.DateTimeFormat('fr-FR', clock).format(end)
+  const time = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(start)
+  const endTime = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(end)
   return `${day}, ${time} – ${endTime}`
 }
 
@@ -137,11 +135,7 @@ async function retryPaidReservationEmails(payload: Payload, id: number | string)
   }
 }
 
-export async function resendReservationEmails(
-  payload: Payload,
-  id: number | string,
-  options?: { forceCustomer?: boolean },
-): Promise<EmailActionResult> {
+export async function resendReservationEmails(payload: Payload, id: number | string): Promise<EmailActionResult> {
   const reservation = await payload
     .findByID({
       collection: 'reservations',
@@ -154,27 +148,13 @@ export async function resendReservationEmails(
     return { status: 404, body: { message: 'Réservation introuvable.', customerSent: false, staffSent: false } }
   }
   const onSiteDue = reservation.payOnSite === true && reservation.paymentStatus !== 'paid'
-  const manualOpen = reservation.origin === 'manual' && reservation.paymentStatus !== 'paid'
-  const balanceDue = (reservation.balanceCents ?? 0) > 0
-  const confirmationTone = manualOpen ? (balanceDue ? 'workshop' : 'reserved') : undefined
-  if (reservation.status !== 'confirmed' || (reservation.paymentStatus !== 'paid' && !onSiteDue && !manualOpen)) {
+  if (reservation.status !== 'confirmed' || (reservation.paymentStatus !== 'paid' && !onSiteDue)) {
     return { status: 409, body: { message: RESERVATION_NOT_READY, customerSent: false, staffSent: false } }
   }
 
   const known = knownReservationRecipients(reservation)
-  const forceCustomer = options?.forceCustomer === true
   const now = new Date().toISOString()
-  if (forceCustomer && !reservation.email?.trim()) {
-    return {
-      status: 409,
-      body: {
-        message: 'Ajoutez d’abord l’adresse e-mail du client, puis renvoyez la confirmation.',
-        customerSent: false,
-        staffSent: known.staffSent,
-      },
-    }
-  }
-  if (known.customerSent && known.staffSent && !forceCustomer) {
+  if (known.customerSent && known.staffSent) {
     if (!reservation.customerEmailSent || !reservation.staffEmailSent || !reservation.confirmationEmailSentAt) {
       await payload.update({
         collection: 'reservations',
@@ -218,12 +198,11 @@ export async function resendReservationEmails(
     workshopTitle: workshop?.title || 'Atelier UNICA',
     whenLabel:
       session?.startsAt && session?.endsAt
-        ? formatReservationWhen(String(session.startsAt), String(session.endsAt))
+        ? parisWhen(String(session.startsAt), String(session.endsAt))
         : 'Date à confirmer',
     participants: reservation.participants,
     paidCents: reservation.paidCents ?? 0,
     balanceCents: reservation.balanceCents ?? 0,
-    giftCents: reservation.giftCents ?? 0,
     practicalInfo: workshop?.practicalInfo || session?.place || null,
   }
   const courrier = await customerCourriers(payload)
@@ -236,13 +215,11 @@ export async function resendReservationEmails(
       reservationId: reservation.id,
       paymentStatus: reservation.paymentStatus,
       awaitingOnSitePayment: onSiteDue,
-      confirmationTone,
       adminUrl: `${siteUrl()}/admin/collections/reservations/${reservation.id}`,
       practicalInfo: workshop?.practicalInfo || null,
-      tone: typeof workshop?.tone === 'string' ? workshop.tone : null,
     },
-    { customer: forceCustomer || !known.customerSent, staff: !known.staffSent },
-    onSiteDue || manualOpen ? undefined : {
+    { customer: !known.customerSent, staff: !known.staffSent },
+    onSiteDue ? undefined : {
       subject: courrier.reservationSubject,
       text: fillMail(courrier.reservationBody, {
         prenom: booking.firstName,
@@ -260,30 +237,23 @@ export async function resendReservationEmails(
   const staffSent = combineRecipient(known.staffSent, mail.staff)
   const customerFailure = failureLine('E-mail client non envoyé', mail.customer.reason)
   const staffFailure = failureLine('Notification Marie non envoyée', mail.staff.reason)
-  const customerResend = forceCustomer && known.customerSent
   const message = describeResend({
     eligible: true,
     ineligibleMessage: RESERVATION_NOT_READY,
-    beforeCustomer: customerResend ? false : known.customerSent,
+    beforeCustomer: known.customerSent,
     beforeStaff: known.staffSent,
-    afterCustomer: customerResend ? mail.customer.sent === true : customerSent,
+    afterCustomer: customerSent,
     afterStaff: staffSent,
-    customerSuccess: customerResend ? 'E-mail client renvoyé.' : 'E-mail client envoyé.',
+    customerSuccess: 'E-mail client envoyé.',
     staffSuccess: 'Notification Marie envoyée.',
     customerFailure,
     staffFailure,
   })
   const prefixes: string[] = []
   const additions: string[] = []
-  if (forceCustomer || !known.customerSent) {
+  if (!known.customerSent) {
     prefixes.push('E-mail client ')
-    additions.push(
-      customerSent
-        ? forceCustomer && known.customerSent
-          ? 'E-mail client renvoyé.'
-          : 'E-mail client envoyé.'
-        : customerFailure,
-    )
+    additions.push(customerSent ? 'E-mail client envoyé.' : customerFailure)
   }
   if (!known.staffSent) {
     prefixes.push('Notification Marie ')

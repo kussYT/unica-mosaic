@@ -1,5 +1,4 @@
 import type {
-  CollectionAfterChangeHook,
   CollectionBeforeChangeHook,
   CollectionBeforeValidateHook,
   CollectionConfig,
@@ -7,12 +6,8 @@ import type {
 
 import { isAdmin, isStaff } from '../access/roles'
 import { assertCanOccupy, HOLD_MINUTES } from '../lib/availability'
-import { GiftAmountError, remainderAfterGift } from '../lib/gift'
-import { notifyManualConfirmation } from '../lib/manual-confirmation'
 import { reservationResendEndpoint } from '../lib/resend-email'
 import { collectOnSiteEndpoint } from '../lib/onsite-payment'
-
-const sendManualConfirmation: CollectionAfterChangeHook = (args) => notifyManualConfirmation(args)
 
 const money = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) ? value : null)
 
@@ -39,31 +34,20 @@ const normalizeMoney: CollectionBeforeValidateHook = ({ data, originalDoc }) => 
   const total = money(data.totalCents !== undefined ? data.totalCents : originalDoc?.totalCents) ?? 0
   const deposit = money(data.depositCents !== undefined ? data.depositCents : originalDoc?.depositCents) ?? 0
   const paid = money(data.paidCents !== undefined ? data.paidCents : originalDoc?.paidCents) ?? 0
-  const gift = money(data.giftCents !== undefined ? data.giftCents : originalDoc?.giftCents) ?? 0
   const balanceInput = money(data.balanceCents !== undefined ? data.balanceCents : originalDoc?.balanceCents)
-  if (total < 0 || deposit < 0 || paid < 0 || gift < 0 || (balanceInput != null && balanceInput < 0)) {
+  if (total < 0 || deposit < 0 || paid < 0 || (balanceInput != null && balanceInput < 0)) {
     throw new Error('Les montants ne peuvent pas être négatifs.')
-  }
-  if (gift > total) {
-    throw new Error('Le bon cadeau ne peut pas dépasser le montant total.')
   }
   const previousPaid = money(originalDoc?.paidCents) ?? 0
   const previousTotal = money(originalDoc?.totalCents) ?? 0
-  const previousGift = money(originalDoc?.giftCents) ?? 0
-  const previousBalance = money(originalDoc?.balanceCents) ?? Math.max(0, previousTotal - previousPaid - previousGift)
+  const previousBalance = money(originalDoc?.balanceCents) ?? Math.max(0, previousTotal - previousPaid)
   const totalChanged = total !== previousTotal
-  const giftChanged = gift !== previousGift
   const balanceChanged = balanceInput != null && balanceInput !== previousBalance
-  data.giftCents = gift
-  if (balanceChanged && !totalChanged && !giftChanged) {
-    data.totalCents = paid + gift + balanceInput
+  if (balanceChanged && !totalChanged) {
+    data.totalCents = paid + balanceInput
     data.balanceCents = balanceInput
   } else {
-    try {
-      data.balanceCents = remainderAfterGift(total, paid, gift)
-    } catch (error) {
-      throw new Error(error instanceof GiftAmountError ? error.message : 'Les montants ne peuvent pas être négatifs.')
-    }
+    data.balanceCents = Math.max(0, total - paid)
   }
   const nextTotal = money(data.totalCents) ?? total
   if (deposit > nextTotal) {
@@ -164,10 +148,7 @@ export const Reservations: CollectionConfig = {
   admin: {
     useAsTitle: 'lastName',
     components: {
-      beforeListTable: [
-        './components/admin/PaymentReviewAlert#PaymentReviewAlert',
-        './components/admin/ReservationMailFilters#ReservationMailFilters',
-      ],
+      beforeListTable: ['./components/admin/PaymentReviewAlert#PaymentReviewAlert'],
       edit: {
         beforeDocumentControls: [
           './components/admin/PaymentReviewAlert#PaymentReviewBanner',
@@ -187,8 +168,8 @@ export const Reservations: CollectionConfig = {
       'paymentStatus',
       'paidCents',
       'balanceCents',
-      'email',
       'customerEmailSent',
+      'staffEmailSent',
     ],
     description:
       'Inscriptions manuelles et réservations en ligne. Les places restantes se calculent depuis les confirmées et les retenues actives. Un montant payé n’est enregistré qu’après encaissement réel.',
@@ -203,15 +184,13 @@ export const Reservations: CollectionConfig = {
   hooks: {
     beforeValidate: [normalizeMoney],
     beforeChange: [guardReservation],
-    afterChange: [sendManualConfirmation],
     afterRead: [
       ({ doc }) => {
         if (!doc) return doc
         const paid = typeof doc.paidCents === 'number' ? doc.paidCents : 0
         const total = typeof doc.totalCents === 'number' ? doc.totalCents : 0
-        const gift = typeof doc.giftCents === 'number' ? doc.giftCents : 0
         if (typeof doc.paidCents !== 'number') doc.paidCents = paid
-        if (typeof doc.balanceCents !== 'number') doc.balanceCents = Math.max(0, total - paid - gift)
+        if (typeof doc.balanceCents !== 'number') doc.balanceCents = Math.max(0, total - paid)
         return doc
       },
     ],
@@ -235,14 +214,7 @@ export const Reservations: CollectionConfig = {
     {
       type: 'row',
       fields: [
-        {
-          name: 'email',
-          label: 'E-mail',
-          type: 'email',
-          admin: {
-            description: 'Facultatif. Sans adresse, aucun e-mail ne part. Vous pouvez la compléter plus tard, puis enregistrer ou utiliser « Renvoyer l’e-mail ».',
-          },
-        },
+        { name: 'email', label: 'E-mail', type: 'email', admin: { description: 'Facultatif. Sans adresse, aucun e-mail ne part.' } },
         { name: 'phone', label: 'Téléphone', type: 'text' },
       ],
     },
@@ -364,35 +336,16 @@ export const Reservations: CollectionConfig = {
           },
         },
         {
-          name: 'giftCents',
-          label: 'Bon cadeau',
-          type: 'number',
-          min: 0,
-          defaultValue: 0,
-          admin: {
-            description: 'En euros. Déduit du montant total. Laisser 0 s’il n’y a pas de bon.',
-            components: { Field: './components/admin/EurosField#EurosField', Cell: './components/admin/EurosField#EurosCell' },
-          },
-        },
-        {
           name: 'balanceCents',
           label: 'Reste à payer',
           type: 'number',
           min: 0,
           admin: {
-            description: 'En euros. Montant total, moins le déjà payé, moins le bon cadeau.',
+            description: 'En euros. Vous pouvez le corriger.',
             components: { Field: './components/admin/EurosField#EurosField', Cell: './components/admin/EurosField#EurosCell' },
           },
         },
       ],
-    },
-    {
-      name: 'staffNote',
-      label: 'Note',
-      type: 'textarea',
-      admin: {
-        description: 'Pense-bête pour vous. Il n’est pas envoyé au client.',
-      },
     },
     {
       name: 'heldUntil',
@@ -453,12 +406,12 @@ export const Reservations: CollectionConfig = {
       fields: [
         {
           name: 'customerEmailSent',
-          label: 'Confirmation envoyée',
+          label: 'E-mail client envoyé',
           type: 'checkbox',
           defaultValue: false,
           admin: {
             readOnly: true,
-            description: 'Coché quand le client a reçu la confirmation. Décoché : elle n’est pas encore partie.',
+            description: 'Coché seulement si Resend a accepté la confirmation.',
           },
         },
         {
@@ -482,9 +435,9 @@ export const Reservations: CollectionConfig = {
     },
     {
       name: 'adminNote',
-      label: 'Suivi interne',
+      label: 'Note',
       type: 'textarea',
-      admin: { description: 'Messages automatiques du suivi. Le pense-bête est le champ Note.' },
+      admin: { description: 'Un rappel pour vous, si besoin.' },
     },
   ],
 }

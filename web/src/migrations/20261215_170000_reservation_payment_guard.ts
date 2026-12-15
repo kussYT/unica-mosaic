@@ -4,8 +4,6 @@ export async function up({ db }: MigrateUpArgs): Promise<void> {
   await db.execute(sql`
   ALTER TABLE "sessions" ADD COLUMN IF NOT EXISTS "manual_full" boolean DEFAULT false NOT NULL;
   ALTER TABLE "_sessions_v" ADD COLUMN IF NOT EXISTS "version_manual_full" boolean DEFAULT false;
-  ALTER TABLE "reservations" ADD COLUMN IF NOT EXISTS "gift_cents" numeric DEFAULT 0;
-  ALTER TABLE "reservations" ADD COLUMN IF NOT EXISTS "staff_note" varchar;
 
   UPDATE "sessions" AS s
   SET "manual_full" = true

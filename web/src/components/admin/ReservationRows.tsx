@@ -5,8 +5,6 @@ import { formatSessionWhen } from '@/lib/catalogue'
 import type { Reservation } from '@/payload-types'
 import { WithEmoji } from '@/components/WithEmoji'
 
-import { CompleteReservationEmail } from './CompleteReservationEmail'
-
 function paymentLabel(booking: Reservation) {
   if (booking.status === 'cancelled') return { text: 'Annulée', kind: 'muted' }
   if (booking.status === 'expired') return { text: 'Expirée', kind: 'muted' }
@@ -40,13 +38,6 @@ export function ReservationRows({ reservations, showClient = true }: {
                 <WithEmoji text={workshop?.title ?? 'Réservation'} /> · {booking.participants} pers.
               </Link>
               {session && <small>{formatSessionWhen(session.startsAt, session.endsAt)}</small>}
-              {!booking.email?.trim() && booking.status === 'confirmed' && <CompleteReservationEmail id={booking.id} />}
-              {booking.email?.trim() && booking.status === 'confirmed' && booking.customerEmailSent !== true && (
-                <small>
-                  Confirmation non envoyée.{' '}
-                  <Link href={`/admin/collections/reservations/${booking.id}/`}>Renvoyer l’e-mail</Link>
-                </small>
-              )}
             </div>
             <div className="marie-reservation-payment">
               <span className={`marie-payment marie-payment--${payment.kind}`}>{payment.text}</span>

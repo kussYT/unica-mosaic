@@ -4,10 +4,12 @@ import type { NextRequest } from 'next/server'
 import { trailingSlashAction } from '@/lib/trailing-slash'
 
 export function proxy(request: NextRequest) {
-  if (trailingSlashAction(request.nextUrl.pathname) === 'redirect') {
-    const url = request.nextUrl.clone()
-    url.pathname = `${url.pathname}/`
-    return NextResponse.redirect(url, 308)
+  const pathname = request.nextUrl.pathname
+  if (trailingSlashAction(pathname) === 'redirect') {
+    // NextURL reformate l’adresse selon le slash d’arrivée et retire celui qu’on ajoute.
+    const target = new URL(request.url)
+    target.pathname = `${pathname}/`
+    return NextResponse.redirect(target, 308)
   }
   return NextResponse.next()
 }

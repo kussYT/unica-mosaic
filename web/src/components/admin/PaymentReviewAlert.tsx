@@ -1,17 +1,28 @@
 import { getPayload, type Payload } from 'payload'
 
 import config from '@payload-config'
+import { showsCollectedUnconfirmed } from '@/lib/payment-review'
 
 const loadReviews = async (payload: Payload) => {
   const found = await payload.find({
     collection: 'reservations',
     depth: 0,
-    limit: 20,
+    limit: 50,
     overrideAccess: true,
     sort: '-updatedAt',
-    where: { paymentStatus: { equals: 'exception' } },
+    where: {
+      or: [
+        { paymentStatus: { equals: 'exception' } },
+        {
+          and: [
+            { status: { equals: 'held' } },
+            { stripePaymentIntentId: { exists: true } },
+          ],
+        },
+      ],
+    },
   })
-  return found.docs.map((doc) => ({
+  return found.docs.filter((doc) => showsCollectedUnconfirmed(doc)).map((doc) => ({
     id: doc.id,
     label: `${doc.firstName || 'Prénom'} ${doc.lastName || ''}`.trim() + ` — référence ${doc.id}`,
   }))
@@ -23,10 +34,10 @@ export async function PaymentReviewAlert({ payload: given }: { payload?: Payload
   if (!items.length) return null
   return (
     <div className="marie-review-alert" role="alert">
-      <strong>Paiement à vérifier.</strong>
+      <strong>Paiement encaissé, réservation non confirmée.</strong>
       <p>
-        Un paiement en ligne a été signalé, mais la place n’est pas confirmée. L’argent n’est pas marqué comme encaissé.
-        Ouvrez la fiche. Ne relancez pas un second paiement pour la même tentative.
+        Un paiement en ligne est arrivé, mais la réservation n’est pas confirmée. Ouvrez la fiche et traitez-la à la main.
+        Ne relancez pas un second paiement pour la même tentative.
       </p>
       <ul>
         {items.map((item) => (
@@ -53,12 +64,12 @@ export async function PaymentReviewBanner({
     depth: 0,
     overrideAccess: true,
   }).catch(() => null)
-  if (!doc || doc.paymentStatus !== 'exception') return null
+  if (!doc || !showsCollectedUnconfirmed(doc)) return null
   return (
     <div className="marie-review-alert" role="alert">
-      <strong>Paiement à vérifier.</strong>
+      <strong>Paiement encaissé, réservation non confirmée.</strong>
       <p>
-        Cette tentative n’est pas confirmée. L’argent n’est pas marqué comme encaissé. Ne demandez pas un second paiement.
+        Cette réservation n’est pas confirmée. Traitez-la à la main. Ne demandez pas un second paiement.
       </p>
     </div>
   )

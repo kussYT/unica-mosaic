@@ -1,5 +1,8 @@
+import { NextRequest } from 'next/server'
+
+import { proxy } from '../src/proxy.ts'
 import { STRIPE_WEBHOOK_PATHS, trailingSlashAction } from '../src/lib/trailing-slash.ts'
-import { maybeNotifyPaymentReview, paymentReviewStaffText } from '../src/lib/payment-review.ts'
+import { maybeNotifyPaymentReview, paymentReviewStaffText, showsCollectedUnconfirmed } from '../src/lib/payment-review.ts'
 
 const failures: string[] = []
 const check = (condition: boolean, message: string) => {
@@ -15,6 +18,18 @@ check(trailingSlashAction('/ateliers') === 'redirect', 'Une page publique sans s
 check(trailingSlashAction('/api/checkout') === 'redirect', 'Le checkout public garde le slash')
 check(trailingSlashAction('/reserver/') === 'serve', 'Une URL déjà avec slash n’est pas redirigée')
 check(trailingSlashAction('/favicon.ico') === 'serve', 'Un fichier n’est pas redirigé')
+
+const redirected = proxy(new NextRequest('https://unica-mosaic.com/ateliers'))
+const location = redirected.headers.get('location') || ''
+check(redirected.status === 308 && location.endsWith('/ateliers/'), `La page sans slash part en 308 vers le slash : ${location}`)
+const webhook = proxy(new NextRequest('https://unica-mosaic.com/api/stripe/webhook', { method: 'POST' }))
+check(webhook.status !== 308 && webhook.headers.get('location') == null, 'Le webhook sans slash n’est pas redirigé')
+const kits = proxy(new NextRequest('https://unica-mosaic.com/api/stripe/product-webhook', { method: 'POST' }))
+check(kits.status !== 308, 'Le webhook des kits sans slash n’est pas redirigé')
+
+check(showsCollectedUnconfirmed({ status: 'held', paymentStatus: 'exception', stripePaymentIntentId: 'pi_test' }), 'Une retenue « à vérifier » avec paiement lié est signalée')
+check(!showsCollectedUnconfirmed({ status: 'confirmed', paymentStatus: 'paid', stripePaymentIntentId: 'pi_test' }), 'Une réservation confirmée et payée n’est pas dans l’alerte')
+check(!showsCollectedUnconfirmed({ status: 'held', paymentStatus: 'pending', stripePaymentIntentId: null }), 'Une retenue sans paiement lié n’est pas signalée')
 
 const text = paymentReviewStaffText({
   reservationId: 26,

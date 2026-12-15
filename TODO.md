@@ -1,6 +1,13 @@
 # UNICA — Suivi du projet
 Mis à jour le 15 décembre 2026. Lire et mettre à jour ce fichier à chaque intervention. Ne cocher qu'après vérification.
 
+## Intégration réservations et paiement — 15 décembre
+- [x] Branche `integrate/reservations-paiement` ouverte depuis `origin/main` (`e71fcaf`), worktree dédié. `e71fcaf` (mails manuels, bonjour prénom, un seul envoi, bon cadeau) est conservé. Les correctifs de places et de webhooks de `1377e9d` et `72430ac` sont repris. Le commit `bf6ea65`, qui retire ces mails, n’est pas repris. Pas de merge dans `main`. Pas de déploiement. Aucune réservation de production modifiée, aucun e-mail, aucun remboursement, aucun appel Stripe live.
+- [x] Un `checkout.session.completed` déjà reflété (payé, e-mail déjà marqué envoyé, ou même PaymentIntent déjà lié) ne renvoie pas les e-mails et ne reconfirme pas, même si `stripe_webhook_events` est vide. Un `expired` ne réécrit pas une réservation déjà expirée, payée, échouée ou « à vérifier ». La fixture locale de la réservation 26 (retenue, « à vérifier », PaymentIntent `pi_3UlsvjKReb5uY4GD1KhT7DRS`, retenue échue) reste non confirmée. Aucun appel Resend.
+- [x] Alerte Payload « Paiement encaissé, réservation non confirmée. » La notification à Marie existe et ne part que si `RESERVATION_REVIEW_NOTIFY` vaut exactement `true`. Cette variable est absente : l’incident 26 n’a rien envoyé.
+- [x] `npm run build` dans `web/` réussi. `verify:webhook-slash`, `verify:seat-guard`, `verify:manual-confirmation` et `verify:historical-webhooks` réussis. `verify:mail-resend` : une assertion de texte de kit, déjà dans `e71fcaf`, échoue ; le reste de ce script passe.
+- [ ] Remise en service des webhooks : non. Il manque le `pg_dump`, la relecture des neuf lignes en production, et la liste des séances que `manual_full` marquerait. Voir `docs/hotfix-reservations-paiement.md`.
+
 ## Hotfix places et paiement — 15 décembre
 - [x] Branche `hotfix/reservations-paiement` depuis `e71fcaf`, worktree `unica-worktrees/hotfix-reservations`. Pas de merge dans main. Pas de déploiement. Aucune réservation de production modifiée, aucun e-mail, aucun remboursement, aucun webhook rejoué.
 - [x] Une date complète à la main refuse un nouveau paiement avant Stripe. La dernière place ne part qu’une fois, y compris face à une inscription manuelle. Une retenue abandonnée libère la place. Un paiement arrivé après expiration reste « à vérifier », sans montant marqué encaissé et sans second paiement. Le webhook échoué reste retentable, le doublon non. Tests locaux sur `unica_mosaic_local` (port 5433), Stripe simulé. Confirmation manuelle et bon cadeau : Resend simulé, 30 € + bon 20 € sur 70 € laissent 20 €. Aucun envoi réel.

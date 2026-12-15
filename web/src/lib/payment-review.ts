@@ -8,7 +8,17 @@ export type PaymentReviewNotice = {
   signaledCents: number
 }
 
-/** Texte préparé pour Marie. Il ne dit pas que l’argent est encaissé. */
+/** Paiement reçu, réservation encore ouverte. L’alerte Payload s’appuie là-dessus. */
+export function showsCollectedUnconfirmed(doc: {
+  status?: string | null
+  paymentStatus?: string | null
+  stripePaymentIntentId?: string | null
+}) {
+  if (doc.paymentStatus === 'exception') return true
+  return doc.status === 'held' && Boolean(doc.stripePaymentIntentId)
+}
+
+/** Texte préparé pour Marie. La place n’est pas confirmée, le montant n’est pas passé en « payé ». */
 export function paymentReviewStaffText(notice: PaymentReviewNotice) {
   const who = [notice.firstName, notice.lastName].filter(Boolean).join(' ') || 'Client'
   return [
@@ -17,6 +27,7 @@ export function paymentReviewStaffText(notice: PaymentReviewNotice) {
     `Personne : ${who}.`,
     notice.email ? `E-mail : ${notice.email}.` : '',
     `Montant signalé : ${formatMoney(notice.signaledCents)}.`,
+    'Un paiement en ligne est arrivé. La réservation n’est pas confirmée : traitez-la à la main.',
     'La place n’est pas confirmée.',
     'Le montant n’est pas enregistré comme encaissé.',
     'Ne pas relancer un second paiement pour cette tentative.',

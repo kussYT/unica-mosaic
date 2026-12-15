@@ -350,7 +350,15 @@ export interface Reservation {
    */
   paidCents?: number | null;
   /**
-   * Calculé : total − payé. Montant encore à encaisser.
+   * Bon cadeau, en centimes, déduit du reste à payer.
+   */
+  giftCents?: number | null;
+  /**
+   * Note interne. Absente des e-mails et du site public.
+   */
+  staffNote?: string | null;
+  /**
+   * Calculé : total − payé − bon cadeau. Montant encore à encaisser.
    */
   balanceCents?: number | null;
   /**
@@ -667,6 +675,8 @@ export interface ReservationsSelect<T extends boolean = true> {
   totalCents?: T;
   depositCents?: T;
   paidCents?: T;
+  giftCents?: T;
+  staffNote?: T;
   balanceCents?: T;
   heldUntil?: T;
   confirmedAt?: T;

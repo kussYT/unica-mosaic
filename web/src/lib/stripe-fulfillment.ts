@@ -314,6 +314,26 @@ const holdLapsed = (reservation: { status?: string | null; heldUntil?: string | 
   (reservation.status === 'held' &&
     (!reservation.heldUntil || Date.parse(String(reservation.heldUntil)) <= Date.now()))
 
+/**
+ * Déjà reflété dans la réservation, même si stripe_webhook_events est vide.
+ * Dans ce cas : pas de nouvel e-mail, pas de seconde confirmation.
+ * Un PaymentIntent déjà lié veut dire que le résultat a déjà été enregistré
+ * (payé ou « à vérifier »). Il n’est pas écrit à l’ouverture du checkout.
+ */
+function paymentAlreadyReflected(
+  reservation: {
+    paymentStatus?: string | null
+    customerEmailSent?: boolean | null
+    staffEmailSent?: boolean | null
+    stripePaymentIntentId?: string | null
+  },
+  paymentIntent: string | null,
+) {
+  if (reservation.paymentStatus === 'paid') return true
+  if (reservation.customerEmailSent === true || reservation.staffEmailSent === true) return true
+  return Boolean(paymentIntent && reservation.stripePaymentIntentId === paymentIntent)
+}
+
 async function markPaymentToReview(
   payload: Payload,
   reservation: {
@@ -350,7 +370,12 @@ async function markPaymentToReview(
         ? 'cancelled'
         : holdLapsed(reservation)
           ? 'expired'
-          : reservation.status,
+          : reservation.status === 'pending' ||
+              reservation.status === 'held' ||
+              reservation.status === 'confirmed' ||
+              reservation.status === 'expired'
+            ? reservation.status
+            : undefined,
       paymentStatus: 'exception',
       stripeCheckoutSessionId: checkoutSession.id,
       stripePaymentIntentId: paymentIntent || reservation.stripePaymentIntentId,
@@ -389,23 +414,18 @@ export async function confirmPaidReservation(
     return { reservation, unpaid: true as const }
   }
 
-  if (
-    reservation.paymentStatus === 'exception' &&
-    (reservation.adminNote?.includes(reviewMarker(checkoutSession.id)) ||
-      (paymentIntent && reservation.stripePaymentIntentId === paymentIntent))
-  ) {
-    return { reservation, exception: true as const }
+  if (paymentAlreadyReflected(reservation, paymentIntent)) {
+    return {
+      reservation,
+      alreadyReflected: true as const,
+      alreadyConfirmed: reservation.status === 'confirmed',
+      exception: reservation.paymentStatus === 'exception',
+    }
   }
 
-  if (reservation.status === 'confirmed' && reservation.paymentStatus === 'paid') {
-    if (reservation.stripePaymentIntentId && paymentIntent && reservation.stripePaymentIntentId === paymentIntent) {
-      await retryPaidReservationEmails(payload, reservation.id)
-      return { reservation, alreadyConfirmed: true as const }
-    }
-    if (reservation.paidCents === paidCents) {
-      await retryPaidReservationEmails(payload, reservation.id)
-      return { reservation, alreadyConfirmed: true as const }
-    }
+  // Déjà « à vérifier » : ne jamais confirmer automatiquement, même si Stripe renvoie l’événement.
+  if (reservation.paymentStatus === 'exception') {
+    return { reservation, exception: true as const, alreadyReflected: true as const }
   }
 
   const note = (line: string) => [reservation.adminNote, line].filter(Boolean).join('\n')
@@ -427,10 +447,6 @@ export async function confirmPaidReservation(
       : null
 
   if (!settlement) {
-    if (reservation.status === 'confirmed' && reservation.paymentStatus === 'paid') {
-      await retryPaidReservationEmails(payload, reservation.id)
-      return { reservation, alreadyConfirmed: true as const }
-    }
     const expectedDeposit =
       typeof reservation.depositCents === 'number' ? formatMoney(reservation.depositCents) : 'inconnu'
     const expectedTotal = typeof reservation.totalCents === 'number' ? formatMoney(reservation.totalCents) : 'inconnu'
@@ -490,13 +506,26 @@ export async function expireCheckoutReservation(
   const reservation = await findReservationByCheckout(payload, checkoutSession)
   if (!reservation) return null
 
+  const paymentIntent =
+    typeof checkoutSession.payment_intent === 'string'
+      ? checkoutSession.payment_intent
+      : checkoutSession.payment_intent?.id || null
+  const frozen =
+    reservation.status === 'confirmed' ||
+    reservation.status === 'expired' ||
+    reservation.status === 'cancelled' ||
+    reservation.paymentStatus === 'paid' ||
+    reservation.paymentStatus === 'exception' ||
+    reservation.paymentStatus === 'failed' ||
+    reservation.customerEmailSent === true ||
+    reservation.staffEmailSent === true ||
+    Boolean(paymentIntent && reservation.stripePaymentIntentId === paymentIntent)
+
+  // Un expired ne réécrit pas une réservation déjà classée, déjà payée, ou déjà « à vérifier ».
+  if (frozen) return { reservation, unchanged: true as const }
+
   if (checkoutSession.payment_status === 'paid') {
     return confirmPaidReservation(payload, checkoutSession)
-  }
-
-  if (reservation.status === 'confirmed') return { reservation, alreadyConfirmed: true as const }
-  if (reservation.status === 'expired' || reservation.status === 'cancelled') {
-    return { reservation, alreadyConfirmed: true as const }
   }
 
   const updated = await payload.update({

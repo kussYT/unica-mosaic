@@ -1,5 +1,9 @@
 # UNICA — Suivi du projet
-Mis à jour le 12 décembre 2026. Lire et mettre à jour ce fichier à chaque intervention. Ne cocher qu'après vérification.
+Mis à jour le 15 décembre 2026. Lire et mettre à jour ce fichier à chaque intervention. Ne cocher qu'après vérification.
+
+## Sprint cartes cadeaux — 15 décembre
+- [x] Contrat écrit dans `docs/sprint-cartes-cadeaux.md`, branche `sprint/cartes-cadeaux-contrat`, base `e71fcaf`. PDF officiels copiés tels quels dans `web/assets/gift-cards/` (kids et adultes, 210×100 mm, une page), non commités. Branches vides créées. `e71fcaf` poussé sur `origin/main`. Service `unica-mosaic` actif, aucun pull ni redéploiement.
+- [ ] Cartes cadeaux non codées dans ce tour. Vente publique éteinte par défaut. Pas de prix ni de durée inventés. Pas de mise en production avant validation de Marius.
 
 ## Confirmation manuelle — 15 décembre
 - [x] Une réservation manuelle confirmée envoie la confirmation client (et la notification atelier, comme le renvoi déjà en place), sans nouvel envoi si les cases sont déjà cochées. Bouton « Renvoyer l’e-mail » valable aussi sans paiement en ligne. Les anciennes réservations manuelles non envoyées n’ont pas été relancées. Aperçu accepté par Resend (200, `01a27a0b-c887-7bdc-95dc-1dd4567e3b0f`) vers l’adresse de test seulement. En production le 15 décembre.

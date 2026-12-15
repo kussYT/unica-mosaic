@@ -1,5 +1,8 @@
 # UNICA — Suivi du projet
-Mis à jour le 12 décembre 2026. Lire et mettre à jour ce fichier à chaque intervention. Ne cocher qu'après vérification.
+Mis à jour le 15 décembre 2026. Lire et mettre à jour ce fichier à chaque intervention. Ne cocher qu'après vérification.
+
+## Cartes cadeaux — page publique
+- [ ] Page `/cartes-cadeaux/` sur `feat/gift-cards-public` (commit `0d1177b`), pas en production. Lien menu et pied de page seulement si le global « Cartes cadeaux » est ouvert. Encart d’accueil décoché par défaut. Sans montant ni atelier tarifé, la page dit que la vente n’est pas ouverte. Aperçus WebP extraits des PDF officiels. Paiement : appel à `web/src/lib/gift-cards.ts`, session Stripe encore à brancher par le backend. PDF non commités. Pas de contrôle navigateur : la page répond 404 tant que la vente est éteinte, et ce worktree n’a pas été lancé.
 
 ## Confirmation manuelle — 15 décembre
 - [x] Une réservation manuelle confirmée envoie la confirmation client (et la notification atelier, comme le renvoi déjà en place), sans nouvel envoi si les cases sont déjà cochées. Bouton « Renvoyer l’e-mail » valable aussi sans paiement en ligne. Les anciennes réservations manuelles non envoyées n’ont pas été relancées. Aperçu accepté par Resend (200, `01a27a0b-c887-7bdc-95dc-1dd4567e3b0f`) vers l’adresse de test seulement. En production le 15 décembre.

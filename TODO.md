@@ -1,5 +1,8 @@
 # UNICA — Suivi du projet
-Mis à jour le 12 décembre 2026. Lire et mettre à jour ce fichier à chaque intervention. Ne cocher qu'après vérification.
+Mis à jour le 15 décembre 2026. Lire et mettre à jour ce fichier à chaque intervention. Ne cocher qu'après vérification.
+
+## Cartes cadeaux — backend, 15 décembre
+- [x] Collection `gift-cards`, global `gift-shop` (vente éteinte, montants vides, validité vide), migration `20261215_160000_gift_cards`. Webhook Stripe idempotent, débit par retenue puis confirmation SQL. Test local sans Stripe live : code, webhook, code invalide, double utilisation. Pas de page publique, pas de PDF, pas de déploiement.
 
 ## Confirmation manuelle — 15 décembre
 - [x] Une réservation manuelle confirmée envoie la confirmation client (et la notification atelier, comme le renvoi déjà en place), sans nouvel envoi si les cases sont déjà cochées. Bouton « Renvoyer l’e-mail » valable aussi sans paiement en ligne. Les anciennes réservations manuelles non envoyées n’ont pas été relancées. Aperçu accepté par Resend (200, `01a27a0b-c887-7bdc-95dc-1dd4567e3b0f`) vers l’adresse de test seulement. En production le 15 décembre.

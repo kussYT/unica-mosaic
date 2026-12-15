@@ -22,6 +22,7 @@ import * as migration_20261205_190000_privatisation_page from './20261205_190000
 import * as migration_20261205_200000_appearances from './20261205_200000_appearances';
 import * as migration_20261210_220000_payment_settings from './20261210_220000_payment_settings';
 import * as migration_20261211_001000_workshop_pages from './20261211_001000_workshop_pages';
+import * as migration_20261215_160000_gift_cards from './20261215_160000_gift_cards';
 
 export const migrations = [
   {
@@ -143,5 +144,10 @@ export const migrations = [
     up: migration_20261211_001000_workshop_pages.up,
     down: migration_20261211_001000_workshop_pages.down,
     name: '20261211_001000_workshop_pages',
+  },
+  {
+    up: migration_20261215_160000_gift_cards.up,
+    down: migration_20261215_160000_gift_cards.down,
+    name: '20261215_160000_gift_cards',
   },
 ];

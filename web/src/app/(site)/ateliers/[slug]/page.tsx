@@ -1,5 +1,9 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
+import { getPayload } from 'payload'
+
+import config from '@payload-config'
+import { getArrivalCopy } from '@/lib/arrival'
 import { canBookSession, reservationLink } from '@/components/ActivityCard'
 import { SessionPicker } from '@/components/SessionPicker'
 import { ArrowLeft, ArrowNorthEast } from '@/components/Icons'
@@ -54,6 +58,7 @@ export default async function WorkshopPage({ params }: Args) {
   const workshop = workshops.find((item) => item.slug === slug)
   if (!workshop) notFound()
   const sessions = await getCalendarSessions(slug)
+  const arrival = await getArrivalCopy(await getPayload({ config }))
   const price = workshop.priceCents == null ? 'À confirmer' : formatEuros(workshop.priceCents)
   const facts = workshopFacts[slug]
   const minutes = workshop.durationMinutes ?? facts?.durationMinutes
@@ -143,7 +148,11 @@ export default async function WorkshopPage({ params }: Args) {
           </ul>
         </section>
       )}
-      <SessionPicker sessions={sessions} />
+      <SessionPicker
+        sessions={sessions}
+        arrivalNotice={arrival.notice}
+        arrivalLeadMinutes={arrival.leadMinutes}
+      />
       <section className="section wrap other-workshops">
         <h2>
           Encore un peu <em>curieux ?</em>

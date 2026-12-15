@@ -99,6 +99,10 @@
 .date-panel h3 { font: 500 clamp(30px, 3vw, 40px)/1.05 var(--serif); margin: 6px 0 14px; max-width: 16ch; }
 .date-meta { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 14px; color: #5c3d4a; max-width: none; }
 .date-meta svg { width: 16px; height: 16px; flex: none; color: var(--plum); }
+.arrival-note { margin: 10px 0 4px; max-width: 42ch; }
+.arrival-clock { margin: 0 0 4px; font-weight: 600; color: var(--plum); font-size: 14px; }
+.arrival-note p { margin: 0; color: #5c3d4a; font-size: 14px; line-height: 1.45; }
+.arrival-note p + p { margin-top: 6px; }
 .date-book { display: flex; justify-content: space-between; align-items: flex-end; gap: 18px; margin-top: 22px; }
 .date-price { display: flex; align-items: baseline; gap: 8px; margin: 0; max-width: none; }
 .date-price b { font: 500 clamp(48px, 5vw, 64px)/.9 var(--serif); letter-spacing: -.04em; }

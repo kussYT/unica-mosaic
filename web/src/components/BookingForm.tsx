@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from 'react'
 
+import { arrivalClock, defaultArrivalCopy } from '@/lib/arrival'
 import { formatEuros } from '@/lib/calendar'
 
 import { bookingContactLink, computeBookingQuote, offersDeposit, type PaymentChoice } from '@/lib/booking-pricing'
@@ -27,6 +28,8 @@ export function BookingForm({
   depositEnabled,
   onSiteEnabled,
   onlineFullEnabled,
+  arrivalNotice = defaultArrivalCopy.notice,
+  arrivalLeadMinutes = defaultArrivalCopy.leadMinutes,
 }: {
   session: BookingFormSession
   checkoutAvailable: boolean
@@ -34,6 +37,8 @@ export function BookingForm({
   depositEnabled: boolean
   onSiteEnabled: boolean
   onlineFullEnabled: boolean
+  arrivalNotice?: string
+  arrivalLeadMinutes?: number
 }) {
   const [participants, setParticipants] = useState('1')
   const [paymentChoice, setPaymentChoice] = useState<BookingPayment>(initialPaymentChoice)
@@ -120,6 +125,12 @@ export function BookingForm({
         <h2>{session.workshopTitle}</h2>
         <p>{session.whenLabel}</p>
         {session.place && <p>{session.place}</p>}
+        <div className="arrival-note">
+          <p className="arrival-clock">Arrivée à {arrivalClock(session.startsAt, arrivalLeadMinutes)}</p>
+          {arrivalNotice.trim().split(/\n{2,}/).map((paragraph) => (
+            <p key={paragraph}>{paragraph}</p>
+          ))}
+        </div>
         <p>{session.remainingSeats} {session.remainingSeats === 1 ? 'place disponible' : 'places disponibles'}</p>
       </div>
       <label>

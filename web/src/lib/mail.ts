@@ -1,3 +1,4 @@
+import { arrivalClock, defaultArrivalCopy } from '@/lib/arrival'
 import { loadSocialLinks, unicaMailHtml, type MailRow } from '@/lib/mail-html'
 
 export type MailResult = { sent: boolean; reason?: string; skipped?: boolean; status?: number; id?: string }
@@ -57,6 +58,9 @@ export async function sendBookingEmails(
     /** Préfixe d’aperçu, réservé aux essais. Absent en production. */
     subjectPrefix?: string | null
     tone?: string | null
+    startsAt?: string | null
+    arrivalLeadMinutes?: number | null
+    arrivalNotice?: string | null
   },
   audience?: MailAudience,
   customerMail?: { subject: string; text: string },
@@ -105,14 +109,18 @@ export async function sendBookingEmails(
     ? `Nouvelle réservation confirmée. ${paymentNote}`
     : 'Nouvelle réservation d’atelier.'
 
-  const facts = bookingFacts(args)
-  const rows = bookingRows(args)
+  const leadMinutes = args.arrivalLeadMinutes ?? defaultArrivalCopy.leadMinutes
+  const notice = (args.arrivalNotice ?? defaultArrivalCopy.notice).trim()
+  const clock = args.startsAt ? arrivalClock(args.startsAt, leadMinutes) : ''
+  const facts = bookingFacts(args, clock)
+  const rows = bookingRows(args, clock)
   const social = await loadSocialLinks()
   const hello = greeting(args.firstName)
   const signature = 'À très bientôt,\nMarie'
   const drafted = customerMail?.text || `Bonjour,\n\n${opening} Récapitulatif de la réservation :\n\n${facts}\n`
-  const withFacts = drafted.includes('Référence :') ? drafted : `${drafted.trim()}\n\n${facts}`
-  const customerText = `${withGreeting(withFacts, hello)}\n\n${signature}\n`
+  const withNotice = insertArrivalNotice(drafted, notice)
+  const withFacts = withNotice.includes('Référence :') ? withNotice : `${withNotice.trim()}\n\n${facts}`
+  const customerText = `${withGreeting(ensureArrivalClock(withFacts, clock), hello)}\n\n${signature}\n`
   const staffText = `${staffOpening}\n\n${staffFacts(args, facts)}\n`
   const customerHtml = unicaMailHtml({
     eyebrow: 'Votre réservation',
@@ -175,6 +183,21 @@ export const greeting = (firstName?: string | null) => {
 const withGreeting = (text: string, hello: string) =>
   /^Bonjour\b/i.test(text.trimStart()) ? text.replace(/^Bonjour[^\n]*/, hello) : `${hello}\n\n${text}`
 
+const insertArrivalNotice = (text: string, notice: string) => {
+  const block = notice.trim()
+  if (!block || text.includes(block)) return text
+  const lines = text.split('\n')
+  const index = lines.findIndex((line) => /^[^:\n]{2,40} : /.test(line.trim()))
+  if (index === -1) return `${text.trim()}\n\n${block}\n`
+  return `${lines.slice(0, index).join('\n').trimEnd()}\n\n${block}\n\n${lines.slice(index).join('\n')}`
+}
+
+const ensureArrivalClock = (text: string, clock: string) => {
+  if (!clock || /^Arrivée :/m.test(text)) return text
+  if (/^Date :/m.test(text)) return text.replace(/^(Date :.*)$/m, `$1\nArrivée : ${clock}`)
+  return `${text.trim()}\nArrivée : ${clock}\n`
+}
+
 const proseBeforeFields = (text: string) => {
   const lines: string[] = []
   for (const line of text.split('\n')) {
@@ -198,12 +221,13 @@ const bookingRows = (args: {
   balanceCents: number
   totalCents?: number | null
   giftCents?: number | null
-}): MailRow[] => {
+}, clock?: string): MailRow[] => {
   const gift = giftMailLine(args.giftCents)
   const total = args.totalCents ?? args.paidCents + args.balanceCents + (gift ? args.giftCents ?? 0 : 0)
   return [
     { label: 'Atelier', value: clean(args.workshopTitle) },
     { label: 'Date et horaires', value: clean(args.whenLabel) },
+    ...(clock ? [{ label: 'Arrivée', value: clock }] : []),
     { label: 'Lieu', value: lieuValue(args.place) },
     { label: 'Participants', value: String(args.participants) },
     ...(args.paidCents > 0 ? [{ label: 'Déjà payé', value: formatMoney(args.paidCents) }] : []),
@@ -240,7 +264,7 @@ function bookingFacts(args: {
   practicalInfo?: string | null
   place?: string | null
   reservationId?: number | string | null
-}) {
+}, clock?: string) {
   const gift = giftMailLine(args.giftCents)
   const total = args.totalCents ?? args.paidCents + args.balanceCents + (gift ? args.giftCents ?? 0 : 0)
   const lines = [
@@ -249,6 +273,7 @@ function bookingFacts(args: {
     `Nom : ${clean(args.lastName)}`,
     `Atelier : ${clean(args.workshopTitle)}`,
     `Date : ${clean(args.whenLabel)}`,
+    clock ? `Arrivée : ${clock}` : '',
     args.place ? `Lieu : ${lieuValue(args.place)}` : '',
     `Participants : ${args.participants}`,
     total > 0 ? `Montant total : ${formatMoney(total)}` : '',

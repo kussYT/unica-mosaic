@@ -1,5 +1,8 @@
 # UNICA — Suivi du projet
-Mis à jour le 12 décembre 2026. Lire et mettre à jour ce fichier à chaque intervention. Ne cocher qu'après vérification.
+Mis à jour le 15 décembre 2026. Lire et mettre à jour ce fichier à chaque intervention. Ne cocher qu'après vérification.
+
+## Arrivée 15 minutes — 15 décembre
+- [x] Texte et délai (15 minutes par défaut) dans Réglages des réservations. L’heure affichée est le début moins ce délai, Europe/Paris (14:00 → 13:45 ; 30 minutes → 13:30 ; été 10:00 → 09:45). Visible sur la fiche près des dates, dans le récapitulatif avant paiement, et dans les confirmations en ligne et manuelles. Pas d’e-mail de rappel existant. Test local simulé : un envoi manuel, pas de doublon, Stripe une fois, bonjour, règlement une seule fois, signature Marie. Aucun envoi Resend. Pas encore déployé.
 
 ## Confirmation manuelle — 15 décembre
 - [x] Une réservation manuelle confirmée envoie la confirmation client (et la notification atelier, comme le renvoi déjà en place), sans nouvel envoi si les cases sont déjà cochées. Bouton « Renvoyer l’e-mail » valable aussi sans paiement en ligne. Les anciennes réservations manuelles non envoyées n’ont pas été relancées. Aperçu accepté par Resend (200, `01a27a0b-c887-7bdc-95dc-1dd4567e3b0f`) vers l’adresse de test seulement. En production le 15 décembre.

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { canBookSession } from '@/components/ActivityCard'
 import { ArrowLeft, ArrowRight } from '@/components/Icons'
 import { SiteLink } from '@/components/SiteLink'
+import { arrivalClock, defaultArrivalCopy } from '@/lib/arrival'
 import {
   dayLabel,
   parisDay,
@@ -61,6 +62,27 @@ function ClockIcon() {
   )
 }
 
+function ArrivalNote({
+  startsAt,
+  notice,
+  leadMinutes,
+}: {
+  startsAt: string
+  notice: string
+  leadMinutes: number
+}) {
+  const clock = arrivalClock(startsAt, leadMinutes)
+  if (!clock && !notice.trim()) return null
+  return (
+    <div className="arrival-note">
+      {clock ? <p className="arrival-clock">Arrivée à {clock}</p> : null}
+      {notice.trim().split(/\n{2,}/).map((paragraph) => (
+        <p key={paragraph}>{paragraph}</p>
+      ))}
+    </div>
+  )
+}
+
 function PinIcon() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -70,7 +92,15 @@ function PinIcon() {
   )
 }
 
-export function SessionPicker({ sessions }: { sessions: CalendarSession[] }) {
+export function SessionPicker({
+  sessions,
+  arrivalNotice = defaultArrivalCopy.notice,
+  arrivalLeadMinutes = defaultArrivalCopy.leadMinutes,
+}: {
+  sessions: CalendarSession[]
+  arrivalNotice?: string
+  arrivalLeadMinutes?: number
+}) {
   const upcoming = useMemo(
     () => sessions.filter((session) => session.state !== 'cancelled'),
     [sessions],
@@ -171,6 +201,7 @@ export function SessionPicker({ sessions }: { sessions: CalendarSession[] }) {
             <span>{selected.place}</span>
           </p>
         ) : null}
+        <ArrivalNote startsAt={selected.startsAt} notice={arrivalNotice} leadMinutes={arrivalLeadMinutes} />
         <div className="date-book">
           <div>
             {selected.priceCents != null ? (

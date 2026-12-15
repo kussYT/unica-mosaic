@@ -29,6 +29,9 @@ import * as migration_20261211_171500_reservation_gift from './20261211_171500_r
 import * as migration_20261211_184500_reservation_staff_note from './20261211_184500_reservation_staff_note';
 import * as migration_20261211_210000_cours_aside_photo from './20261211_210000_cours_aside_photo';
 import * as migration_20261212_090000_workshop_price_unit from './20261212_090000_workshop_price_unit';
+import * as migration_20261215_160000_gift_cards from './20261215_160000_gift_cards';
+import * as migration_20261215_161000_gift_shop_highlight from './20261215_161000_gift_shop_highlight';
+import * as migration_20261215_162000_reservation_gift_card from './20261215_162000_reservation_gift_card';
 import * as migration_20261215_170000_reservation_payment_guard from './20261215_170000_reservation_payment_guard';
 
 export const migrations = [
@@ -186,6 +189,21 @@ export const migrations = [
     up: migration_20261212_090000_workshop_price_unit.up,
     down: migration_20261212_090000_workshop_price_unit.down,
     name: '20261212_090000_workshop_price_unit',
+  },
+  {
+    up: migration_20261215_160000_gift_cards.up,
+    down: migration_20261215_160000_gift_cards.down,
+    name: '20261215_160000_gift_cards',
+  },
+  {
+    up: migration_20261215_161000_gift_shop_highlight.up,
+    down: migration_20261215_161000_gift_shop_highlight.down,
+    name: '20261215_161000_gift_shop_highlight',
+  },
+  {
+    up: migration_20261215_162000_reservation_gift_card.up,
+    down: migration_20261215_162000_reservation_gift_card.down,
+    name: '20261215_162000_reservation_gift_card',
   },
   {
     up: migration_20261215_170000_reservation_payment_guard.up,

@@ -370,8 +370,29 @@ export const Reservations: CollectionConfig = {
           min: 0,
           defaultValue: 0,
           admin: {
-            description: 'En euros. Déduit du montant total. Laisser 0 s’il n’y a pas de bon.',
+            description: 'En euros. Déduit du montant total. Laisser 0 s’il n’y a pas de bon. Un code de carte cadeau s’ajoute à ce montant, sans le remplacer.',
             components: { Field: './components/admin/EurosField#EurosField', Cell: './components/admin/EurosField#EurosCell' },
+          },
+        },
+        {
+          name: 'giftCard',
+          label: 'Carte cadeau',
+          type: 'relationship',
+          relationTo: 'gift-cards' as 'sessions',
+          admin: {
+            readOnly: true,
+            description: 'Rempli seulement quand un code a été confirmé. Le bon cadeau saisi à la main reste dans le champ au-dessus.',
+          },
+        },
+        {
+          name: 'giftCardCents',
+          label: 'Montant de la carte',
+          type: 'number',
+          min: 0,
+          admin: {
+            readOnly: true,
+            description: 'En euros. Part du bon déjà incluse dans le total, venant de la carte. Vide si aucun code n’a été utilisé.',
+            components: { Field: './components/admin/EurosField#EurosReadOnly', Cell: './components/admin/EurosField#EurosCell' },
           },
         },
         {

@@ -18,6 +18,7 @@ import { getPayload } from 'payload'
 
 import config from '@payload-config'
 import { getEditorialData } from '@/lib/editorial'
+import { readGiftShop } from '@/lib/gift-cards'
 import { SiteFrame } from '@/components/SiteFrame'
 
 export const viewport: Viewport = {
@@ -52,15 +53,18 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
   preload(cormorant500, { as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' })
   const savedNavigation = await getEditorialData('navigation')
   const pending = { shop: false, lessons: false }
+  let giftCards = false
   if (process.env.PAYLOAD_SECRET && process.env.DATABASE_URL) {
     try {
       const payload = await getPayload({ config })
-      const [lessons, products] = await Promise.all([
+      const [lessons, products, giftShop] = await Promise.all([
         payload.findGlobal({ slug: 'page-cours', depth: 0 }),
         payload.find({ collection: 'products', draft: false, depth: 0, limit: 1 }),
+        readGiftShop(payload),
       ])
       pending.lessons = lessons.published !== true
       pending.shop = products.totalDocs === 0
+      giftCards = giftShop.enabled
     } catch {
       // Le menu reste sans mention tant que l’état n’est pas lu.
     }
@@ -76,7 +80,7 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
         />
       </head>
       <body>
-        <SiteFrame savedNavigation={savedNavigation} pending={pending}>{children}</SiteFrame>
+        <SiteFrame savedNavigation={savedNavigation} pending={pending} giftCards={giftCards}>{children}</SiteFrame>
       </body>
     </html>
   )

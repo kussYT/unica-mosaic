@@ -7,8 +7,10 @@ import { fileURLToPath } from 'url'
 import sharp from 'sharp'
 
 import { Appearances } from './collections/Appearances'
+import { GiftCards } from './collections/GiftCards'
 import { EditorialPages } from './collections/EditorialPages'
 import { Courriers } from './globals/Courriers'
+import { GiftShop } from './globals/GiftShop'
 import { CoursPage } from './globals/CoursPage'
 import { ReservationSettings } from './globals/ReservationSettings'
 import { Media } from './collections/Media'
@@ -69,8 +71,8 @@ export default buildConfig({
       titleSuffix: '— UNICA',
     },
   },
-  collections: [Users, Media, Workshops, Sessions, Reservations, Realisations, Products, Orders, Appearances],
-  globals: [...EditorialPages, Courriers, ReservationSettings, CoursPage],
+  collections: [Users, Media, Workshops, Sessions, Reservations, Realisations, Products, Orders, Appearances, GiftCards],
+  globals: [...EditorialPages, Courriers, ReservationSettings, CoursPage, GiftShop],
   i18n: {
     supportedLanguages: { fr },
     fallbackLanguage: 'fr',

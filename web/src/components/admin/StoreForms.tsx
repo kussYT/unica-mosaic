@@ -5,6 +5,7 @@ import { startTransition, useActionState, useEffect, useId, useRef, useState, ty
 import { formatEuros } from '@/lib/calendar'
 import { GiftAmountError, remainderAfterGift } from '@/lib/gift'
 
+import { previewGiftCardAction, type GiftCardActionResult } from './gift-card-actions'
 import { runStoreAction, type StoreResult } from './store-actions'
 
 const tasks = [
@@ -93,6 +94,52 @@ function StoreForm({ operation, children, submit, disabled = false }: {
   )
 }
 
+function GiftCardCodeField() {
+  const [open, setOpen] = useState(false)
+  const [result, setResult] = useState<GiftCardActionResult>({})
+  const [pending, setPending] = useState(false)
+  return (
+    <>
+      <label className="unica-store-note">
+        <input
+          type="checkbox"
+          checked={open}
+          onChange={(event) => {
+            setOpen(event.target.checked)
+            setResult({})
+          }}
+        />{' '}
+        J’ai une carte cadeau
+      </label>
+      {open && (
+        <>
+          <label>Code de la carte
+            <input name="giftCardCode" required autoComplete="off" maxLength={80} />
+          </label>
+          <button
+            className="unica-store-submit is-secondary"
+            type="button"
+            disabled={pending}
+            onClick={async (event) => {
+              const form = event.currentTarget.form
+              if (!form) return
+              setPending(true)
+              setResult(await previewGiftCardAction({}, new FormData(form)))
+              setPending(false)
+            }}
+          >
+            {pending ? 'Vérification…' : 'Vérifier la carte'}
+          </button>
+          <div aria-live="polite">
+            {result.success ? <p className="is-success">{result.success}</p> : null}
+            {result.error ? <p className="is-error">{result.error}</p> : null}
+          </div>
+        </>
+      )}
+    </>
+  )
+}
+
 export function StoreForms({ today, workshops, sessions, products, requestedAction, requestedSession }: {
   today: string
   requestedAction?: string
@@ -147,6 +194,7 @@ export function StoreForms({ today, workshops, sessions, products, requestedActi
                   <label>Téléphone (facultatif) <input name="phone" autoComplete="off" type="tel" maxLength={200} /></label>
                 </div>
                 <GiftRemainder priceCents={selectedSession.priceCents} maxParticipants={selectedSession.remaining} />
+                <GiftCardCodeField />
                 <label>Note (facultatif)
                   <textarea name="note" rows={3} maxLength={2000} />
                 </label>

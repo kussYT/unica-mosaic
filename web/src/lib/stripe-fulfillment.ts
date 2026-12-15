@@ -13,6 +13,7 @@ import {
 } from '@/lib/email-delivery'
 import { formatMoney, sendBookingEmails } from '@/lib/mail'
 import { customerCourriers, fillMail } from '@/lib/mail-template'
+import { cancelGiftCardCheckout, fulfillGiftCardCheckout, isGiftCardCheckoutSession } from '@/lib/gift-cards'
 import { maybeNotifyPaymentReview } from '@/lib/payment-review'
 import { getStripe, siteUrl, stripeConfigured } from '@/lib/stripe'
 
@@ -223,7 +224,10 @@ export async function resendReservationEmails(
     participants: reservation.participants,
     paidCents: reservation.paidCents ?? 0,
     balanceCents: reservation.balanceCents ?? 0,
-    giftCents: reservation.giftCents ?? 0,
+    giftCents: (reservation as { giftCents?: number | null }).giftCents ?? 0,
+    giftCardCents: typeof (reservation as unknown as { giftCardCents?: unknown }).giftCardCents === 'number'
+      ? (reservation as unknown as { giftCardCents: number }).giftCardCents
+      : undefined,
     practicalInfo: workshop?.practicalInfo || session?.place || null,
   }
   const courrier = await customerCourriers(payload)
@@ -636,6 +640,10 @@ async function dispatchStripeEvent(payload: Payload, event: Stripe.Event) {
   switch (event.type) {
     case 'checkout.session.completed': {
       const session = event.data.object as Stripe.Checkout.Session
+      if (isGiftCardCheckoutSession(session)) {
+        if (session.payment_status === 'paid') return fulfillGiftCardCheckout(payload, session)
+        return { pendingAsync: true as const, session }
+      }
       if (session.payment_status === 'paid') {
         return confirmPaidReservation(payload, session)
       }
@@ -643,6 +651,10 @@ async function dispatchStripeEvent(payload: Payload, event: Stripe.Event) {
     }
     case 'checkout.session.async_payment_succeeded': {
       const session = event.data.object as Stripe.Checkout.Session
+      if (isGiftCardCheckoutSession(session)) {
+        if (session.payment_status !== 'paid') return { pendingAsync: true as const, session }
+        return fulfillGiftCardCheckout(payload, session)
+      }
       if (session.payment_status !== 'paid') {
         return { pendingAsync: true as const, session }
       }
@@ -650,10 +662,12 @@ async function dispatchStripeEvent(payload: Payload, event: Stripe.Event) {
     }
     case 'checkout.session.async_payment_failed': {
       const session = event.data.object as Stripe.Checkout.Session
+      if (isGiftCardCheckoutSession(session)) return cancelGiftCardCheckout(payload, session)
       return expireCheckoutReservation(payload, session)
     }
     case 'checkout.session.expired': {
       const session = event.data.object as Stripe.Checkout.Session
+      if (isGiftCardCheckoutSession(session)) return cancelGiftCardCheckout(payload, session)
       return expireCheckoutReservation(payload, session)
     }
     default:

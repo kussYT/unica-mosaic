@@ -25,7 +25,7 @@ export async function notifyManualConfirmation(args: {
   context?: Record<string, unknown>
 }) {
   const doc = args.doc
-  if (!doc || args.context?.skipCapacityGuard) return doc
+  if (!doc || args.context?.skipCapacityGuard || args.context?.holdConfirmationEmail) return doc
   if (doc.origin !== 'manual' || doc.status !== 'confirmed') return doc
   if (doc.customerEmailSent === true) return doc
   const email = address(doc.email)

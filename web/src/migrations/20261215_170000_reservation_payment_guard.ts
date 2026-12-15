@@ -3,6 +3,9 @@ import { MigrateUpArgs, MigrateDownArgs, sql } from '@payloadcms/db-postgres'
 export async function up({ db }: MigrateUpArgs): Promise<void> {
   await db.execute(sql`
   ALTER TABLE "sessions" ADD COLUMN IF NOT EXISTS "manual_full" boolean DEFAULT false NOT NULL;
+  ALTER TABLE "_sessions_v" ADD COLUMN IF NOT EXISTS "version_manual_full" boolean DEFAULT false;
+  ALTER TABLE "reservations" ADD COLUMN IF NOT EXISTS "gift_cents" numeric DEFAULT 0;
+  ALTER TABLE "reservations" ADD COLUMN IF NOT EXISTS "staff_note" varchar;
 
   UPDATE "sessions" AS s
   SET "manual_full" = true
@@ -299,6 +302,7 @@ export async function down({ db }: MigrateDownArgs): Promise<void> {
   $$;
 
   ALTER TABLE "stripe_webhook_events" DROP COLUMN IF EXISTS "succeeded_at";
+  ALTER TABLE "_sessions_v" DROP COLUMN IF EXISTS "version_manual_full";
   ALTER TABLE "sessions" DROP COLUMN IF EXISTS "manual_full";
   `)
 }

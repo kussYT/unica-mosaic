@@ -1,6 +1,7 @@
 import type { GlobalConfig } from 'payload'
 
 import { isStaff } from '../access/roles'
+import { defaultArrivalLeadMinutes, defaultArrivalNotice } from '../lib/arrival'
 
 export const ReservationSettings: GlobalConfig = {
   slug: 'reglages-reservation',
@@ -35,6 +36,27 @@ export const ReservationSettings: GlobalConfig = {
       defaultValue: false,
       admin: {
         description: 'Laisser décoché tant que ce n’est pas validé. Une place ainsi réservée est décomptée tout de suite. L’encaissement se confirme ensuite sur la réservation.',
+      },
+    },
+    {
+      name: 'arrivalLeadMinutes',
+      label: 'Arriver avant le début, en minutes',
+      type: 'number',
+      defaultValue: defaultArrivalLeadMinutes,
+      min: 0,
+      max: 180,
+      admin: {
+        description: 'L’heure affichée est le début de l’atelier moins ce délai, en heure française. 15 minutes : un atelier à 14:00 demande d’arriver à 13:45.',
+      },
+    },
+    {
+      name: 'arrivalNotice',
+      label: 'Texte — arriver avant l’atelier',
+      type: 'textarea',
+      defaultValue: defaultArrivalNotice,
+      admin: {
+        rows: 6,
+        description: 'Affiché sur les fiches, avant le paiement, et dans les confirmations. L’heure calculée s’ajoute à part.',
       },
     },
   ],

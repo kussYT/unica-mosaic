@@ -147,6 +147,8 @@ try {
   check(sent.html.includes('Reste à payer') && sent.html.includes('font-size:22px'), 'Le reste à payer est mis en avant')
   check(sent.html.includes('Marie') && sent.html.includes('À très bientôt'), 'Signature de Marie')
   check(/14:00|14 h 00/.test(sent.html), `Horaire du mail en heure de Paris : ${sent.text}`)
+  check(sent.html.includes('Arrivée') && sent.html.includes('13:45'), 'Arrivée 15 minutes avant, heure de Paris')
+  check(sent.html.includes('On arrive 15 minutes avant, les artistes !'), 'Le texte d’arrivée est dans la confirmation')
   check(!sent.html.includes('0,00 €'), 'Pas de montant à zéro')
 
   const afterFirst = calls.length
@@ -215,6 +217,10 @@ try {
   const secondStripe = await resendReservationEmails(payload as never, 7)
   check(firstStripe.body.customerSent === true, 'Le paiement Stripe envoie une fois')
   check(customerCalls().length === stripeCalls + 1, 'Un seul e-mail client pour le paiement')
+  const stripeMail = customerCalls().at(-1)!
+  check(stripeMail.html.includes('Bonjour Léa,'), 'Le paiement Stripe garde le prénom')
+  check(stripeMail.html.includes('13:45') && stripeMail.html.includes('On arrive 15 minutes avant'), 'La confirmation en ligne indique l’arrivée')
+  check(!/Le règlement s’effectue directement à l’atelier/.test(stripeMail.html), 'Le paiement en ligne ne parle pas du règlement à l’atelier')
   check(secondStripe.body.message.includes('déjà été envoyés'), 'Le second passage Stripe ne renvoie pas')
   check(calls.every((call) => call.to === TEST_TO), 'Aucun autre destinataire')
 } catch (error) {

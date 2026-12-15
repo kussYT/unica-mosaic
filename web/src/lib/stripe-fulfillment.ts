@@ -11,6 +11,7 @@ import {
   noteWithoutPrefix,
   type EmailActionResult,
 } from '@/lib/email-delivery'
+import { getArrivalCopy } from '@/lib/arrival'
 import { formatMoney, sendBookingEmails } from '@/lib/mail'
 import { customerCourriers, fillMail } from '@/lib/mail-template'
 import { cancelGiftCardCheckout, fulfillGiftCardCheckout, isGiftCardCheckoutSession } from '@/lib/gift-cards'
@@ -231,9 +232,13 @@ export async function resendReservationEmails(
     practicalInfo: workshop?.practicalInfo || session?.place || null,
   }
   const courrier = await customerCourriers(payload)
+  const arrival = await getArrivalCopy(payload)
   const mail = await sendBookingEmails(
     {
       ...booking,
+      startsAt: session?.startsAt ? String(session.startsAt) : null,
+      arrivalLeadMinutes: arrival.leadMinutes,
+      arrivalNotice: arrival.notice,
       totalCents: reservation.totalCents ?? (reservation.paidCents ?? 0) + (reservation.balanceCents ?? 0),
       place: session?.place || null,
       phone: reservation.phone || null,

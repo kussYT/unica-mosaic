@@ -17,6 +17,10 @@
   border-radius: 18px;
   padding: 20px;
 }
+.booking-summary .arrival-note { margin-top: 12px; }
+.booking-summary .arrival-clock { margin: 0 0 4px; font-weight: 600; color: var(--plum); }
+.booking-summary .arrival-note p { margin: 0; font-size: 14px; line-height: 1.45; }
+.booking-summary .arrival-note p + p { margin-top: 6px; }
 .booking-summary ul,
 .booking-result {
   margin: 14px 0 0;

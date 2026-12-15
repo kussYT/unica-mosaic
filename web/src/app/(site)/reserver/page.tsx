@@ -10,6 +10,7 @@ import { BookingUnavailableError, loadBookableSession } from '@/lib/booking'
 import { offersDeposit } from '@/lib/booking-pricing'
 import { formatSessionWhen } from '@/lib/catalogue'
 import { pageMeta } from '@/lib/meta'
+import { getArrivalCopy } from '@/lib/arrival'
 import { getPaymentSettings } from '@/lib/payment-settings'
 import { stripeCheckoutConfigured } from '@/lib/stripe'
 import '@/styles/booking.css'
@@ -32,6 +33,7 @@ export default async function ReservePage({ searchParams }: Args) {
   try {
     const session = await loadBookableSession(payload, sessionId)
     const settings = await getPaymentSettings(payload)
+    const arrival = await getArrivalCopy(payload)
     const checkoutAvailable = stripeCheckoutConfigured() && settings.onlineFullEnabled
     const depositOffered = settings.depositEnabled && offersDeposit(session.unitPriceCents, session.unitDepositCents)
     const initialPaymentChoice = payment === 'deposit' && depositOffered
@@ -58,6 +60,8 @@ export default async function ReservePage({ searchParams }: Args) {
             depositEnabled={settings.depositEnabled}
             onSiteEnabled={settings.onSiteEnabled}
             onlineFullEnabled={settings.onlineFullEnabled}
+            arrivalNotice={arrival.notice}
+            arrivalLeadMinutes={arrival.leadMinutes}
             session={{
               sessionId: String(session.sessionId),
               workshopTitle: session.workshopTitle,

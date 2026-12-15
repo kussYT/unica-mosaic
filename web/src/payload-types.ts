@@ -794,6 +794,8 @@ export interface ReglagesReservation {
   onlineFullEnabled?: boolean | null;
   depositEnabled?: boolean | null;
   onSiteEnabled?: boolean | null;
+  arrivalLeadMinutes?: number | null;
+  arrivalNotice?: string | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -801,6 +803,8 @@ export interface ReglagesReservationSelect<T extends boolean = true> {
   onlineFullEnabled?: T;
   depositEnabled?: T;
   onSiteEnabled?: T;
+  arrivalLeadMinutes?: T;
+  arrivalNotice?: T;
   updatedAt?: T;
   createdAt?: T;
 }

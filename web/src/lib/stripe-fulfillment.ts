@@ -316,9 +316,11 @@ const holdLapsed = (reservation: { status?: string | null; heldUntil?: string | 
 
 /**
  * Déjà reflété dans la réservation, même si stripe_webhook_events est vide.
- * Dans ce cas : pas de nouvel e-mail, pas de seconde confirmation.
- * Un PaymentIntent déjà lié veut dire que le résultat a déjà été enregistré
- * (payé ou « à vérifier »). Il n’est pas écrit à l’ouverture du checkout.
+ * Pas de seconde confirmation, pas de changement de montant.
+ * Un paiement déjà « payé » dont un courrier n’est pas marqué envoyé
+ * peut encore être rattrapé une fois. Un PaymentIntent déjà lié veut dire
+ * que le résultat a été enregistré (payé ou « à vérifier »). Il n’est pas
+ * écrit à l’ouverture du checkout.
  */
 function paymentAlreadyReflected(
   reservation: {
@@ -414,18 +416,35 @@ export async function confirmPaidReservation(
     return { reservation, unpaid: true as const }
   }
 
-  if (paymentAlreadyReflected(reservation, paymentIntent)) {
+  const reflected = paymentAlreadyReflected(reservation, paymentIntent) || reservation.paymentStatus === 'exception'
+  if (reflected) {
+    const missingMail =
+      reservation.status === 'confirmed' &&
+      reservation.paymentStatus === 'paid' &&
+      (reservation.customerEmailSent !== true || reservation.staffEmailSent !== true)
+    if (missingMail) {
+      await retryPaidReservationEmails(payload, reservation.id)
+      const after = await payload.findByID({
+        collection: 'reservations',
+        id: reservation.id,
+        depth: 0,
+        overrideAccess: true,
+      }).catch(() => null)
+      if (!after || after.customerEmailSent !== true || after.staffEmailSent !== true) {
+        return {
+          reservation: after || reservation,
+          alreadyReflected: true as const,
+          alreadyConfirmed: true as const,
+          emailStillMissing: true as const,
+        }
+      }
+    }
     return {
       reservation,
       alreadyReflected: true as const,
       alreadyConfirmed: reservation.status === 'confirmed',
       exception: reservation.paymentStatus === 'exception',
     }
-  }
-
-  // Déjà « à vérifier » : ne jamais confirmer automatiquement, même si Stripe renvoie l’événement.
-  if (reservation.paymentStatus === 'exception') {
-    return { reservation, exception: true as const, alreadyReflected: true as const }
   }
 
   const note = (line: string) => [reservation.adminNote, line].filter(Boolean).join('\n')
@@ -647,6 +666,9 @@ export async function processStripeEvent(payload: Payload, event: Stripe.Event) 
     const claim = await claimStripeEvent(payload, event.id, event.type)
     if (claim === 'done') return { duplicate: true as const }
     const result = await dispatchStripeEvent(payload, event)
+    if (result && typeof result === 'object' && 'emailStillMissing' in result && result.emailStillMissing) {
+      return result
+    }
     await completeStripeEvent(payload, event.id)
     return result
   })

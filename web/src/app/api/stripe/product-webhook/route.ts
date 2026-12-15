@@ -38,6 +38,9 @@ export async function POST(request: Request) {
   try {
     const payload = await getPayload({ config })
     const result = await processProductStripeEvent(payload, event)
+    if (result && typeof result === 'object' && 'emailStillMissing' in result && result.emailStillMissing) {
+      return NextResponse.json({ error: 'Le courrier de la commande n’est pas parti.' }, { status: 500 })
+    }
     return NextResponse.json({ received: true, result })
   } catch (error) {
     console.error('Webhook kit', error)

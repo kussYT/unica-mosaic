@@ -398,8 +398,10 @@ try {
   check(typeof kitFailed.emailsStartedAt === 'string', 'emails_started_at n’est gardé que si les deux sont partis')
   check(calls[kitRetryCalls]?.subject === 'UNICA — votre commande de kit', 'Le sujet client du kit est inchangé')
   check(calls[kitRetryCalls + 1]?.subject === 'UNICA — commande de kit payée', 'Le sujet atelier du kit est inchangé')
-  check(calls[kitRetryCalls]?.text.includes('Commande Mosaic Kids'), 'Le texte du kit est inchangé')
-  check(calls[kitRetryCalls]?.text.includes('Remise : à confirmer avec l’atelier.'), 'La remise du kit est inchangée')
+  check(calls[kitRetryCalls]?.text.includes('Kit :'), 'Le courrier client du kit cite le kit')
+  check(calls[kitRetryCalls]?.text.includes('Remise : à confirmer avec l’atelier.'), 'La remise du kit reste dans le courrier client')
+  check(calls[kitRetryCalls + 1]?.text.includes('Commande Mosaic Kids'), 'La notification atelier garde le libellé de commande')
+  check(!calls[kitRetryCalls]?.text.includes('Commande Mosaic Kids'), 'Le courrier client n’utilise pas le libellé interne')
 
   const kitDoneCalls = calls.length
   const kitDone = await resendKitOrderEmails(kitPayload(kitFailed) as never, 4)

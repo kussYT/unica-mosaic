@@ -18,6 +18,7 @@ const stamp = Date.now()
 const payload = await getPayload({ config })
 let workshopId: number | string | null = null
 let sessionId: number | string | null = null
+let reopenSessionId: number | string | null = null
 const reservationIds: Array<number | string> = []
 
 const mockSession = (id: string) =>
@@ -315,12 +316,120 @@ try {
     .then(() => 'ok')
     .catch(() => 'again')
   check(missingAgain === 'again', 'Le retry d’un échec n’est pas traité comme un doublon')
+
+  const reopenSession = await payload.create({
+    collection: 'sessions',
+    overrideAccess: true,
+    data: {
+      workshop: workshop.id,
+      startsAt: '2099-07-12T12:00:00.000Z',
+      endsAt: '2099-07-12T15:00:00.000Z',
+      capacity: 1,
+      state: 'scheduled',
+      _status: 'published',
+    },
+  })
+  reopenSessionId = reopenSession.id
+  const seated = await payload.create({
+    collection: 'reservations',
+    overrideAccess: true,
+    data: {
+      session: reopenSession.id,
+      firstName: 'Place',
+      lastName: 'Prise',
+      email: `place-${stamp}@unica.local`,
+      participants: 1,
+      status: 'confirmed',
+      origin: 'online',
+      paymentMode: 'none',
+      paymentStatus: 'unpaid',
+      totalCents: 4500,
+      paidCents: 0,
+      balanceCents: 4500,
+    },
+  })
+  reservationIds.push(seated.id)
+  const filled = await payload.findByID({
+    collection: 'sessions',
+    id: reopenSession.id,
+    overrideAccess: true,
+    context: { skipRemainingSeats: true },
+  })
+  check(filled.state === 'full' && filled.manualFull !== true, 'Une séance remplie par les inscrits n’est pas une fermeture manuelle')
+  await payload.update({
+    collection: 'reservations',
+    id: seated.id,
+    overrideAccess: true,
+    context: { skipCapacityGuard: true },
+    data: { status: 'cancelled' },
+  })
+  const reopened = await payload.findByID({
+    collection: 'sessions',
+    id: reopenSession.id,
+    overrideAccess: true,
+    context: { skipRemainingSeats: true },
+  })
+  check(reopened.state === 'scheduled', 'Annuler sur une séance non fermée à la main libère la place')
+  check((await getRemainingSeats(payload, reopenSession.id)) === 1, 'La place annulée redevient disponible')
+
+  await payload.update({
+    collection: 'sessions',
+    id: reopenSession.id,
+    overrideAccess: true,
+    data: { state: 'full', capacity: 1 },
+  })
+  const closedByHand = await payload.findByID({
+    collection: 'sessions',
+    id: reopenSession.id,
+    overrideAccess: true,
+    context: { skipRemainingSeats: true },
+  })
+  check(closedByHand.manualFull === true && closedByHand.state === 'full', 'Cocher complète ferme la séance à la main')
+  const kept = await payload.create({
+    collection: 'reservations',
+    overrideAccess: true,
+    context: { skipCapacityGuard: true },
+    data: {
+      session: reopenSession.id,
+      firstName: 'Deja',
+      lastName: 'Inscrite',
+      email: `deja-${stamp}@unica.local`,
+      participants: 1,
+      status: 'confirmed',
+      origin: 'manual',
+      paymentMode: 'none',
+      paymentStatus: 'unpaid',
+      totalCents: 4500,
+      paidCents: 0,
+      balanceCents: 4500,
+    },
+  }).catch(() => null)
+  if (kept) reservationIds.push(kept.id)
+  if (kept) {
+    await payload.update({
+      collection: 'reservations',
+      id: kept.id,
+      overrideAccess: true,
+      context: { skipCapacityGuard: true },
+      data: { status: 'cancelled' },
+    })
+  }
+  const stillClosed = await payload.findByID({
+    collection: 'sessions',
+    id: reopenSession.id,
+    overrideAccess: true,
+    context: { skipRemainingSeats: true },
+  })
+  check(stillClosed.state === 'full' && stillClosed.manualFull === true, 'Une annulation ne rouvre pas une séance fermée à la main')
 } finally {
   for (const id of reservationIds) {
     await payload.delete({ collection: 'reservations', id, overrideAccess: true }).catch(() => undefined)
   }
   if (sessionId != null) {
     await payload.delete({ collection: 'sessions', id: sessionId, overrideAccess: true }).catch(() => undefined)
+  }
+  if (reopenSessionId != null) {
+    await payload.delete({ collection: 'sessions', id: reopenSessionId, overrideAccess: true }).catch(() => undefined)
   }
   if (workshopId != null) {
     await payload.delete({ collection: 'workshops', id: workshopId, overrideAccess: true }).catch(() => undefined)

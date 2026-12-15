@@ -850,6 +850,12 @@ export async function presentKitOrder(payload: Payload, orderId: number): Promis
   }
 }
 
+const kitMailStillMissing = (result: unknown) => {
+  if (!result || typeof result !== 'object' || !('mail' in result)) return false
+  const view = result as KitOrderView
+  return view.paymentStatus === 'paid' && view.mail.configured && (!view.mail.customerSent || !view.mail.staffSent)
+}
+
 export async function processProductStripeEvent(payload: Payload, event: Stripe.Event) {
   if (await productEventSeen(payload, event.id)) return { duplicate: true as const }
   const session = event.data.object as Stripe.Checkout.Session
@@ -871,6 +877,9 @@ export async function processProductStripeEvent(payload: Payload, event: Stripe.
       break
     default:
       result = { ignored: true as const, type: event.type }
+  }
+  if (kitMailStillMissing(result)) {
+    return { ...(result as KitOrderView), emailStillMissing: true as const }
   }
   await markProductEvent(payload, event.id, event.type)
   return result

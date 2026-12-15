@@ -41,6 +41,9 @@ export async function POST(request: Request) {
   try {
     const payload = await getPayload({ config })
     const result = await processStripeEvent(payload, event)
+    if (result && typeof result === 'object' && 'emailStillMissing' in result && result.emailStillMissing) {
+      return NextResponse.json({ error: 'Le courrier de confirmation n’est pas parti.' }, { status: 500 })
+    }
     return NextResponse.json({ received: true, result })
   } catch (error) {
     console.error('Webhook processing', error)

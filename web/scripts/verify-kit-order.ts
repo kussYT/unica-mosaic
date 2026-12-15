@@ -290,6 +290,81 @@ if (!localDb) {
     const duplicate = await processProductStripeEvent(payload, event)
     check((duplicate as { duplicate?: boolean }).duplicate === true && await stockOf(product.id) === 0, 'Le webhook est idempotent')
 
+    let mailCalls = 0
+    const previousFetch = globalThis.fetch
+    globalThis.fetch = async () => {
+      mailCalls += 1
+      return new Response('{}', { status: 200 })
+    }
+    process.env.RESEND_API_KEY = 're_test_local'
+    process.env.BOOKING_FROM_EMAIL = 'atelier@example.com'
+    process.env.BOOKING_NOTIFY_EMAIL = 'marie@example.com'
+    await payload.db.pool.query('DELETE FROM product_webhook_events WHERE event_id = $1', [eventId])
+    await payload.db.pool.query(
+      'UPDATE orders SET customer_email_sent = true, staff_email_sent = true WHERE id = $1',
+      [accepted.id],
+    )
+    const ordersBefore = Number((await payload.db.pool.query('SELECT count(*)::int AS n FROM orders')).rows[0]?.n)
+    const amountBefore = await payload.db.pool.query(
+      'SELECT amount_cents::text AS amount, payment_status FROM orders WHERE id = $1',
+      [accepted.id],
+    )
+    const callsBefore = mailCalls
+    const silent = await processProductStripeEvent(payload, event)
+    const ordersAfter = Number((await payload.db.pool.query('SELECT count(*)::int AS n FROM orders')).rows[0]?.n)
+    const amountAfter = await payload.db.pool.query(
+      'SELECT amount_cents::text AS amount, payment_status FROM orders WHERE id = $1',
+      [accepted.id],
+    )
+    check(mailCalls === callsBefore, 'Un kit déjà payé et déjà envoyé ne renvoie aucun e-mail')
+    check(ordersAfter === ordersBefore, 'Rejouer le webhook kit ne crée pas une seconde commande')
+    check(
+      amountAfter.rows[0]?.amount === amountBefore.rows[0]?.amount && amountAfter.rows[0]?.payment_status === 'paid',
+      'Rejouer le webhook kit ne change pas le montant',
+    )
+    check(!('emailStillMissing' in (silent as object)), 'Un kit déjà envoyé est accepté')
+    const otherEvent = { ...event, id: `${eventId}_autre` } as Stripe.Event
+    const otherReplay = await processProductStripeEvent(payload, otherEvent)
+    check(
+      mailCalls === callsBefore && (otherReplay as { paymentStatus?: string }).paymentStatus === 'paid',
+      'Un autre événement sur la même commande ne renvoie pas',
+    )
+
+    await payload.db.pool.query(
+      'DELETE FROM product_webhook_events WHERE event_id = ANY($1::text[])',
+      [[eventId, `${eventId}_autre`]],
+    )
+    await payload.db.pool.query(
+      'UPDATE orders SET customer_email_sent = false, staff_email_sent = false, emails_started_at = NULL WHERE id = $1',
+      [accepted.id],
+    )
+    globalThis.fetch = async () => new Response('no', { status: 502 })
+    const missingMail = await processProductStripeEvent(payload, event)
+    const stillOpen = await payload.db.pool.query(
+      'SELECT event_id FROM product_webhook_events WHERE event_id = $1',
+      [eventId],
+    )
+    check(
+      (missingMail as { emailStillMissing?: boolean }).emailStillMissing === true && stillOpen.rowCount === 0,
+      'Un courrier kit manqué reste retentable',
+    )
+    globalThis.fetch = async () => {
+      mailCalls += 1
+      return new Response('{}', { status: 200 })
+    }
+    const recovered = await processProductStripeEvent(payload, event)
+    check(
+      (recovered as { emailStillMissing?: boolean }).emailStillMissing !== true && mailCalls === callsBefore + 2,
+      'Le nouvel essai envoie le kit une fois',
+    )
+    const third = await processProductStripeEvent(payload, event)
+    check(
+      (third as { duplicate?: boolean }).duplicate === true && mailCalls === callsBefore + 2,
+      'Le troisième passage ne renvoie pas le kit',
+    )
+    clearMailEnv()
+    globalThis.fetch = previousFetch
+
     const workshopEvent = {
       id: `evt_atelier_${stamp}`,
       object: 'event',
@@ -417,7 +492,7 @@ if (!localDb) {
       await payload.delete({ collection: 'orders', id, overrideAccess: true }).catch(() => null)
     }
     if (productId !== undefined) await payload.delete({ collection: 'products', id: productId, overrideAccess: true }).catch(() => null)
-    await payload.db.pool.query('DELETE FROM product_webhook_events WHERE event_id = ANY($1::varchar[])', [[`evt_kit_${stamp}`, `evt_atelier_${stamp}`]]).catch(() => null)
+    await payload.db.pool.query('DELETE FROM product_webhook_events WHERE event_id = ANY($1::varchar[])', [[`evt_kit_${stamp}`, `evt_kit_${stamp}_autre`, `evt_atelier_${stamp}`]]).catch(() => null)
     await payload.destroy()
   }
 }

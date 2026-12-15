@@ -9,7 +9,15 @@ export async function up({ db }: MigrateUpArgs): Promise<void> {
 
   UPDATE "sessions" AS s
   SET "manual_full" = true
-  WHERE s.state = 'full'
+  WHERE EXISTS (
+    SELECT 1
+    FROM "_sessions_v" v
+    WHERE v.parent_id = s.id
+      AND v.latest = true
+      AND v.version_state = 'full'
+  )
+  OR (
+    s.state = 'full'
     AND s.capacity IS NOT NULL
     AND COALESCE((
       SELECT SUM(r.participants)
@@ -19,7 +27,18 @@ export async function up({ db }: MigrateUpArgs): Promise<void> {
           r.status = 'confirmed'
           OR (r.status = 'held' AND r.held_until IS NOT NULL AND r.held_until > NOW())
         )
-    ), 0) < s.capacity;
+    ), 0) < s.capacity
+  );
+
+  UPDATE "_sessions_v" AS v
+  SET "version_manual_full" = true,
+      "version_state" = 'full'
+  WHERE v.latest = true
+    AND EXISTS (
+      SELECT 1 FROM "sessions" s
+      WHERE s.id = v.parent_id
+        AND s.manual_full = true
+    );
 
   ALTER TABLE "stripe_webhook_events" ADD COLUMN IF NOT EXISTS "succeeded_at" timestamp(3) with time zone;
 

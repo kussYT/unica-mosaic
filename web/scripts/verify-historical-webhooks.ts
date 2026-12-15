@@ -16,14 +16,26 @@ const check = (condition: boolean, message: string) => {
 delete process.env.RESERVATION_REVIEW_NOTIFY
 delete process.env.STRIPE_SECRET_KEY
 delete process.env.STRIPE_WEBHOOK_SECRET
+process.env.RESEND_API_KEY = 're_test_mock'
+process.env.BOOKING_FROM_EMAIL = 'atelier@example.com'
+process.env.BOOKING_NOTIFY_EMAIL = 'catchup@unica.local'
 
 const originalFetch = globalThis.fetch
 let resendCalls = 0
 globalThis.fetch = async (input, init) => {
   const url = String(input)
-  if (url.includes('api.resend.com') || url.includes('api.stripe.com')) {
+  if (url.includes('api.stripe.com')) {
     resendCalls += 1
-    return new Response(JSON.stringify({ message: 'appel externe interdit' }), { status: 500 })
+    return new Response(JSON.stringify({ message: 'Stripe live interdit' }), { status: 500 })
+  }
+  if (url.includes('api.resend.com')) {
+    resendCalls += 1
+    const body = JSON.parse(String(init?.body || '{}')) as { to?: string[] }
+    const to = String(body.to?.[0] || '')
+    if (to.endsWith('@unica.local') || to === 'catchup@unica.local') {
+      return new Response(JSON.stringify({ id: 'sim-local' }), { status: 200 })
+    }
+    return new Response(JSON.stringify({ message: 'destinataire refusé' }), { status: 403 })
   }
   return originalFetch(input, init)
 }
@@ -194,8 +206,8 @@ try {
         balanceCents: item.balance,
         giftCents: 0,
         confirmedAt: item.at,
-        customerEmailSent: false,
-        staffEmailSent: false,
+        customerEmailSent: item.ref !== 20,
+        staffEmailSent: item.ref !== 20,
         stripeCheckoutSessionId: `cs_hist_${item.ref}_${stamp}`,
         stripePaymentIntentId: item.intent,
       },
@@ -299,16 +311,6 @@ try {
 
   const lines: string[] = []
   let event20: ReturnType<typeof completed> | null = null
-  for (const ref of [20, 23, 24, 25, 28, 32]) {
-    const item = paidFixtures.find((entry) => entry.ref === ref)!
-    const event = completed(ref, byRef.get(ref)!.id, item.paid, item.intent)
-    if (ref === 20) event20 = event
-    const result = await replay(ref, event)
-    const ok = same(result.before, result.after) && result.after.status === 'confirmed' && result.after.paymentStatus === 'paid'
-    check(ok, `Réf. ${ref} réécrite ou reconfirmée`)
-    lines.push(`Réf. ${ref} : confirmée, payée, ${item.paid / 100} €, inchangée, aucun e-mail.`)
-  }
-
   const late = await replay(26, completed(26, byRef.get(26)!.id, 7000, 'pi_3UlsvjKReb5uY4GD1KhT7DRS'))
   const stays =
     same(late.before, late.after) &&
@@ -317,6 +319,32 @@ try {
     late.after.status !== 'confirmed'
   check(stays, 'La référence 26 a été confirmée ou réécrite')
   lines.push('Réf. 26 : retenue, paiement à vérifier, 70 € non marqués encaissés, NON confirmée, aucun e-mail.')
+
+  for (const ref of [20, 23, 24, 25, 28, 32]) {
+    const item = paidFixtures.find((entry) => entry.ref === ref)!
+    const event = completed(ref, byRef.get(ref)!.id, item.paid, item.intent)
+    if (ref === 20) event20 = event
+    const callsBefore = resendCalls
+    const result = await replay(ref, event)
+    const moneySame =
+      result.before.paidCents === result.after.paidCents &&
+      result.before.balanceCents === result.after.balanceCents &&
+      result.before.status === result.after.status &&
+      result.before.paymentStatus === result.after.paymentStatus &&
+      result.after.status === 'confirmed' &&
+      result.after.paymentStatus === 'paid'
+    if (ref === 20) {
+      check(moneySame, 'Réf. 20 : le montant ou le statut a bougé')
+      check(result.before.customerEmailSent === false && result.after.customerEmailSent === true, 'Réf. 20 : le courrier manquant n’est pas rattrapé')
+      check(result.after.staffEmailSent === true, 'Réf. 20 : la notification atelier manquante n’est pas rattrapée')
+      check(resendCalls === callsBefore + 2, 'Réf. 20 : un seul courrier client et une seule notification')
+      lines.push('Réf. 20 : confirmée, acompte 40 € sur 70, e-mails encore non marqués : un rattrapage simulé, montant inchangé.')
+    } else {
+      check(moneySame && same(result.before, result.after), `Réf. ${ref} réécrite ou renvoyée`)
+      check(resendCalls === callsBefore, `Réf. ${ref} a déclenché un e-mail`)
+      lines.push(`Réf. ${ref} : confirmée, payée, ${item.paid / 100} €, e-mails déjà marqués, aucun renvoi.`)
+    }
+  }
 
   for (const ref of [27, 30]) {
     const result = await replay(ref, expired(ref, byRef.get(ref)!.id))
@@ -329,6 +357,7 @@ try {
   check('duplicate' in duplicate && duplicate.duplicate === true, 'Le même événement, une fois réussi, n’est pas retraité')
   const otherEventId = `evt_hist_20_autre_${stamp}`
   eventIds.push(otherEventId)
+  const callsBeforeSecond = resendCalls
   const other = await processStripeEvent(payload, {
     ...event20,
     id: otherEventId,
@@ -336,7 +365,8 @@ try {
   check(!('duplicate' in other) || other.duplicate !== true, 'Un autre événement reste lu même si la table était vide au départ')
   const still20 = await payload.findByID({ collection: 'reservations', id: byRef.get(20)!.id, overrideAccess: true })
   check(still20.paidCents === 4000 && still20.balanceCents === 3000 && still20.status === 'confirmed', 'Un second completed sur la 20 ne change pas l’acompte')
-  check(still20.customerEmailSent !== true && still20.staffEmailSent !== true, 'Le second completed n’envoie pas les e-mails')
+  check(still20.customerEmailSent === true && still20.staffEmailSent === true, 'Le rattrapage de la 20 reste marqué envoyé')
+  check(resendCalls === callsBeforeSecond, 'Le second completed de la 20 ne renvoie pas')
 
   const guardSession = await payload.create({
     collection: 'sessions',
@@ -410,7 +440,219 @@ try {
   check((guarded.paidCents ?? 0) === 0, 'Le montant de la retenue échue n’est pas marqué encaissé')
   lines.push('Garde-fou : retenue échue, séance complète, sans PaymentIntent préalable : non confirmée.')
 
-  check(resendCalls === 0, `Un appel Resend ou Stripe a eu lieu (${resendCalls})`)
+  const shape = await payload.create({
+    collection: 'sessions',
+    overrideAccess: true,
+    data: {
+      workshop: workshopId,
+      startsAt: '2026-12-21T13:00:00.000Z',
+      endsAt: '2026-12-21T15:00:00.000Z',
+      capacity: 8,
+      state: 'scheduled',
+      _status: 'published',
+    },
+  })
+  extraSessionIds.push(shape.id)
+  for (let seat = 0; seat < 6; seat += 1) {
+    const taken = await payload.create({
+      collection: 'reservations',
+      overrideAccess: true,
+      data: {
+        session: shape.id,
+        firstName: 'Place',
+        lastName: `Occupe${seat}`,
+        email: `occupe-${seat}-${stamp}@unica.local`,
+        participants: 1,
+        status: 'confirmed',
+        origin: 'online',
+        paymentMode: 'full',
+        paymentStatus: 'paid',
+        totalCents: 3500,
+        paidCents: 3500,
+        balanceCents: 0,
+        giftCents: 0,
+        customerEmailSent: true,
+        staffEmailSent: true,
+      },
+    })
+    created.push(taken.id)
+  }
+  await pool.query(`UPDATE sessions SET state = 'full' WHERE id = $1`, [shape.id])
+  const shapeRow = await pool.query(
+    `SELECT s.state::text AS state, s.manual_full, v.version_state::text AS version_state
+     FROM sessions s
+     JOIN _sessions_v v ON v.parent_id = s.id AND v.latest = true
+     WHERE s.id = $1`,
+    [shape.id],
+  )
+  check(shapeRow.rows[0]?.state === 'full' && shapeRow.rows[0]?.manual_full !== true, 'La fixture forcée complète par SQL n’a pas encore la case manuelle')
+  check(shapeRow.rows[0]?.version_state === 'scheduled', 'La dernière version publiée de cette séance reste programmée')
+  const lapsed = await payload.create({
+    collection: 'reservations',
+    overrideAccess: true,
+    data: {
+      session: shape.id,
+      firstName: 'Marie',
+      lastName: 'Henneuse',
+      email: `forme-26-${stamp}@unica.local`,
+      participants: 2,
+      status: 'expired',
+      origin: 'online',
+      paymentMode: 'full',
+      paymentStatus: 'exception',
+      totalCents: 7000,
+      paidCents: 0,
+      balanceCents: 7000,
+      giftCents: 0,
+      customerEmailSent: false,
+      staffEmailSent: false,
+      stripeCheckoutSessionId: `cs_forme_26_${stamp}`,
+      stripePaymentIntentId: 'pi_3UlsvjKReb5uY4GD1KhT7DRS',
+      expiredAt: '2026-12-12T16:43:00.000Z',
+    },
+  })
+  created.push(lapsed.id)
+  await pool.query(`ALTER TABLE reservations DISABLE TRIGGER reservations_enforce_capacity_trigger`)
+  await pool.query(`ALTER TABLE reservations DISABLE TRIGGER reservations_sync_session_state_trigger`)
+  await pool.query(
+    `UPDATE reservations
+     SET status = 'held', held_until = '2026-12-12T16:43:00.000Z', expired_at = NULL, payment_status = 'exception', paid_cents = 0
+     WHERE id = $1`,
+    [lapsed.id],
+  )
+  await pool.query(`ALTER TABLE reservations ENABLE TRIGGER reservations_sync_session_state_trigger`)
+  await pool.query(`ALTER TABLE reservations ENABLE TRIGGER reservations_enforce_capacity_trigger`)
+  await pool.query(`UPDATE sessions SET state = 'full' WHERE id = $1`, [shape.id])
+  const callsBeforeShape = resendCalls
+  const shapeEventId = `evt_hist_forme26_${stamp}`
+  eventIds.push(shapeEventId)
+  await processStripeEvent(payload, {
+    id: shapeEventId,
+    object: 'event',
+    type: 'checkout.session.completed',
+    data: {
+      object: {
+        id: `cs_forme_26_${stamp}`,
+        object: 'checkout.session',
+        amount_total: 7000,
+        currency: 'eur',
+        payment_status: 'paid',
+        status: 'complete',
+        payment_intent: 'pi_3UlsvjKReb5uY4GD1KhT7DRS',
+        metadata: { reservationId: String(lapsed.id) },
+      },
+    },
+  } as never)
+  const shapeAfter = await payload.findByID({ collection: 'reservations', id: lapsed.id, overrideAccess: true })
+  check(shapeAfter.status === 'held' && shapeAfter.paymentStatus === 'exception', 'Huit places, six prises, deux demandées : la 26 n’est pas confirmée')
+  check((shapeAfter.paidCents ?? 0) === 0 && shapeAfter.stripePaymentIntentId === 'pi_3UlsvjKReb5uY4GD1KhT7DRS', 'Ce retraitement ne marque pas les 70 € encaissés')
+  check(resendCalls === callsBeforeShape, 'Ce retraitement n’envoie aucun e-mail')
+  await pool.query(
+    `UPDATE sessions AS s
+     SET manual_full = true
+     WHERE s.id = $1
+       AND s.state = 'full'
+       AND s.capacity IS NOT NULL
+       AND COALESCE((
+         SELECT SUM(r.participants)
+         FROM reservations r
+         WHERE r.session_id = s.id
+           AND (
+             r.status = 'confirmed'
+             OR (r.status = 'held' AND r.held_until IS NOT NULL AND r.held_until > NOW())
+           )
+       ), 0) < s.capacity`,
+    [shape.id],
+  )
+  await pool.query(
+    `UPDATE _sessions_v
+     SET version_manual_full = true, version_state = 'full'
+     WHERE parent_id = $1 AND latest = true`,
+    [shape.id],
+  )
+  await pool.query(`UPDATE reservations SET status = 'cancelled' WHERE id = $1`, [created[created.length - 2]])
+  const locked = await pool.query(
+    `SELECT state::text AS state, manual_full FROM sessions WHERE id = $1`,
+    [shape.id],
+  )
+  check(
+    locked.rows[0]?.state === 'full' && locked.rows[0]?.manual_full === true,
+    'Une séance complète sous la capacité reste fermée après une annulation',
+  )
+  lines.push('Forme production : capacité 8, 6 places prises, retenue de 2 échue : non confirmée. Fermeture manuelle : une annulation ne rouvre pas.')
+
+  check(resendCalls === 2, `Le rattrapage de la 20 doit faire exactement deux envois simulés (${resendCalls})`)
+
+  const mailSession = await payload.create({
+    collection: 'sessions',
+    overrideAccess: true,
+    data: {
+      workshop: workshopId,
+      startsAt: '2099-08-02T13:00:00.000Z',
+      endsAt: '2099-08-02T16:00:00.000Z',
+      capacity: 4,
+      state: 'scheduled',
+      _status: 'published',
+    },
+  })
+  extraSessionIds.push(mailSession.id)
+  const refusedMail = await payload.create({
+    collection: 'reservations',
+    overrideAccess: true,
+    data: {
+      session: mailSession.id,
+      firstName: 'Courrier',
+      lastName: 'Refuse',
+      email: 'client@example.com',
+      participants: 1,
+      status: 'confirmed',
+      origin: 'online',
+      paymentMode: 'full',
+      paymentStatus: 'paid',
+      totalCents: 6000,
+      paidCents: 6000,
+      balanceCents: 0,
+      giftCents: 0,
+      customerEmailSent: false,
+      staffEmailSent: false,
+      stripeCheckoutSessionId: `cs_hist_refus_${stamp}`,
+      stripePaymentIntentId: `pi_hist_refus_${stamp}`,
+    },
+  })
+  created.push(refusedMail.id)
+  const refusedEventId = `evt_hist_refus_${stamp}`
+  const refusedEvent = {
+    id: refusedEventId,
+    object: 'event',
+    type: 'checkout.session.completed',
+    data: {
+      object: {
+        id: `cs_hist_refus_${stamp}`,
+        object: 'checkout.session',
+        amount_total: 6000,
+        currency: 'eur',
+        payment_status: 'paid',
+        status: 'complete',
+        payment_intent: `pi_hist_refus_${stamp}`,
+        metadata: { reservationId: String(refusedMail.id) },
+      },
+    },
+  }
+  const beforeRefused = resendCalls
+  const refusedResult = await processStripeEvent(payload, refusedEvent as never)
+  const refusedAfter = await payload.findByID({ collection: 'reservations', id: refusedMail.id, overrideAccess: true })
+  const refusedRow = await pool.query(
+    `SELECT succeeded_at IS NOT NULL AS done FROM stripe_webhook_events WHERE event_id = $1`,
+    [refusedEventId],
+  )
+  check(Boolean(refusedResult && typeof refusedResult === 'object' && 'emailStillMissing' in refusedResult && refusedResult.emailStillMissing), 'Un courrier refusé reste signalé manquant')
+  check(refusedAfter.status === 'confirmed' && refusedAfter.paidCents === 6000, 'Un courrier refusé ne réécrit pas le paiement')
+  check(refusedAfter.customerEmailSent !== true, 'Un courrier refusé n’est pas marqué envoyé')
+  check(refusedRow.rows[0]?.done !== true, 'Un courrier refusé ne marque pas l’événement comme réussi')
+  const refusedAgain = await processStripeEvent(payload, refusedEvent as never)
+  check(!('duplicate' in refusedAgain) || refusedAgain.duplicate !== true, 'Le même événement peut être retenté tant que le courrier manque')
+  check(resendCalls > beforeRefused, 'Le refus a bien tenté un envoi')
+  lines.push('Courrier refusé : paiement inchangé, e-mail non marqué, événement encore retentable.')
   check(process.env.RESERVATION_REVIEW_NOTIFY !== 'true', 'La notification à Marie reste éteinte')
 
   const stored = await pool.query(
@@ -418,6 +660,7 @@ try {
     [eventIds],
   )
   check(stored.rows.length === eventIds.length && stored.rows.every((row) => row.done === true), 'Les événements traités sont marqués après succès, pas avant')
+  eventIds.push(refusedEventId)
 
   console.log(lines.join('\n'))
 } catch (error) {
@@ -450,5 +693,5 @@ if (failures.length) {
   process.exit(1)
 }
 
-console.log('Neuf paiements retraités en local, sans e-mail et sans confirmer la référence 26.')
+console.log('Neuf paiements retraités en local. Seule la référence 20 rattrape ses e-mails. La 26 n’est pas confirmée.')
 process.exit(0)

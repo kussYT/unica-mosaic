@@ -49,6 +49,9 @@ export function BookingForm({
   const [phone, setPhone] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
+  const [giftCode, setGiftCode] = useState('')
+  const [giftNote, setGiftNote] = useState<string | null>(null)
+  const [giftChecking, setGiftChecking] = useState(false)
 
   const [confirmedOnSite, setConfirmedOnSite] = useState<string | null>(null)
   const seats = Number(participants)
@@ -66,6 +69,35 @@ export function BookingForm({
       })
     } catch {
       // Invalid totals cannot be submitted.
+    }
+  }
+
+  const checkGiftCode = async () => {
+    const code = giftCode.trim()
+    if (code.length < 8) {
+      setGiftNote('Indiquez le code imprimé sur la carte.')
+      return
+    }
+    setGiftChecking(true)
+    setGiftNote(null)
+    try {
+      const response = await fetch('/api/cartes-cadeaux/verifier', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ code }),
+      })
+      const data = (await response.json().catch(() => null)) as { ok?: boolean; availableCents?: number } | null
+      if (response.status === 429) {
+        setGiftNote('Trop de vérifications. Réessayez dans un moment.')
+      } else if (data?.ok && typeof data.availableCents === 'number') {
+        setGiftNote(`Carte reconnue. Disponible : ${formatEuros(data.availableCents)}. Ce contrôle ne débite pas la carte.`)
+      } else {
+        setGiftNote('Ce code n’est pas utilisable.')
+      }
+    } catch {
+      setGiftNote('La vérification n’a pas abouti. Réessayez dans un instant.')
+    } finally {
+      setGiftChecking(false)
     }
   }
 
@@ -239,6 +271,20 @@ export function BookingForm({
             onChange={(event) => setPhone(event.target.value)}
           />
         </label>
+        <label>
+          Code carte cadeau <span className="gift-optional">facultatif</span>
+          <input
+            name="giftCardCode"
+            autoComplete="off"
+            maxLength={40}
+            value={giftCode}
+            onChange={(event) => { setGiftCode(event.target.value); setGiftNote(null) }}
+          />
+        </label>
+        <button className="text-link" type="button" onClick={checkGiftCode} disabled={giftChecking || pending}>
+          {giftChecking ? 'Vérification…' : 'Vérifier le code'}
+        </button>
+        {giftNote ? <p className="form-privacy" role="status">{giftNote}</p> : null}
       </>}
 
       {error ? (

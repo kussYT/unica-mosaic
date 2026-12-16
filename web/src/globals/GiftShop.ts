@@ -30,12 +30,26 @@ export const GiftShop: GlobalConfig = {
       },
     },
     {
+      name: 'minimumCents',
+      label: 'Montant libre minimum',
+      type: 'number',
+      defaultValue: 2000,
+      min: 100,
+      admin: {
+        description: '20 € affichés tant que ce montant n’est pas modifié. La page propose aussi 30, 50, 75 et 100 €, et une saisie libre au-dessus du minimum.',
+        components: {
+          Field: './components/admin/EurosField#EurosField',
+          Cell: './components/admin/EurosField#EurosCell',
+        },
+      },
+    },
+    {
       name: 'amounts',
-      label: 'Montants proposés',
+      label: 'Ancienne liste de montants',
       type: 'array',
       defaultValue: [],
       admin: {
-        description: 'Liste vide tant qu’aucun tarif n’est validé. Chaque ligne est un montant en euros.',
+        description: 'N’ouvre pas la vente et ne fixe plus les montants. Le site lit le minimum ci-dessus.',
       },
       fields: [
         {
@@ -59,7 +73,7 @@ export const GiftShop: GlobalConfig = {
       type: 'text',
       defaultValue: '',
       admin: {
-        description: 'Texte affiché sur la carte. Laisser vide tant que la durée n’est pas décidée.',
+        description: '12 mois proposés, non imposés. Texte d’aide seulement : aucune date n’est écrite sur la carte tant que ce champ est vide.',
       },
     },
     {

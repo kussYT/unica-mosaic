@@ -117,7 +117,7 @@ export interface Config {
     navigation: Navigation;
     courriers: Courrier;
     'reglages-reservation': ReglagesReservation;
-    'page-cours': PageCours;
+    'page-cours': PageCour;
     'gift-shop': GiftShop;
   };
   globalsSelect: {
@@ -1382,7 +1382,7 @@ export interface ReglagesReservation {
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "page-cours".
  */
-export interface PageCours {
+export interface PageCour {
   id: number;
   /**
    * Laisser décoché tant que le texte n’est pas prêt. Aucun tarif n’est affiché.
@@ -1461,7 +1461,11 @@ export interface GiftShop {
    */
   homeHighlight?: boolean | null;
   /**
-   * Liste vide tant qu’aucun tarif n’est validé. Chaque ligne est un montant en euros.
+   * 20 € affichés tant que ce montant n’est pas modifié. La page propose aussi 30, 50, 75 et 100 €, et une saisie libre au-dessus du minimum.
+   */
+  minimumCents?: number | null;
+  /**
+   * N’ouvre pas la vente et ne fixe plus les montants. Le site lit le minimum ci-dessus.
    */
   amounts?:
     | {
@@ -1470,7 +1474,7 @@ export interface GiftShop {
       }[]
     | null;
   /**
-   * Texte affiché sur la carte. Laisser vide tant que la durée n’est pas décidée.
+   * 12 mois proposés, non imposés. Texte d’aide seulement : aucune date n’est écrite sur la carte tant que ce champ est vide.
    */
   validity?: string | null;
   /**
@@ -1821,6 +1825,7 @@ export interface PageCoursSelect<T extends boolean = true> {
 export interface GiftShopSelect<T extends boolean = true> {
   enabled?: T;
   homeHighlight?: T;
+  minimumCents?: T;
   amounts?:
     | T
     | {

@@ -175,12 +175,12 @@ const closed = await createGiftCardPurchase(
 )
 assert(closed.includes('pas ouverte'), 'Vente éteinte par défaut')
 
-const noPrice = await createGiftCardPurchase(
-  { findGlobal: async () => ({ enabled: true, amounts: [] }) } as never,
+const belowMinimum = await createGiftCardPurchase(
+  { findGlobal: async () => ({ enabled: true, minimumCents: 2000, amounts: [] }) } as never,
   {
     theme: 'adults',
     kind: 'amount',
-    amountCents: 5000,
+    amountCents: 1500,
     buyerName: 'A',
     fromName: 'A',
     deliveryEmail: 'a@exemple.fr',
@@ -190,7 +190,26 @@ const noPrice = await createGiftCardPurchase(
   () => 'prix',
   (error: Error) => error.message,
 )
-assert(noPrice.includes('pas proposé'), 'Liste de montants vide : aucun prix inventé')
+assert(belowMinimum.includes('minimum'), 'Sous 20 € refusé')
+const atMinimum = await createGiftCardPurchase(
+  {
+    findGlobal: async () => ({ enabled: true, minimumCents: 2000, amounts: [] }),
+    create: async () => { throw new Error('création atteinte') },
+  } as never,
+  {
+    theme: 'adults',
+    kind: 'amount',
+    amountCents: 2000,
+    buyerName: 'A',
+    fromName: 'A',
+    deliveryEmail: 'a@exemple.fr',
+  },
+  { createSession: async () => { throw new Error('Stripe ne doit pas être appelé') } },
+).then(
+  () => 'prix',
+  (error: Error) => error.message,
+)
+assert(atMinimum.includes('création atteinte'), '20 € atteint la création, le prix atelier n’est pas inventé')
 
 if (failures.length) {
   console.error(failures.join('\n'))

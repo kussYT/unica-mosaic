@@ -1,6 +1,14 @@
 # UNICA — Suivi du projet
 Mis à jour le 16 décembre 2026. Lire et mettre à jour ce fichier à chaque intervention. Ne cocher qu'après vérification.
 
+## Parcours cartes cadeaux — 16 décembre
+- [x] Branche `feat/gift-parcours` depuis `origin/main` (`4c41658`, qui note `dbdf80a`). Worktree `unica-worktrees/gift-parcours`. Pas de déploiement. `enabled` reste faux dans le code et a été remis à faux sur `unica_mosaic_local` après l’essai. PDF officiels non touchés.
+- [x] Page d’achat, quand la vente est ouverte : visuel Kids ou Adultes, atelier au prix lu sur le serveur, ou montant libre. Minimum affiché 20 € (réglable dans Payload), raccourcis 30/50/75/100 et saisie libre. Bénéficiaire, message, envoi, récapitulatif, bouton Payer. Captures `docs/preview/cadeaux-parcours/` en 390 et 1440, vente forcée seulement en local. La base locale n’a aucun atelier publié : la liste d’ateliers n’apparaît donc pas sur ces captures ; elle s’affiche dès qu’un prix serveur est présent.
+- [x] Menu, accueil, encart ateliers et pied : déjà derrière `enabled`. Avec la vente ouverte en local, le lien est dans le menu (bureau et menu mobile), l’accueil contient « Offrir une carte cadeau », l’encart ateliers aussi, le pied aussi. Rien n’est forcé en production.
+- [x] Réservation publique : champ « Code carte cadeau » qui appelle `POST /api/cartes-cadeaux/verifier`. La transaction SQL de débit n’est pas réécrite. Le contrôle ne débite pas la carte ; l’application au comptoir reste celle déjà en place.
+- [x] Payload : cartes, solde, utilisations, recherche par code, création au comptoir, case de vente, montant minimum, aide « 12 mois proposés, non imposés ».
+- [x] E-mails déjà en place : achat, bénéficiaire, confirmation de réservation avec la ligne « Carte cadeau » si un montant de carte est enregistré. Pas de nouveau design.
+
 ## Intégration finale — 16 décembre
 - [x] Branche `release/final` depuis `origin/main` (`9ca085a`), mergée dans `main` (`dbdf80a`). Ordre : encaissement manuel (`2ca5da2`, `1baedc5`), visuel cadeaux (`9ea195e`), fermer une séance (`050521c`), QA (`b815e5f`). Conflits seulement dans `TODO.md` : les deux côtés sont gardés. Le type généré `PageCour` est renommé `PageCours`, la carte d’import admin reprend les composants déjà en place et « Fermer la séance ».
 - [x] `npm run verify`, les sept `verify:*`, `verify:encaissement-manuel` et `verify:fermer-seance` : exit 0 sur `unica_mosaic_local`. Stripe et Resend simulés. Build `web` réussi. Acompte et paiement sur place non rouverts. Paiement intégral non fermé. `enabled` des cartes non passé à vrai. Aucun `noindex` ajouté.

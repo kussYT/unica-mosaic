@@ -27,8 +27,8 @@ export async function POST(request: Request) {
     if (!shop.enabled) {
       return NextResponse.json({ error: 'La vente des cartes cadeaux n’est pas ouverte.' }, { status: 404 })
     }
-    if (purchase.kind === 'amount' && !shop.amountsCents.includes(purchase.amountCents ?? -1)) {
-      return NextResponse.json({ error: 'Ce montant n’est pas proposé.' }, { status: 400 })
+    if (purchase.kind === 'amount' && (purchase.amountCents == null || purchase.amountCents < shop.minimumCents)) {
+      return NextResponse.json({ error: `Le montant minimum est ${shop.minimumCents / 100} €.` }, { status: 400 })
     }
     if (purchase.kind === 'workshop') {
       const workshops = await getPublicWorkshops()

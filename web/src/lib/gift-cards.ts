@@ -34,6 +34,8 @@ export const GIFT_CARD_CANCEL_PATH = '/cartes-cadeaux/annulation/?session_id={CH
 const UNAVAILABLE = 'Carte indisponible pour ce montant.'
 const SHOP_CLOSED = 'La vente des cartes cadeaux n’est pas ouverte.'
 const AMOUNT_REFUSED = 'Ce montant n’est pas proposé.'
+export const GIFT_MINIMUM_CENTS = 2000
+export const GIFT_AMOUNT_SHORTCUTS_CENTS = [3000, 5000, 7500, 10000]
 
 const verifyBuckets = new Map<string, { start: number; count: number }>()
 
@@ -59,9 +61,18 @@ type GiftCardDoc = {
 type GiftShopDoc = {
   enabled?: boolean | null
   homeHighlight?: boolean | null
+  minimumCents?: number | null
   amounts?: Array<{ cents?: number | null }> | null
   validity?: string | null
   howToUse?: string | null
+}
+
+export function giftMinimumCents(value: unknown) {
+  const cents = asInt(value)
+  if (cents != null && cents >= 100) return cents
+  const numeric = typeof value === 'number' || typeof value === 'string' ? Number(value) : NaN
+  if (Number.isFinite(numeric) && numeric >= 100) return Math.round(numeric)
+  return GIFT_MINIMUM_CENTS
 }
 
 type CheckoutSession = {
@@ -202,9 +213,11 @@ export async function createGiftCardPurchase(
 ) {
   const settings = await readShop(payload)
   if (settings.enabled !== true) throw new Error(SHOP_CLOSED)
-  const offered = (settings.amounts || []).map((row) => row?.cents).filter((value): value is number => asInt(value) !== null && (value as number) > 0)
+  const minimum = giftMinimumCents(settings.minimumCents)
   if (!Number.isSafeInteger(input.amountCents) || input.amountCents < 1) throw new Error(AMOUNT_REFUSED)
-  if (input.kind === 'amount' && !offered.includes(input.amountCents)) throw new Error(AMOUNT_REFUSED)
+  if (input.kind === 'amount' && input.amountCents < minimum) {
+    throw new Error(`Le montant minimum est ${minimum / 100} €.`)
+  }
   if (input.theme !== 'kids' && input.theme !== 'adults') throw new Error('Choisissez l’univers de la carte.')
   if (input.kind !== 'workshop' && input.kind !== 'amount') throw new Error('Choisissez le type de carte.')
   if (input.kind === 'workshop' && !input.workshopId) throw new Error('Choisissez l’atelier couvert par la carte.')
@@ -574,6 +587,7 @@ export type GiftDelivery = 'buyer' | 'recipient'
 export type GiftShopPublic = {
   enabled: boolean
   homeHighlight: boolean
+  minimumCents: number
   amountsCents: number[]
   validity: string
   howToUse: string
@@ -599,6 +613,7 @@ export type GiftCardCheckoutStart = {
 export const closedGiftShop: GiftShopPublic = {
   enabled: false,
   homeHighlight: false,
+  minimumCents: GIFT_MINIMUM_CENTS,
   amountsCents: [],
   validity: '',
   howToUse: '',
@@ -664,6 +679,7 @@ export async function readGiftShop(payload: Payload): Promise<GiftShopPublic> {
     return {
       enabled: row.enabled === true,
       homeHighlight: row.homeHighlight === true,
+      minimumCents: giftMinimumCents(row.minimumCents),
       amountsCents: centsList(row.amounts),
       validity: typeof row.validity === 'string' ? row.validity.trim() : '',
       howToUse: typeof row.howToUse === 'string' ? row.howToUse.trim() : '',

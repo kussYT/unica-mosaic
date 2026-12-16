@@ -1,6 +1,13 @@
 # UNICA — Suivi du projet
 Mis à jour le 16 décembre 2026. Lire et mettre à jour ce fichier à chaque intervention. Ne cocher qu'après vérification.
 
+## Visuel cartes cadeaux — 16 décembre
+- [x] Branche `feat/cadeaux-visuel` depuis `origin/main` (`9ca085a`), worktree `unica-worktrees/cadeaux-visuel`. Pas de déploiement, pas d’écriture VPS, pas de merge dans `main`. Vente laissée fermée (`enabled` remis à faux). Aucun prix inventé.
+- [x] Le « q » de « Mosaïque » : Cormorant substitue `q.long` (calt) et pdf-lib n’inscrit pas sa largeur. Le lecteur avance d’un cadratin et le mot se coupe. Fichier entier conservé, alternates et ligatures coupées. Fonds Kids et Adultes non redessinés. PNG lus : Kids, Adultes, accents, nom long. `docs/preview/cadeaux-visuel/`.
+- [x] `?cadeaux=1` reste sur les liens internes en aperçu local. `/cartes-cadeaux/` sans paramètre : 404. Avec le paramètre, en local : 200. Sur unica-mosaic.com le paramètre ne montre pas le menu et la page reste 404.
+- [x] Flag réel `enabled` passé à vrai sur `unica_mosaic_local` (seule base acceptée en local), puis remis à faux. Pendant l’essai : menu, accueil, encart ateliers, pied, page 200, liens sans le paramètre. Après : page de nouveau 404.
+- [x] Bouton « Parlons de votre projet » sur une ligne quand « Cartes cadeaux » est visible. 375, 390, 430, 768, 1024, 1280, 1440. Cartes ateliers non refaites.
+
 ## Déploiement du 16 décembre
 - [x] `main` et le VPS sont sur `13aa3f7`. Sauvegarde `C:\Users\mariu\AndroidStudioProjects\unica-backups\unica-mosaic-20261216T091847Z.dump`, empreinte `bb303ba0b5908190114942a7eb72e1a6166e59d29409c805bced27f2117b2572`, 230 512 octets, retirée de `/tmp`. Retour arrière : ce dump, puis `git checkout 217a6ee`, rebuild, redémarrage, sans migration inverse.
 - [x] Migrations appliquées : cartes cadeaux, encart, lien de réservation, consigne d’arrivée. Garde de paiement déjà en place, non rejouée. Vente des cartes décochée, aucun montant, table `gift_cards` vide. La page publique répond 404.

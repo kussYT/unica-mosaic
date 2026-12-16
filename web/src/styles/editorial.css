@@ -1,4 +1,27 @@
 .site-header nav > a:not(.button) { white-space: nowrap; }
+/* Un lien de plus : le bouton reste sur une ligne, mêmes couleurs et même forme. */
+.site-header--gifts nav { gap: 16px; min-width: 0; }
+.site-header--gifts .button-small { white-space: nowrap; flex-shrink: 0; max-width: none; }
+@media (max-width: 1280px) {
+  .site-header--gifts nav { gap: 12px; }
+  .site-header--gifts nav > a:not(.button) { font-size: 13px; }
+}
+@media (max-width: 1100px) {
+  .site-header--gifts { gap: 16px; }
+  .site-header--gifts nav { gap: 10px; }
+  .site-header--gifts nav > a:not(.button) { font-size: 11px; }
+  .site-header--gifts .brand img { height: 52px; }
+  .site-header--gifts .button-small { font-size: 11px; gap: 10px; padding-inline: 14px; }
+}
+@media (max-width: 900px) {
+  .site-header--gifts nav > a:not(.button) { font-size: 10px; }
+  .site-header--gifts .button-small { font-size: 10px; gap: 8px; padding-inline: 12px; }
+}
+@media (max-width: 760px) {
+  .site-header--gifts nav { gap: 8px; }
+  .site-header--gifts nav > a:not(.button) { font-size: 14px; }
+  .site-header--gifts .button-small { font-size: 14px; white-space: normal; max-width: none; }
+}
 .nav-soon {
   margin-left: 6px;
   font-size: 11px;

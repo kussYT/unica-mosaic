@@ -20,6 +20,7 @@ import config from '@payload-config'
 import { getEditorialData } from '@/lib/editorial'
 import { readGiftShop } from '@/lib/gift-cards'
 import { giftPreviewActive } from '@/lib/gift-preview'
+import { GiftPreviewQueryProvider } from '@/components/SiteLink'
 import { SiteFrame } from '@/components/SiteFrame'
 
 export const viewport: Viewport = {
@@ -54,7 +55,8 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
   preload(cormorant500, { as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' })
   const savedNavigation = await getEditorialData('navigation')
   const pending = { shop: false, lessons: false }
-  let giftCards = await giftPreviewActive()
+  const giftPreview = await giftPreviewActive()
+  let giftCards = giftPreview
   if (process.env.PAYLOAD_SECRET && process.env.DATABASE_URL) {
     try {
       const payload = await getPayload({ config })
@@ -81,7 +83,9 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
         />
       </head>
       <body>
-        <SiteFrame savedNavigation={savedNavigation} pending={pending} giftCards={giftCards}>{children}</SiteFrame>
+        <GiftPreviewQueryProvider preserve={giftPreview}>
+          <SiteFrame savedNavigation={savedNavigation} pending={pending} giftCards={giftCards}>{children}</SiteFrame>
+        </GiftPreviewQueryProvider>
       </body>
     </html>
   )

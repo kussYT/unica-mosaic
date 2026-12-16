@@ -79,7 +79,7 @@ export function SiteFrame({ children, savedNavigation = defaultNavigation, pendi
       <a className="skip-link" href="#contenu">
         Aller au contenu
       </a>
-      <header className={`site-header${hidden ? ' is-hidden' : ''}${offset ? ' is-offset' : ''}`} data-preview-section="navigation-0">
+      <header className={`site-header${giftCards ? ' site-header--gifts' : ''}${hidden ? ' is-hidden' : ''}${offset ? ' is-offset' : ''}`} data-preview-section="navigation-0">
         <SiteLink className="brand" href="/" aria-label="UNICA — Accueil">
           <img src="/images/logo-unica-h.svg" alt="UNICA, créations mosaïques" width="770" height="225" />
         </SiteLink>

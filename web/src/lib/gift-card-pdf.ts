@@ -161,8 +161,14 @@ export async function buildGiftCardPdf(input: GiftCardPdfInput): Promise<Uint8Ar
   const pdf = await PDFDocument.load(asset(templates[theme]))
   pdf.registerFontkit(fontkit)
   const textFont = await pdf.embedFont(asset(textFontFile), { subset: true })
-  // Le sous-ensemble de pdf-lib troue les contours de ce Cormorant. On embarque le fichier entier.
-  const titleFont = await pdf.embedFont(asset(titleFontFile), { subset: false })
+  // pdf-lib ne note la largeur que des glyphes du cmap. Cormorant active
+  // « q.long » devant u (calt) : ce glyphe n’y est pas, le lecteur avance d’un cadratin
+  // et « Mosaïque » se coupe. Le sous-ensemble, lui, troue les contours. On embarque
+  // le fichier entier, sans alternates contextuelles ni ligatures.
+  const titleFont = await pdf.embedFont(asset(titleFontFile), {
+    subset: false,
+    features: { calt: false, liga: false, dlig: false, hlig: false },
+  })
   const page = pdf.getPages()[0]
   if (!page) throw new Error('Le modèle de carte cadeau n’a pas de page.')
   const pageH = page.getHeight()

@@ -3,7 +3,8 @@ Mis à jour le 16 décembre 2026. Lire et mettre à jour ce fichier à chaque in
 
 ## Intégration des cartes cadeaux — 16 décembre
 - [x] Branche `release/gift-cards` depuis `main` (`4c41658`, qui contient `dbdf80a`). Ordre : achat `e66ff3b`, réservation `cfde53d`, parcours `260adc1`, QA `6939716`. Le débit, la retenue et le complément Stripe viennent de la réservation. L’écran d’achat vient du parcours. `enabled` reste faux. Pas de nouveau webhook. Le paiement intégral n’est pas fermé.
-- [x] `npm run verify`, `verify:gift-cards`, `verify:gift-public`, `verify:encaissement-manuel` et `verify:gift-stripe` : exit 0 sur `unica_mosaic_local`. Stripe simulé, aucune clé `sk_test_`. Aucun e-mail client. La durée n’est pas fixée : le champ reste vide, aucune date d’expiration n’est écrite.
+- [x] `npm run verify`, `verify:gift-cards`, `verify:gift-public`, `verify:encaissement-manuel` et `verify:gift-stripe` : exit 0 sur `unica_mosaic_local`. Stripe simulé, aucune clé `sk_test_`. Aucun e-mail client. Build `web` réussi.
+- [x] Durée décidée par Marius : 12 mois par défaut, modifiable dans Vente des cartes cadeaux. 0 ou vide : pas de date. Une carte achetée ou créée ensuite prend la durée en vigueur à l’activation. Les cartes déjà émises ne sont pas réécrites. `enabled` reste faux.
 - [ ] Déploiement à noter ensuite. Vente toujours fermée.
 
 ## Achat des cartes cadeaux — 16 décembre

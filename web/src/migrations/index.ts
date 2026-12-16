@@ -34,6 +34,7 @@ import * as migration_20261215_161000_gift_shop_highlight from './20261215_16100
 import * as migration_20261215_162000_reservation_gift_card from './20261215_162000_reservation_gift_card';
 import * as migration_20261215_170000_reservation_payment_guard from './20261215_170000_reservation_payment_guard';
 import * as migration_20261215_160000_arrival_notice from './20261215_160000_arrival_notice';
+import * as migration_20261216_110000_partial_payment_status from './20261216_110000_partial_payment_status';
 
 export const migrations = [
   {
@@ -215,5 +216,10 @@ export const migrations = [
     up: migration_20261215_160000_arrival_notice.up,
     down: migration_20261215_160000_arrival_notice.down,
     name: '20261215_160000_arrival_notice',
+  },
+  {
+    up: migration_20261216_110000_partial_payment_status.up,
+    down: migration_20261216_110000_partial_payment_status.down,
+    name: '20261216_110000_partial_payment_status',
   },
 ];

@@ -18,3 +18,10 @@ export function remainderAfterGift(totalCents: number, paidCents: number, giftCe
   }
   return remainder
 }
+
+/** Statut de la fiche quand Marie a indiqué un montant déjà encaissé. */
+export function collectedPaymentStatus(paidCents: number, balanceCents: number): 'unpaid' | 'partial' | 'paid' {
+  if (paidCents > 0 && balanceCents === 0) return 'paid'
+  if (paidCents > 0 && balanceCents > 0) return 'partial'
+  return 'unpaid'
+}

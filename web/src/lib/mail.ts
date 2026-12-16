@@ -26,6 +26,7 @@ const lieuValue = (place?: string | null) => {
 
 const paymentLabel = (status?: string | null) => {
   if (status === 'paid') return 'Payé'
+  if (status === 'partial') return 'Partiel'
   if (status === 'pending') return 'En attente'
   if (status === 'unpaid') return 'Non payé'
   if (status === 'refunded') return 'Remboursé'

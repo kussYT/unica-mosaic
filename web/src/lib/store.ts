@@ -2,7 +2,7 @@ import type { Payload, TypedUser } from 'payload'
 
 import { formatEuros, parisDay, parisTime } from './calendar'
 import { notifyManualConfirmation } from './manual-confirmation'
-import { GiftAmountError, remainderAfterGift } from './gift'
+import { collectedPaymentStatus, GiftAmountError, remainderAfterGift } from './gift'
 import {
   describeGiftQuote,
   GiftCardUseError,
@@ -133,7 +133,9 @@ export async function createStoreReservation(payload: Payload, user: TypedUser, 
   }
   const reservationData = {
     session, participants, firstName, lastName: lastName || undefined, email: emailRaw || undefined, phone: field(form, 'phone') || undefined,
-    status: 'confirmed' as const, origin: 'manual' as const, paymentStatus: 'unpaid' as const,
+    status: 'confirmed' as const, origin: 'manual' as const,
+    paymentStatus: collectedPaymentStatus(paidCents, balanceCents),
+    payOnSite: false,
     totalCents, paidCents, giftCents, balanceCents,
     staffNote: staffNote || undefined,
   }
@@ -161,6 +163,17 @@ export async function createStoreReservation(payload: Payload, user: TypedUser, 
     const saved = await payload.findByID({
       collection: 'reservations', id: created.id, depth: 0, overrideAccess: true,
     }).catch(() => created)
+    const paidAfterCard = typeof saved.paidCents === 'number' ? saved.paidCents : paidCents
+    const balanceAfterCard = typeof saved.balanceCents === 'number' ? saved.balanceCents : balanceCents
+    const statusAfterCard = collectedPaymentStatus(paidAfterCard, balanceAfterCard)
+    if (statusAfterCard !== saved.paymentStatus) {
+      await payload.update({
+        collection: 'reservations', id: created.id, user, overrideAccess: false, depth: 0,
+        context: { skipCapacityGuard: true },
+        data: { paymentStatus: statusAfterCard },
+      })
+      saved.paymentStatus = statusAfterCard
+    }
     await notifyManualConfirmation({
       doc: saved,
       operation: 'create',

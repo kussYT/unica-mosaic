@@ -319,13 +319,14 @@ export const Reservations: CollectionConfig = {
       index: true,
       options: [
         { label: 'Non payé', value: 'unpaid' },
+        { label: 'Partiel', value: 'partial' },
         { label: 'Payé', value: 'paid' },
         { label: 'Paiement en cours', value: 'pending' },
         { label: 'Échec', value: 'failed' },
         { label: 'À vérifier', value: 'exception' },
       ],
       admin: {
-        description: '« Payé » après Stripe, ou après le bouton d’encaissement sur place.',
+        description: '« Payé » quand le solde est nul et qu’un montant a été encaissé. « Partiel » quand un montant est encaissé et qu’il reste un solde. Le paiement sur place public et l’acompte ne sont pas concernés.',
       },
     },
     {

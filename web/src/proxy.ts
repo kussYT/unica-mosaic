@@ -11,7 +11,12 @@ export function proxy(request: NextRequest) {
     target.pathname = `${pathname}/`
     return NextResponse.redirect(target, 308)
   }
-  return NextResponse.next()
+  const host = request.headers.get('host') || ''
+  const local = host.startsWith('127.0.0.1') || host.startsWith('localhost') || host.startsWith('[::1]')
+  if (!(local && request.nextUrl.searchParams.get('cadeaux') === '1')) return NextResponse.next()
+  const requestHeaders = new Headers(request.headers)
+  requestHeaders.set('x-unica-gift-preview', '1')
+  return NextResponse.next({ request: { headers: requestHeaders } })
 }
 
 export const config = {

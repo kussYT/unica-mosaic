@@ -6,6 +6,7 @@ import { getCalendarSessions, getPublicWorkshops } from '@/lib/catalogue'
 import '@/styles/calendar.css'
 import { getEditorialData } from '@/lib/editorial'
 import { readGiftShop } from '@/lib/gift-cards'
+import { giftPreviewActive } from '@/lib/gift-preview'
 import { pageMeta } from '@/lib/meta'
 
 export const metadata = pageMeta(
@@ -16,6 +17,7 @@ export const metadata = pageMeta(
 export const dynamic = 'force-dynamic'
 
 export default async function HomePage() {
+  const preview = await giftPreviewActive()
   const [workshops, sessions, saved, giftShop] = await Promise.all([
     getPublicWorkshops(),
     getCalendarSessions(),
@@ -29,7 +31,7 @@ export default async function HomePage() {
       saved={saved}
       workshops={workshops}
       sessions={sessions}
-      giftHighlight={giftShop?.enabled === true && giftShop.homeHighlight === true}
+      giftHighlight={preview || giftShop?.enabled === true}
     />
   )
 }

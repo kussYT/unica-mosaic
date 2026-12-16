@@ -5,14 +5,16 @@ import { ArrowDown, ArrowRight } from '@/components/Icons'
 import { CallToAction } from '@/components/CallToAction'
 import { Photo } from '@/components/Photo'
 import { SiteLink } from '@/components/SiteLink'
+import { GiftAtelierNote } from '@/components/GiftAtelierNote'
 import { WorkshopCard } from '@/components/WorkshopCard'
+import '@/styles/gift-cards.css'
 import type { ReactNode } from 'react'
 import type { PublicWorkshop } from '@/lib/catalogue'
 import type { CalendarSession } from '@/lib/calendar'
 import { useEditorial } from '@/components/LiveEditorial'
 import type { EditorialData } from '@/data/editorial-content'
 
-export function WorkshopCatalogueContent({ saved, workshops, sessions = [], agenda }: { saved: EditorialData; workshops: PublicWorkshop[]; sessions?: CalendarSession[]; agenda: ReactNode }) {
+export function WorkshopCatalogueContent({ saved, workshops, sessions = [], agenda, giftNote = false }: { saved: EditorialData; workshops: PublicWorkshop[]; sessions?: CalendarSession[]; agenda: ReactNode; giftNote?: boolean }) {
   const content = useEditorial('page-ateliers', saved)
   const photo = content.image('photo')
   const full = new Set(workshops.filter((workshop) => {
@@ -60,6 +62,7 @@ export function WorkshopCatalogueContent({ saved, workshops, sessions = [], agen
             <WorkshopCard workshop={{ ...workshop, soldOut: full.has(workshop.slug) }} index={index} key={workshop.slug} showDetails />
           ))}
         </div>
+        {giftNote ? <GiftAtelierNote /> : null}
       </section>
       {agenda}
       <section data-preview-section="page-ateliers-1" className="steps-section section wrap">

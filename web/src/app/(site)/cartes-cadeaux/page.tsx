@@ -5,6 +5,7 @@ import config from '@payload-config'
 import { GiftCardShop } from '@/components/GiftCardShop'
 import { getPublicWorkshops } from '@/lib/catalogue'
 import { readGiftShop } from '@/lib/gift-cards'
+import { giftPreviewActive } from '@/lib/gift-preview'
 import { pageMeta } from '@/lib/meta'
 import '@/styles/gift-cards.css'
 
@@ -18,8 +19,8 @@ export const metadata = pageMeta(
 export default async function GiftCardsPage() {
   if (!process.env.PAYLOAD_SECRET || !process.env.DATABASE_URL) notFound()
   const payload = await getPayload({ config })
-  const shop = await readGiftShop(payload)
-  if (!shop.enabled) notFound()
+  const [shop, preview] = await Promise.all([readGiftShop(payload), giftPreviewActive()])
+  if (!shop.enabled && !preview) notFound()
   const published = await getPublicWorkshops()
   const workshops = published.flatMap((workshop) => (
     workshop.priceCents && workshop.priceCents > 0
@@ -30,9 +31,9 @@ export default async function GiftCardsPage() {
   return (
     <article className="wrap gift-page">
       <p className="eyebrow"><span className="gift-tile" aria-hidden="true" />Cartes cadeaux</p>
-      <h1>Offrir <em>un moment</em> à l’atelier</h1>
+      <h1>Offrez un moment de créativité.</h1>
       <p className="gift-lead">
-        Choisissez le visuel Kids ou Adultes, puis un atelier ou un montant. Le message reste avec l’envoi : il n’est pas imprimé sur la carte.
+        Le visuel Kids ou Adultes, puis un atelier du catalogue ou un montant déjà prévu. Le mot voyage avec l’e-mail, pas sur la carte. Rien n’est encaissé avant la confirmation du paiement.
       </p>
       <GiftCardShop
         amountsCents={shop.amountsCents}

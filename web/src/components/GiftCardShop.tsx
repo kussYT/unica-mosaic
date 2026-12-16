@@ -127,7 +127,7 @@ export function GiftCardShop({
       {howToUse ? <p className="gift-note">{howToUse}</p> : null}
       {validity ? <p className="gift-note">Validité : {validity}</p> : null}
       {!open ? (
-        <p className="gift-closed" role="status">La vente des cartes cadeaux n’est pas encore ouverte. Aucun montant n’est proposé pour le moment.</p>
+        <p className="gift-closed" role="status">Aucun montant n’est proposé pour le moment, et aucun atelier n’est encore proposé à offrir.</p>
       ) : (
         <>
           <ol className="gift-steps" aria-label="Étapes">
@@ -174,7 +174,9 @@ export function GiftCardShop({
                   </div>
                 </fieldset>
               ) : null}
-              {amountsCents.length > 0 ? (
+              {amountsCents.length === 0 ? (
+                <p className="gift-note">Aucun montant n’est proposé pour le moment.</p>
+              ) : (
                 <fieldset>
                   <legend>Un montant</legend>
                   <div className="gift-options">
@@ -192,7 +194,7 @@ export function GiftCardShop({
                     ))}
                   </div>
                 </fieldset>
-              ) : null}
+              )}
               {error ? <p className="gift-error" role="alert">{error}</p> : null}
               <button className="button" type="button" onClick={continueFromOffer}>Continuer</button>
             </section>

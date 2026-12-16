@@ -164,6 +164,7 @@ export function HomeContent({ saved, workshops, sessions, giftHighlight = false 
           </div>
         </div>
       </section>
+      {giftHighlight ? <GiftHomeHighlight /> : null}
       <WorkshopCalendar sessions={sessions} heading={{
         eyebrow: content.text('calendarEyebrow'),
         title: content.text('calendarTitle'),
@@ -197,7 +198,6 @@ export function HomeContent({ saved, workshops, sessions, giftHighlight = false 
         </div>
       </section>
       <EditorialSections sections={content.extraSections} preview="page-accueil" />
-      {giftHighlight ? <GiftHomeHighlight /> : null}
       <CallToAction title={content.text('contactTitle')} text={content.text('contactText')} />
     </>
   )

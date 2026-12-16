@@ -19,6 +19,7 @@ import { getPayload } from 'payload'
 import config from '@payload-config'
 import { getEditorialData } from '@/lib/editorial'
 import { readGiftShop } from '@/lib/gift-cards'
+import { giftPreviewActive } from '@/lib/gift-preview'
 import { SiteFrame } from '@/components/SiteFrame'
 
 export const viewport: Viewport = {
@@ -53,7 +54,7 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
   preload(cormorant500, { as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' })
   const savedNavigation = await getEditorialData('navigation')
   const pending = { shop: false, lessons: false }
-  let giftCards = false
+  let giftCards = await giftPreviewActive()
   if (process.env.PAYLOAD_SECRET && process.env.DATABASE_URL) {
     try {
       const payload = await getPayload({ config })
@@ -64,7 +65,7 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
       ])
       pending.lessons = lessons.published !== true
       pending.shop = products.totalDocs === 0
-      giftCards = giftShop.enabled
+      giftCards = giftCards || giftShop.enabled
     } catch {
       // Le menu reste sans mention tant que l’état n’est pas lu.
     }
@@ -75,7 +76,7 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
         <script
           dangerouslySetInnerHTML={{
             __html:
-              "(function(){var home=location.pathname==='/'||location.pathname==='';document.documentElement.classList.toggle('is-home',home);if(!home)return;if(location.hash||new URLSearchParams(location.search).has('apercu')){document.documentElement.classList.add('intro-seen');return;}var nav=performance.getEntriesByType('navigation')[0];var type=nav&&nav.type;var play=type==='reload';if(!play&&type!=='back_forward'){try{play=!document.referrer||new URL(document.referrer).origin!==location.origin;}catch(e){play=true;}}if(!play)document.documentElement.classList.add('intro-seen');})();",
+              "(function(){var home=location.pathname==='/'||location.pathname==='';document.documentElement.classList.toggle('is-home',home);if(!home)return;if(location.hash||new URLSearchParams(location.search).has('apercu')||new URLSearchParams(location.search).get('cadeaux')==='1'){document.documentElement.classList.add('intro-seen');return;}var nav=performance.getEntriesByType('navigation')[0];var type=nav&&nav.type;var play=type==='reload';if(!play&&type!=='back_forward'){try{play=!document.referrer||new URL(document.referrer).origin!==location.origin;}catch(e){play=true;}}if(!play)document.documentElement.classList.add('intro-seen');})();",
           }}
         />
       </head>

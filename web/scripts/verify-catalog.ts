@@ -29,6 +29,19 @@ let editorId: number | string | null = null
 const sessionIds: Array<number | string> = []
 
 try {
+  const alreadyPublished = await payload.find({
+    collection: 'workshops',
+    overrideAccess: true,
+    limit: 1,
+    where: { _status: { equals: 'published' } },
+  })
+  if (alreadyPublished.totalDocs === 0) {
+    const fallback = await getPublicWorkshops()
+    for (const known of ['recolle-toi-meuf', 'pixel-kids', 'ma-croix-mes-couleurs', 'numero-de-maison']) {
+      assert(fallback.some((item) => item.slug === known), `Le catalogue statique ne contient pas ${known}`)
+    }
+  }
+
   const negative = await fails(() =>
     payload.create({
       collection: 'workshops',
@@ -107,20 +120,20 @@ try {
   })
   assert(moved.startsAt?.startsWith('2099-03-12T10:'), 'La modification de session n’a pas été enregistrée')
 
-  const missingCapacity = await fails(() =>
-    payload.create({
-      collection: 'sessions',
-      overrideAccess: true,
-      data: {
-        workshop: draft.id,
-        startsAt: '2099-03-20T09:00:00.000Z',
-        endsAt: '2099-03-20T12:00:00.000Z',
-        state: 'scheduled',
-        _status: 'published',
-      },
-    }),
-  )
-  assert(missingCapacity, 'Une session sans capacité a été publiée')
+  const withoutCapacity = await payload.create({
+    collection: 'sessions',
+    overrideAccess: true,
+    data: {
+      workshop: draft.id,
+      startsAt: '2099-03-20T09:00:00.000Z',
+      endsAt: '2099-03-20T12:00:00.000Z',
+      state: 'scheduled',
+      _status: 'published',
+    },
+  })
+  sessionIds.push(withoutCapacity.id)
+  assert(withoutCapacity.capacity == null, 'Une session publiée doit pouvoir laisser la capacité vide')
+  await payload.delete({ collection: 'sessions', id: withoutCapacity.id, overrideAccess: true })
   for (const capacity of [0, -3, 1.5]) {
     const rejected = await fails(() =>
       payload.create({
@@ -164,9 +177,14 @@ try {
   assert(backwards, 'Une session qui se termine avant de commencer a été acceptée')
 
   const catalogue = await getPublicWorkshops()
-  for (const known of ['recolle-toi-meuf', 'pixel-kids', 'ma-croix-mes-couleurs', 'numero-de-maison']) {
-    assert(catalogue.some((item) => item.slug === known), `La publication d’une fiche a masqué ${known}`)
-  }
+  const stored = await payload.find({
+    collection: 'workshops',
+    overrideAccess: false,
+    limit: 100,
+  })
+  const publishedSlugs = stored.docs.filter((doc) => doc._status !== 'draft').map((doc) => doc.slug).sort()
+  const shown = catalogue.map((item) => item.slug).sort()
+  assert(shown.join('|') === publishedSlugs.join('|'), 'Le catalogue public ne suit pas les fiches publiées')
   assert(catalogue.some((item) => item.slug === slug), 'La fiche publiée n’est pas au catalogue')
   const march = buildMonth(2026, 3)
   assert(march.lead === 6 && march.days === 31, 'La grille de mars 2026 est incorrecte')

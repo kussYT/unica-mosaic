@@ -23,7 +23,15 @@ const responseOf = async (pathname, options = {}) => {
 const home = await responseOf('/')
 assert(home.response.status === 200, `Accueil HTTP ${home.response.status}`)
 assert(home.text.includes('<title>L’art de recoller les morceaux — UNICA Mosaïque</title>'), 'Le titre de l’accueil ne reprend pas la signature')
-assert(home.text.includes('noindex'), 'Le noindex manque')
+const host = new URL(base).hostname
+const localOrPreview = host === '127.0.0.1' || host === 'localhost' || host.startsWith('preview.')
+const expectNoindex = process.env.VERIFY_EXPECT_NOINDEX === '1'
+if (expectNoindex) {
+  assert(localOrPreview, 'VERIFY_EXPECT_NOINDEX ne s’applique pas au site publié')
+  assert(home.text.includes('noindex'), 'Le noindex manque sur l’instance locale ou de préproduction')
+} else {
+  assert(!home.text.includes('noindex'), 'Le HTML publié contient noindex')
+}
 assert(home.text.includes('/media/intro-unica.mp4'), 'La vidéo d’introduction manque')
 assert(/Créations(?:\s|<!--.*?-->|<br\s*\/?>)+sur mesure/.test(home.text), 'La carte Créations sur mesure manque')
 assert(home.text.includes('Mosaic Kids'), 'La carte Mosaic Kids manque')
@@ -60,9 +68,13 @@ assert((works.text.match(/class="gallery-open"/g) || []).length === 11, 'La gale
 
 const workshop = await responseOf('/ateliers/pixel-kids/')
 assert(
-  workshop.text.includes('La réservation en ligne s’ouvre dès que le tarif et l’acompte sont confirmés.') ||
-    workshop.text.includes('Les places ne sont retenues qu’après démarrage du paiement Stripe.'),
+  workshop.text.includes('La réservation en ligne s’ouvre dès que le tarif est confirmé.') ||
+    workshop.text.includes('La réservation en ligne est actuellement indisponible.'),
   'La fiche atelier n’explique pas les conditions de réservation',
+)
+assert(
+  !workshop.text.includes('Les places ne sont retenues qu’après démarrage du paiement Stripe.'),
+  'La fiche publique réaffiche la phrase de retenue retirée',
 )
 if (!calendarDemo) assert(!workshop.text.includes('href="/reserver/?session='), 'La fiche atelier propose une réservation sans date')
 assert(!workshop.text.includes('Payer'), 'La fiche atelier propose un paiement')

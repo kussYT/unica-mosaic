@@ -5,6 +5,13 @@ import { assertCanOccupy, expireHolds, getRemainingSeats } from '@/lib/availabil
 import { CHECKOUT_HOLD_MINUTES, getStripe, siteUrl } from '@/lib/stripe'
 import { computeBookingQuote, type PaymentChoice } from './booking-pricing'
 import { signBookingCancellation } from './booking-cancel'
+import {
+  holdPublicGift,
+  quotePublicGiftCard,
+  releasePublicGiftHolds,
+  settleCoveredReservation,
+  type PublicGiftQuote,
+} from './gift-card-public'
 import { getPaymentSettings } from './payment-settings'
 
 export { computeBookingQuote, type PaymentChoice } from './booking-pricing'
@@ -34,6 +41,7 @@ export type BookingInput = {
   phone?: string
   participants: number
   paymentChoice: PaymentChoice
+  giftCode?: string
 }
 
 export class BookingUnavailableError extends Error {}
@@ -95,12 +103,17 @@ export async function loadBookableSession(payload: Payload, sessionId: number | 
   }
 }
 
-/** Encaissement accepté : exactement l’acompte, ou exactement l’intégralité. Tout autre montant est refusé. */
+/**
+ * Encaissement accepté : exactement l’acompte, ou exactement l’intégralité.
+ * Avec une carte, seulement le complément (prix de la séance moins les centimes retenus).
+ * Tout autre montant est refusé. Le paiement intégral sans carte reste accepté tel quel.
+ */
 export const settlementForStripeAmount = (
   reservation: {
     paymentMode?: string | null
     totalCents?: number | null
     depositCents?: number | null
+    giftCardCents?: number | null
   },
   paidCents: number,
 ): { paidCents: number; balanceCents: number } | null => {
@@ -110,6 +123,12 @@ export const settlementForStripeAmount = (
   if (typeof total !== 'number' || !Number.isInteger(total) || total < 1) return null
   if (typeof deposit !== 'number' || !Number.isInteger(deposit) || deposit < 0 || deposit > total) return null
   if (!Number.isInteger(paidCents) || paidCents < 1) return null
+  const card = reservation.giftCardCents
+  if (typeof card === 'number' && card > 0) {
+    if (reservation.paymentMode !== 'full' || !Number.isInteger(card) || card >= total) return null
+    if (paidCents === total - card) return { paidCents, balanceCents: 0 }
+    return null
+  }
   if (paidCents === total) return { paidCents, balanceCents: 0 }
   if (deposit >= 1 && paidCents === deposit) return { paidCents, balanceCents: total - deposit }
   return null
@@ -151,6 +170,20 @@ export async function createCheckoutBooking(
   }
   if (input.paymentChoice === 'full' && !settings.onlineFullEnabled) {
     throw new Error('Le paiement intégral en ligne n’est pas ouvert.')
+  }
+
+  const giftCode = input.giftCode?.trim() || ''
+  let gift: PublicGiftQuote | null = null
+  if (giftCode) {
+    if (input.paymentChoice !== 'full') {
+      throw new Error('Le code cadeau s’utilise avec le paiement de la séance, pas avec l’acompte.')
+    }
+    gift = await quotePublicGiftCard(payload, {
+      code: giftCode,
+      sessionId: input.sessionId,
+      participants: input.participants,
+      callerKey: `book:${email}`,
+    })
   }
 
   const quote = await buildBookingQuote(payload, input.sessionId, input.participants, input.paymentChoice)
@@ -197,8 +230,43 @@ export async function createCheckoutBooking(
       paidCents: 0,
       balanceCents: quote.totalCents,
       heldUntil,
+      ...(gift ? { giftCard: gift.cardId, giftCardCents: gift.coveredCents } : {}),
     },
   })
+
+  if (gift) {
+    try {
+      await holdPublicGift(payload, {
+        code: giftCode,
+        cents: gift.coveredCents,
+        reservationId: reservation.id,
+      })
+    } catch (error) {
+      await payload.update({
+        collection: 'reservations',
+        id: reservation.id,
+        overrideAccess: true,
+        context: { skipCapacityGuard: true },
+        data: {
+          status: 'cancelled',
+          paymentStatus: 'failed',
+          cancelledAt: new Date().toISOString(),
+        },
+      }).catch(() => undefined)
+      throw error
+    }
+    if (gift.dueCents === 0) {
+      await settleCoveredReservation(payload, reservation.id)
+      return {
+        reservationId: reservation.id,
+        checkoutUrl: null,
+        checkoutSessionId: null,
+        quote,
+        gift,
+        confirmed: true as const,
+      }
+    }
+  }
 
   try {
     const expiresAt = Math.ceil(Date.now() / 1000) + (CHECKOUT_HOLD_MINUTES + 1) * 60
@@ -213,20 +281,32 @@ export async function createCheckoutBooking(
         client_reference_id: String(reservation.id),
         payment_method_types: ['card'],
         line_items: [
-          {
-            quantity: quote.participants,
-            price_data: {
-              currency: 'eur',
-              unit_amount: input.paymentChoice === 'full' ? quote.unitPriceCents : quote.unitDepositCents,
-              product_data: {
-                name:
-                  input.paymentChoice === 'full'
-                    ? `Atelier ${quote.workshopTitle} — paiement intégral`
-                    : `Atelier ${quote.workshopTitle} — acompte`,
-                description: `${quote.participants} participant${quote.participants > 1 ? 's' : ''} · solde sur place ${quote.balanceAfterCents / 100} €`,
+          gift
+            ? {
+                quantity: 1,
+                price_data: {
+                  currency: 'eur',
+                  unit_amount: gift.dueCents,
+                  product_data: {
+                    name: `Atelier ${quote.workshopTitle} — complément après carte cadeau`,
+                    description: `${quote.participants} participant${quote.participants > 1 ? 's' : ''} · carte ${gift.coveredCents / 100} € · complément ${gift.dueCents / 100} €`,
+                  },
+                },
+              }
+            : {
+                quantity: quote.participants,
+                price_data: {
+                  currency: 'eur',
+                  unit_amount: input.paymentChoice === 'full' ? quote.unitPriceCents : quote.unitDepositCents,
+                  product_data: {
+                    name:
+                      input.paymentChoice === 'full'
+                        ? `Atelier ${quote.workshopTitle} — paiement intégral`
+                        : `Atelier ${quote.workshopTitle} — acompte`,
+                    description: `${quote.participants} participant${quote.participants > 1 ? 's' : ''} · solde sur place ${quote.balanceAfterCents / 100} €`,
+                  },
+                },
               },
-            },
-          },
         ],
         metadata: {
           reservationId: String(reservation.id),
@@ -257,8 +337,16 @@ export async function createCheckoutBooking(
       },
     })
 
-    return { reservationId: reservation.id, checkoutUrl: checkout.url, checkoutSessionId: checkout.id, quote }
+    return {
+      reservationId: reservation.id,
+      checkoutUrl: checkout.url,
+      checkoutSessionId: checkout.id,
+      quote,
+      gift,
+      confirmed: false as const,
+    }
   } catch (error) {
+    if (gift) await releasePublicGiftHolds(payload, reservation.id).catch(() => undefined)
     await payload.update({
       collection: 'reservations',
       id: reservation.id,

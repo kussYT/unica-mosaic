@@ -16,18 +16,13 @@ type Body = {
   phone?: string
   participants?: number
   paymentChoice?: PaymentChoice
+  giftCode?: string
 }
 
 export async function POST(request: Request) {
   if (stripeLiveKeyRejected()) {
     return NextResponse.json(
       { error: 'Clé Stripe live refusée. Elle n’est acceptée que si NODE_ENV=production et STRIPE_ALLOW_LIVE=true.' },
-      { status: 503 },
-    )
-  }
-  if (!stripeCheckoutConfigured()) {
-    return NextResponse.json(
-      { error: 'Le paiement en ligne est indisponible pour le moment.' },
       { status: 503 },
     )
   }
@@ -48,6 +43,14 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Choisissez une date, un nombre de places et un mode de paiement.' }, { status: 400 })
   }
 
+  const giftCode = typeof body.giftCode === 'string' ? body.giftCode.trim() : ''
+  if (!giftCode && !stripeCheckoutConfigured()) {
+    return NextResponse.json(
+      { error: 'Le paiement en ligne est indisponible pour le moment.' },
+      { status: 503 },
+    )
+  }
+
   try {
     const payload = await getPayload({ config })
     const result = await createCheckoutBooking(payload, {
@@ -58,12 +61,26 @@ export async function POST(request: Request) {
       phone: body.phone ? String(body.phone) : '',
       participants,
       paymentChoice,
+      giftCode,
     }, { origin: siteUrl(request.url) })
+    if (result.confirmed) {
+      return NextResponse.json({
+        confirmed: true,
+        reservationId: result.reservationId,
+        chargeNowCents: 0,
+        coveredCents: result.gift?.coveredCents ?? 0,
+        balanceAfterCents: result.gift?.balanceAfterCents ?? 0,
+      })
+    }
+    if (!result.checkoutUrl) {
+      return NextResponse.json({ error: 'Le paiement n’a pas pu démarrer.' }, { status: 400 })
+    }
     return NextResponse.json({
       url: result.checkoutUrl,
       reservationId: result.reservationId,
-      chargeNowCents: result.quote.chargeNowCents,
-      balanceAfterCents: result.quote.balanceAfterCents,
+      chargeNowCents: result.gift?.dueCents ?? result.quote.chargeNowCents,
+      balanceAfterCents: result.gift?.balanceAfterCents ?? result.quote.balanceAfterCents,
+      coveredCents: result.gift?.coveredCents ?? 0,
     })
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Réservation impossible.'

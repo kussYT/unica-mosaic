@@ -427,6 +427,10 @@ export async function confirmPaidReservation(
 
   const reflected = paymentAlreadyReflected(reservation, paymentIntent) || reservation.paymentStatus === 'exception'
   if (reflected) {
+    if (reservation.paymentStatus === 'paid' && (reservation.giftCardCents ?? 0) > 0) {
+      const { confirmPublicGiftHold } = await import('@/lib/gift-card-public')
+      await confirmPublicGiftHold(payload, reservation.id).catch(() => undefined)
+    }
     const missingMail =
       reservation.status === 'confirmed' &&
       reservation.paymentStatus === 'paid' &&
@@ -459,9 +463,12 @@ export async function confirmPaidReservation(
   const note = (line: string) => [reservation.adminNote, line].filter(Boolean).join('\n')
 
   if (holdLapsed(reservation)) {
+    const { releasePublicGiftHolds } = await import('@/lib/gift-card-public')
+    await releasePublicGiftHolds(payload, reservation.id).catch(() => undefined)
     return markPaymentToReview(payload, reservation, checkoutSession, paidCents, paymentIntent)
   }
 
+  const giftCardCents = typeof reservation.giftCardCents === 'number' ? reservation.giftCardCents : 0
   const settlement =
     checkoutSession.currency === 'eur'
       ? settlementForStripeAmount(
@@ -469,6 +476,7 @@ export async function confirmPaidReservation(
             paymentMode: reservation.paymentMode,
             totalCents: reservation.totalCents,
             depositCents: reservation.depositCents,
+            giftCardCents,
           },
           paidCents,
         )
@@ -505,15 +513,21 @@ export async function confirmPaidReservation(
         status: 'confirmed',
         paymentStatus: 'paid',
         paidCents: settlement.paidCents,
-        balanceCents: settlement.balanceCents,
+        // Avec une carte, le solde est recalculé au débit. Écrire 0 ici ferait
+        // reprendre le total de la séance sur le seul complément.
+        ...(giftCardCents > 0 ? {} : { balanceCents: settlement.balanceCents }),
         confirmedAt: reservation.confirmedAt || new Date().toISOString(),
         stripeCheckoutSessionId: checkoutSession.id,
         stripePaymentIntentId: paymentIntent,
       },
     })
+    if (giftCardCents > 0) {
+      const { confirmPublicGiftHold } = await import('@/lib/gift-card-public')
+      await confirmPublicGiftHold(payload, reservation.id)
+    }
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Erreur de confirmation'
-    return markPaymentToReview(
+    const reviewed = await markPaymentToReview(
       payload,
       reservation,
       checkoutSession,
@@ -521,6 +535,20 @@ export async function confirmPaidReservation(
       paymentIntent,
       `Confirmation impossible (${message}).`,
     )
+    if (giftCardCents > 0) {
+      await payload.update({
+        collection: 'reservations',
+        id: reservation.id,
+        overrideAccess: true,
+        context: { skipCapacityGuard: true },
+        data: {
+          status: 'held',
+          paymentStatus: 'exception',
+          paidCents: 0,
+        },
+      }).catch(() => undefined)
+    }
+    return reviewed
   }
 
   await retryPaidReservationEmails(payload, updated.id)
@@ -567,6 +595,8 @@ export async function expireCheckoutReservation(
       expiredAt: new Date().toISOString(),
     },
   })
+  const { releasePublicGiftHolds } = await import('@/lib/gift-card-public')
+  await releasePublicGiftHolds(payload, reservation.id).catch(() => undefined)
   return { reservation: updated, expired: true as const }
 }
 

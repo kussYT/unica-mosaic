@@ -1,6 +1,17 @@
 # UNICA — Suivi du projet
 Mis à jour le 16 décembre 2026. Lire et mettre à jour ce fichier à chaque intervention. Ne cocher qu'après vérification.
 
+## Carte cadeau sur la réservation publique — 16 décembre
+- [x] Branche `feat/gift-resa` depuis `origin/main` (`4c41658`, qui contient `dbdf80a`). Worktree `unica-worktrees/gift-resa`. Pas de déploiement, pas de paiement réel. Réservations 20 et 26 et séances 19, 23, 25, 26, 35 non touchées. Paiement intégral laissé ouvert.
+- [x] Le formulaire `/reserver` prend un code avant paiement et affiche le prix initial, le montant couvert, le reste à payer et le solde de la carte après usage.
+- [x] Couverture totale : pas de Stripe, place confirmée, un seul débit, puis les e-mails de confirmation déjà en place. Sans clé d’envoi, rien ne part ; la tentative est notée sur la fiche.
+- [x] Couverture partielle : session Stripe pour le complément seulement. Débit définitif une fois après paiement réussi. Abandon ou paiement non abouti : crédit et places libérés, réservation non confirmée.
+- [x] Carte plus grande que le prix : on débite le prix de la séance, le solde reste sur la carte.
+- [x] Carte liée à un atelier : seulement une séance de cet atelier. L’enregistrement de la carte ne retient pas de place.
+- [x] Si le tarif de l’atelier a changé depuis l’achat, la carte vaut les centimes stockés à l’achat (`initialCents`, puis le solde), pas le nouveau prix.
+- [x] Refus en français : inexistant, expiré, non payée, déjà vide, solde insuffisant, atelier incompatible, séance complète. Deux demandes simultanées sur le même solde : une seule retenue.
+- [x] `verify:gift-public` réussi sur `unica_mosaic_local` (5433). Stripe simulé. Aucun e-mail.
+
 ## Intégration finale — 16 décembre
 - [x] Branche `release/final` depuis `origin/main` (`9ca085a`), mergée dans `main` (`dbdf80a`). Ordre : encaissement manuel (`2ca5da2`, `1baedc5`), visuel cadeaux (`9ea195e`), fermer une séance (`050521c`), QA (`b815e5f`). Conflits seulement dans `TODO.md` : les deux côtés sont gardés. Le type généré `PageCour` est renommé `PageCours`, la carte d’import admin reprend les composants déjà en place et « Fermer la séance ».
 - [x] `npm run verify`, les sept `verify:*`, `verify:encaissement-manuel` et `verify:fermer-seance` : exit 0 sur `unica_mosaic_local`. Stripe et Resend simulés. Build `web` réussi. Acompte et paiement sur place non rouverts. Paiement intégral non fermé. `enabled` des cartes non passé à vrai. Aucun `noindex` ajouté.

@@ -49,13 +49,22 @@ export function BookingForm({
   const [phone, setPhone] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
+  const [giftCode, setGiftCode] = useState('')
+  const [giftPreview, setGiftPreview] = useState<{
+    totalCents: number
+    coveredCents: number
+    dueCents: number
+    balanceAfterCents: number
+  } | null>(null)
+  const [giftPending, setGiftPending] = useState(false)
 
   const [confirmedOnSite, setConfirmedOnSite] = useState<string | null>(null)
   const seats = Number(participants)
   const validQuantity = Number.isSafeInteger(seats) && seats >= 1 && seats <= session.remainingSeats
   const canPayDeposit = depositEnabled && offersDeposit(session.unitPriceCents, session.unitDepositCents)
   const payingOnSite = onSiteEnabled && paymentChoice === 'onsite'
-  const canSubmit = payingOnSite || (onlineFullEnabled && checkoutAvailable && paymentChoice !== 'onsite')
+  const giftCoversAll = Boolean(giftPreview && giftPreview.dueCents === 0)
+  const canSubmit = payingOnSite || giftCoversAll || (onlineFullEnabled && checkoutAvailable && paymentChoice !== 'onsite')
   let quote: ReturnType<typeof computeBookingQuote> | null = null
   if (validQuantity) {
     try {
@@ -73,6 +82,14 @@ export function BookingForm({
     event.preventDefault()
     if (!canSubmit || !quote || pending) return
     setError(null)
+    if (giftCode.trim() && !giftPreview) {
+      setError('Vérifiez le code cadeau avant de continuer.')
+      return
+    }
+    if (giftCode.trim() && payingOnSite) {
+      setError('Le code cadeau se saisit avec le paiement en ligne.')
+      return
+    }
     setPending(true)
     try {
       if (payingOnSite) {
@@ -107,12 +124,19 @@ export function BookingForm({
           phone,
           participants: seats,
           paymentChoice: paymentChoice === 'deposit' && canPayDeposit ? 'deposit' : 'full',
+          giftCode: giftCode.trim(),
         }),
       })
-      const data = (await response.json()) as { url?: string; error?: string }
-      if (!response.ok || !data.url) {
+      const data = (await response.json()) as { url?: string; error?: string; confirmed?: boolean; reservationId?: number | string }
+      if (!response.ok) {
         throw new Error(data.error || 'Le paiement n’a pas pu démarrer.')
       }
+      if (data.confirmed) {
+        setPending(false)
+        setConfirmedOnSite(`cadeau-${data.reservationId ?? ''}`)
+        return
+      }
+      if (!data.url) throw new Error(data.error || 'Le paiement n’a pas pu démarrer.')
       window.location.href = data.url
     } catch (err) {
       setPending(false)
@@ -137,13 +161,21 @@ export function BookingForm({
       <label>
         Nombre de places
         <input name="participants" type="number" inputMode="numeric" min={1} max={session.remainingSeats}
-          step={1} value={participants} onChange={(event) => setParticipants(event.target.value)} required />
+          step={1} value={participants} onChange={(event) => { setParticipants(event.target.value); setGiftPreview(null) }} required />
       </label>
       <div className="booking-summary booking-totals" aria-live="polite">
         {quote ? (
           <ul>
-            <li>Prix total <strong>{formatEuros(quote.totalCents)}</strong></li>
-            <li>À régler <strong>{formatEuros(payingOnSite ? quote.totalCents : quote.chargeNowCents)}</strong></li>
+            <li>Prix total <strong>{formatEuros(giftPreview?.totalCents ?? quote.totalCents)}</strong></li>
+            {giftPreview ? (
+              <>
+                <li>Montant couvert <strong>{formatEuros(giftPreview.coveredCents)}</strong></li>
+                <li>Reste à payer <strong>{formatEuros(giftPreview.dueCents)}</strong></li>
+                <li>Solde de la carte après usage <strong>{formatEuros(giftPreview.balanceAfterCents)}</strong></li>
+              </>
+            ) : (
+              <li>À régler <strong>{formatEuros(payingOnSite ? quote.totalCents : quote.chargeNowCents)}</strong></li>
+            )}
           </ul>
         ) : <p>{validQuantity ? 'Le total dépasse la limite autorisée.' : `Choisissez entre 1 et ${session.remainingSeats} places.`}</p>}
       </div>
@@ -239,6 +271,64 @@ export function BookingForm({
             onChange={(event) => setPhone(event.target.value)}
           />
         </label>
+        {!payingOnSite && <div className="booking-grid">
+          <label>
+            Code cadeau
+            <input
+              name="giftCardCode"
+              autoComplete="off"
+              maxLength={80}
+              value={giftCode}
+              onChange={(event) => {
+                setGiftCode(event.target.value)
+                setGiftPreview(null)
+              }}
+            />
+          </label>
+          <button
+            className="button"
+            type="button"
+            disabled={giftPending || !giftCode.trim() || !validQuantity}
+            onClick={async () => {
+              setError(null)
+              setGiftPending(true)
+              try {
+                const response = await fetch('/api/carte-cadeau/apercu/', {
+                  method: 'POST',
+                  headers: { 'content-type': 'application/json' },
+                  body: JSON.stringify({
+                    code: giftCode.trim(),
+                    sessionId: session.sessionId,
+                    participants: seats,
+                  }),
+                })
+                const data = (await response.json()) as {
+                  error?: string
+                  totalCents?: number
+                  coveredCents?: number
+                  dueCents?: number
+                  balanceAfterCents?: number
+                }
+                if (!response.ok || data.dueCents == null || data.coveredCents == null || data.totalCents == null || data.balanceAfterCents == null) {
+                  setGiftPreview(null)
+                  throw new Error(data.error || 'Ce code cadeau n’est pas utilisable.')
+                }
+                setGiftPreview({
+                  totalCents: data.totalCents,
+                  coveredCents: data.coveredCents,
+                  dueCents: data.dueCents,
+                  balanceAfterCents: data.balanceAfterCents,
+                })
+              } catch (err) {
+                setError(err instanceof Error ? err.message : 'Ce code cadeau n’est pas utilisable.')
+              } finally {
+                setGiftPending(false)
+              }
+            }}
+          >
+            {giftPending ? 'Vérification…' : 'Vérifier le code'}
+          </button>
+        </div>}
       </>}
 
       {error ? (
@@ -249,11 +339,19 @@ export function BookingForm({
 
       {confirmedOnSite ? (
         <p className="form-privacy" role="status">
-          Place réservée, référence {confirmedOnSite}. Le paiement reste à faire sur place. Aucun paiement en ligne n’a été lancé.
+          {confirmedOnSite.startsWith('cadeau-')
+            ? `Réservation confirmée, référence ${confirmedOnSite.slice('cadeau-'.length)}. La carte couvre la séance. Aucun paiement en ligne n’a été lancé.`
+            : `Place réservée, référence ${confirmedOnSite}. Le paiement reste à faire sur place. Aucun paiement en ligne n’a été lancé.`}
         </p>
       ) : (
         <button className="button" type="submit" disabled={!canSubmit || !quote || pending}>
-          {pending ? (payingOnSite ? 'Enregistrement…' : 'Redirection vers le paiement…') : payingOnSite ? 'Réserver sans paiement en ligne' : 'Continuer vers le paiement'}
+          {pending
+            ? (payingOnSite || giftCoversAll ? 'Enregistrement…' : 'Redirection vers le paiement…')
+            : payingOnSite
+              ? 'Réserver sans paiement en ligne'
+              : giftCoversAll
+                ? 'Confirmer la réservation'
+                : 'Continuer vers le paiement'}
         </button>
       )}
       {canSubmit ? (

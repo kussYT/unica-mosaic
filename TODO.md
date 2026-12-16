@@ -2,7 +2,7 @@
 Mis à jour le 16 décembre 2026. Lire et mettre à jour ce fichier à chaque intervention. Ne cocher qu'après vérification.
 
 ## Consigne « les meufs » — 16 décembre
-- [ ] Branche `feat/meufs-recolle` depuis `origin/main`. Pour un titre qui contient « Recolle-toi meuf » (casse ignorée), la consigne d’arrivée remplace seulement « les artistes » par « les meufs ». Les autres ateliers gardent « les artistes ». Le paragraphe et le délai de 15 minutes, Europe/Paris, ne bougent pas. Fiche, récapitulatif, confirmation en ligne et manuelle. Pas de cartes cadeaux, pas de Stripe, pas de noindex, pas d’e-mail réel.
+- [x] Branche `feat/meufs-recolle` depuis `origin/main` (`009c168`). Pour un titre qui contient « Recolle-toi meuf » (casse ignorée), la consigne d’arrivée remplace seulement « les artistes » par « les meufs ». Les autres ateliers gardent « les artistes ». Le paragraphe et le délai de 15 minutes, Europe/Paris, ne bougent pas. Fiche, récapitulatif, confirmation en ligne et manuelle (même composition de courrier). Déployé par archive, service actif. Fiche Recolle-toi meuf et récap séance 20 : « les meufs ». Pixel Kids : « les artistes ». Aucun `noindex` ajouté. Aucun e-mail.
 
 ## Intégration finale — 16 décembre
 - [x] Branche `release/final` depuis `origin/main` (`9ca085a`), mergée dans `main` (`dbdf80a`). Ordre : encaissement manuel (`2ca5da2`, `1baedc5`), visuel cadeaux (`9ea195e`), fermer une séance (`050521c`), QA (`b815e5f`). Conflits seulement dans `TODO.md` : les deux côtés sont gardés. Le type généré `PageCour` est renommé `PageCours`, la carte d’import admin reprend les composants déjà en place et « Fermer la séance ».

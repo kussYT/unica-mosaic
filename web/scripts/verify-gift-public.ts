@@ -449,7 +449,13 @@ try {
   assert.equal(heldAll.status, 'active')
   console.log('verify-gift-public ok')
 } finally {
-  for (const step of cleanup.reverse()) {
-    await step().catch(() => undefined)
-  }
+  await Promise.race([
+    (async () => {
+      for (const step of cleanup.reverse()) {
+        await step().catch(() => undefined)
+      }
+    })(),
+    new Promise((resolve) => setTimeout(resolve, 20000)),
+  ])
 }
+process.exit(0)

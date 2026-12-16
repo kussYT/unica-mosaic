@@ -349,12 +349,12 @@ await run('01 réservation classique', async () => {
 })
 
 await run('02 achat atelier', async () => {
-  const payload = documents()
+  const payload = documents([{ collection: 'workshops', id: 2, priceCents: 6000, slug: 'atelier-qa' }])
   let name = ''
   let amount = 0
   const created = await createGiftCardPurchase(
     payload as never,
-    { ...buyer, kind: 'workshop', workshopId: 2, amountCents: 6000, theme: 'kids' },
+    { ...buyer, kind: 'workshop', workshopId: 2, amountCents: 100, theme: 'kids' },
     {
       origin: 'http://127.0.0.1:3000',
       createSession: async (params) => {

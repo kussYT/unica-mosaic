@@ -4,6 +4,7 @@ import { formatEuros } from './calendar'
 import { GiftAmountError, remainderAfterGift } from './gift'
 import { generateGiftCardCode, normalizeGiftCardCode } from './gift-card-code'
 import { applicableGiftCents, cardMatchesWorkshop, normalizeGiftCode } from './gift-card-quote'
+import { giftExpiresAt, readGiftShop } from './gift-cards'
 
 export class GiftCardUseError extends Error {}
 
@@ -216,7 +217,12 @@ export async function createManualGiftCard(payload: Payload, user: TypedUser, fo
   const code = entry === 'already-sold' ? printed || compact : newGiftCode()
   if (entry === 'already-sold' && code.length < 8) throw new GiftCardUseError('Saisissez le code déjà imprimé sur la carte.')
   const purchasedAt = String(form.get('purchasedAt') ?? '').trim()
-  const expiresAt = String(form.get('expiresAt') ?? '').trim()
+  const typedExpiry = String(form.get('expiresAt') ?? '').trim()
+  const activatedAt = purchasedAt ? new Date(purchasedAt) : new Date()
+  const shop = await readGiftShop(payload)
+  const expiresAt = typedExpiry
+    ? new Date(typedExpiry).toISOString()
+    : giftExpiresAt(activatedAt, shop.validityMonths)
   const created = await loose(payload).create({
     collection: 'gift-cards',
     user,
@@ -234,8 +240,8 @@ export async function createManualGiftCard(payload: Payload, user: TypedUser, fo
       recipientName: recipientName || undefined,
       deliveryEmail: deliveryEmail || undefined,
       message: String(form.get('message') ?? '').trim() || undefined,
-      purchasedAt: purchasedAt ? new Date(purchasedAt).toISOString() : new Date().toISOString(),
-      expiresAt: expiresAt ? new Date(expiresAt).toISOString() : undefined,
+      purchasedAt: activatedAt.toISOString(),
+      expiresAt: expiresAt ?? undefined,
       status: 'active',
       origin: 'manual',
       redemptions: [],

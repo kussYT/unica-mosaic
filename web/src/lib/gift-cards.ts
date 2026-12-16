@@ -112,7 +112,13 @@ export function giftMinimumCents(value: unknown) {
   return DEFAULT_GIFT_MINIMUM_CENTS
 }
 
-/** Mois saisis dans le réglage. Vide ou invalide : aucune échéance, jamais 12 mois par défaut. */
+/** Durée affichée par défaut dans Payload. Elle n’est pas imposée si le champ est vide ou à 0. */
+export const DEFAULT_GIFT_VALIDITY_MONTHS = 12
+
+/**
+ * Mois réellement appliqués à une carte créée ensuite.
+ * Un nombre positif est gardé. 0, vide ou invalide : aucune date d’expiration.
+ */
 export function giftValidityMonths(value: unknown) {
   const parsed = asInt(value)
   if (parsed !== null && parsed > 0) return parsed

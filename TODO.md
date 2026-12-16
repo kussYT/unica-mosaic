@@ -1,6 +1,9 @@
 # UNICA — Suivi du projet
 Mis à jour le 16 décembre 2026. Lire et mettre à jour ce fichier à chaque intervention. Ne cocher qu'après vérification.
 
+## Durée des cartes cadeaux — 16 décembre
+- [ ] Décision de Marius : 12 mois par défaut, modifiable dans Vente des cartes cadeaux. 0 ou champ vide : pas de date d’expiration. Une carte achetée ou créée ensuite prend la durée en vigueur à l’activation. Les cartes déjà émises ne sont pas réécrites. `enabled` reste faux.
+
 ## Achat des cartes cadeaux — 16 décembre
 - [x] Branche `feat/gift-achat` depuis `origin/main` (`4c41658`, qui contient `dbdf80a`). Pas de déploiement, pas d’écriture production, pas de merge dans `main`. `enabled` reste faux. Pas de nouveau webhook : le dispatch `purpose: gift-card` de `/api/stripe/webhook` est réutilisé. Le paiement intégral des ateliers n’est pas fermé. Les réservations 20 et 26, les séances fermées, Stripe live et les remboursements ne sont pas touchés.
 - [x] Carte atelier : le prix est le tarif actuel lu en base, en centimes. Le montant envoyé par le navigateur est ignoré. L’achat ne retient aucune place. Montant libre : minimum réglable, défaut 2 000 centimes. Raccourcis 30, 50, 75 et 100 €, saisie libre au-dessus du minimum, refus serveur en dessous. Durée : champ `validityMonths` vide par défaut, libellé « Proposition : 12 mois, à valider ». Vide : pas de date d’expiration.

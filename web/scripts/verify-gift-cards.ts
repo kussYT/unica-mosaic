@@ -8,6 +8,7 @@ import {
   fulfillGiftCardCheckout,
   giftCardMailAlreadySent,
   giftExpiresAt,
+  giftValidityMonths,
   startGiftCardCheckout,
   verifyGiftCardCode,
 } from '../src/lib/gift-cards.ts'
@@ -158,6 +159,8 @@ assert(giftBranch > 0 && giftBranch < reservationBranch, 'Le webhook traite la c
 assert(updates === 1, 'Le webhook ne met à jour la carte qu’une fois')
 assert(stored.status === 'active', 'La carte devient active après paiement')
 assert(stored.expiresAt == null, 'Durée vide : pas de date d’expiration')
+assert(giftValidityMonths(null) === null && giftValidityMonths(0) === null && giftValidityMonths('') === null, '0 ou vide : pas de date')
+assert(giftValidityMonths(12) === 12, '12 mois reste une durée applicable')
 assert((first as { activated?: boolean }).activated === true, 'Première confirmation')
 assert((second as { duplicate?: boolean }).duplicate === true, 'Second événement ignoré')
 assert(!JSON.stringify(first).includes(stored.code) && !JSON.stringify(second).includes(stored.code), 'Le webhook ne renvoie pas le code')

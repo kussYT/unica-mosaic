@@ -340,7 +340,7 @@ export interface Reservation {
   /**
    * Ne passer à « Payé en ligne » qu’après confirmation Stripe réelle. Jamais pour une inscription manuelle sans encaissement documenté.
    */
-  paymentStatus: 'unpaid' | 'pending' | 'paid' | 'failed' | 'exception';
+  paymentStatus: 'unpaid' | 'partial' | 'pending' | 'paid' | 'failed' | 'exception';
   /**
    * À encaisser. Ne signifie pas « payé ».
    */

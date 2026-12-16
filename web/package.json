@@ -24,6 +24,7 @@
     "verify:webhook-slash": "node --import tsx ./scripts/verify-webhook-slash.ts",
     "verify:historical-webhooks": "node --env-file=.env --import tsx ./scripts/verify-historical-webhooks.ts",
     "verify:manual-confirmation": "node --import tsx ./scripts/verify-manual-confirmation.ts",
+    "verify:encaissement-manuel": "node --env-file=.env --import tsx ./scripts/verify-encaissement-manuel.ts",
     "verify:kit-order": "node --env-file=.env --conditions=react-server --import tsx ./scripts/verify-kit-order.ts"
   },
   "dependencies": {

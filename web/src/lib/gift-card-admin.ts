@@ -1,15 +1,12 @@
-import { randomBytes } from 'crypto'
-
 import type { Payload, TypedUser } from 'payload'
 
 import { formatEuros } from './calendar'
 import { GiftAmountError, remainderAfterGift } from './gift'
-import { normalizeGiftCardCode } from './gift-card-code'
+import { generateGiftCardCode, normalizeGiftCardCode } from './gift-card-code'
 import { applicableGiftCents, cardMatchesWorkshop, normalizeGiftCode } from './gift-card-quote'
 
 export class GiftCardUseError extends Error {}
 
-const CODE_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ'
 const REFUSAL = 'Ce code n’est pas utilisable.'
 
 type LooseDoc = Record<string, unknown>
@@ -38,10 +35,7 @@ const relationId = (value: unknown): number | null => {
 }
 
 export function newGiftCode() {
-  const bytes = randomBytes(26)
-  let raw = ''
-  for (const byte of bytes) raw += CODE_ALPHABET[byte % CODE_ALPHABET.length]
-  return raw
+  return generateGiftCardCode()
 }
 
 function eurosToCents(raw: string) {
@@ -217,7 +211,9 @@ export async function createManualGiftCard(payload: Payload, user: TypedUser, fo
   if (deliveryEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(deliveryEmail)) {
     throw new GiftCardUseError('Vérifiez l’adresse e-mail.')
   }
-  let code = entry === 'already-sold' ? normalizeGiftCode(String(form.get('code') ?? '')) : newGiftCode()
+  const printed = normalizeGiftCardCode(String(form.get('code') ?? ''))
+  const compact = normalizeGiftCode(String(form.get('code') ?? ''))
+  const code = entry === 'already-sold' ? printed || compact : newGiftCode()
   if (entry === 'already-sold' && code.length < 8) throw new GiftCardUseError('Saisissez le code déjà imprimé sur la carte.')
   const purchasedAt = String(form.get('purchasedAt') ?? '').trim()
   const expiresAt = String(form.get('expiresAt') ?? '').trim()

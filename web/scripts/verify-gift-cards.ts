@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 
 import { GIFT_CARD_ALPHABET, generateGiftCardCode, normalizeGiftCardCode } from '../src/lib/gift-card-code.ts'
+import { newGiftCode } from '../src/lib/gift-card-admin.ts'
 import { MemoryGiftCardLedger, VERIFY_LIMIT, consumeVerifyAttempt } from '../src/lib/gift-card-ledger.ts'
 import {
   createGiftCardPurchase,
@@ -23,6 +24,8 @@ for (let index = 0; index < 30; index += 1) {
   assert(normalizeGiftCardCode(code.toLowerCase()) === code, 'Normalisation')
 }
 assert(codes.size === 30, 'Codes non uniques sur un petit échantillon')
+const counterCode = newGiftCode()
+assert(normalizeGiftCardCode(counterCode) === counterCode, 'Le code créé au comptoir est débitable')
 assert(normalizeGiftCardCode('abcd') === null, 'Code trop court rejeté')
 assert(normalizeGiftCardCode('OOOOOOOOOOOOOOOOOOOOOOOOOOOO') === null, 'Lettres ambiguës rejetées')
 

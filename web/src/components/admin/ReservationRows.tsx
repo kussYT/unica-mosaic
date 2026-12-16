@@ -16,7 +16,7 @@ function paymentLabel(booking: Reservation) {
   const paid = booking.paidCents ?? 0
   const balance = booking.balanceCents ?? Math.max(0, (booking.totalCents ?? 0) - paid)
   if (paid > 0 && balance === 0) return { text: 'Réglé', kind: 'paid' }
-  if (paid > 0) return { text: 'Partiellement réglé', kind: 'due' }
+  if (paid > 0 || booking.paymentStatus === 'partial') return { text: 'Partiellement réglé', kind: 'due' }
   if (balance > 0) return { text: 'À encaisser', kind: 'due' }
   return { text: booking.status === 'confirmed' ? 'Aucun montant dû' : 'En attente', kind: 'muted' }
 }

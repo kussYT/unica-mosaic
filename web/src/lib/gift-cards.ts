@@ -159,6 +159,22 @@ async function findCardBySession(payload: Payload, session: CheckoutSession) {
   return (found.docs[0] || null) as GiftCardDoc | null
 }
 
+/** Formes acceptées : code imprimé à 28 signes, ou code saisi à la main d’au moins 8 signes. */
+function codeCandidates(input: string) {
+  const canonical = normalizeGiftCardCode(input || '')
+  const compact = (input || '').toUpperCase().replace(/[^A-Z0-9]/g, '')
+  const values: string[] = []
+  const push = (value: string) => {
+    if (value && value.length <= 40 && !values.includes(value)) values.push(value)
+  }
+  if (canonical) {
+    push(canonical)
+    push(canonical.replace(/-/g, ''))
+  }
+  if (compact.length >= 8) push(compact)
+  return values
+}
+
 async function findCardByCode(payload: Payload, code: string) {
   const found = await cms(payload).find({
     collection: 'gift-cards',
@@ -335,9 +351,13 @@ export async function verifyGiftCardCode(
   payload: Payload,
   input: { code: string; callerKey?: string; now?: Date },
 ) {
-  const code = normalizeGiftCardCode(input.code || '')
-  if (!code) return sameFailure
-  const card = await findCardByCode(payload, code)
+  const codes = codeCandidates(input.code || '')
+  if (!codes.length) return sameFailure
+  let card: GiftCardDoc | null = null
+  for (const code of codes) {
+    card = await findCardByCode(payload, code)
+    if (card) break
+  }
   const now = input.now ?? new Date()
   const balance = asInt(card?.balanceCents)
   if (!card || card.status !== 'active' || balance === null || balance < 1 || cardIsExpired(card.expiresAt ?? null, now)) {
@@ -414,16 +434,16 @@ export async function reserveGiftCardAmount(
   payload: Payload,
   input: { code: string; cents: number; reservationId?: number | string | null; now?: Date },
 ) {
-  const code = normalizeGiftCardCode(input.code || '')
-  if (!code) throw new Error(UNAVAILABLE)
+  const codes = codeCandidates(input.code || '')
+  if (!codes.length) throw new Error(UNAVAILABLE)
   const now = input.now ?? new Date()
   return transaction(payload, async (db) => {
     const found = await db.query(
-      `SELECT id, status, balance_cents, expires_at FROM gift_cards WHERE code = $1 FOR UPDATE`,
-      [code],
+      `SELECT id, status, balance_cents, expires_at FROM gift_cards WHERE code = ANY($1::varchar[]) FOR UPDATE`,
+      [codes],
     )
+    if ((found.rowCount ?? found.rows.length) !== 1) throw new Error(UNAVAILABLE)
     const row = found.rows[0]
-    if (!row) throw new Error(UNAVAILABLE)
     const held = await db.query(
       `SELECT COALESCE(SUM(cents), 0) AS held FROM gift_card_holds WHERE gift_card_id = $1 AND status = 'reserved'`,
       [row.id],

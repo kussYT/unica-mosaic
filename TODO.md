@@ -25,6 +25,12 @@ Mis à jour le 16 décembre 2026. Lire et mettre à jour ce fichier à chaque in
 - [x] Payload : cartes, solde, utilisations, recherche par code, création au comptoir, case de vente, montant minimum, aide « Proposition : 12 mois, à valider ». Le champ durée reste vide.
 - [x] E-mails déjà en place : achat, bénéficiaire, confirmation de réservation avec la ligne « Carte cadeau » si un montant de carte est enregistré. Pas de nouveau design.
 
+## QA Stripe cartes cadeaux — 16 décembre
+- [x] Branche `qa/gift-stripe` depuis `dbdf80a`. Worktree `unica-worktrees/qa-gift-stripe`. Pas de déploiement, pas d’écriture production, pas de paiement live.
+- [x] Aucune clé `sk_test_` dans l’environnement ni dans `web/.env`. Checkout simulé. `node --import tsx ./scripts/verify-gift-stripe-scenarios.ts` : exit 0. Vingt scénarios passés sur les fonctions déjà dans `gift-cards.ts` (réservation, atelier, 20 €, 47 € listés, refus hors liste, paiement échoué, webhook, webhook deux fois, PDF, e-mail simulé, couverture, complément, complément échoué, solde, atelier incompatible, concurrence, séance complète, carte manuelle, code ≥ 8, annulation de retenue).
+- [x] Aucune clé test Resend. Aucun e-mail, y compris vers mariusfranck20@gmail.com.
+- [x] À l’intégration : le plancher 20 € refuse un raccourci publié en dessous, et 47 € hors raccourci est accepté. L’expiration automatique d’une retenue n’est pas ajoutée.
+
 ## Intégration finale — 16 décembre
 - [x] Branche `release/final` depuis `origin/main` (`9ca085a`), mergée dans `main` (`dbdf80a`). Ordre : encaissement manuel (`2ca5da2`, `1baedc5`), visuel cadeaux (`9ea195e`), fermer une séance (`050521c`), QA (`b815e5f`). Conflits seulement dans `TODO.md` : les deux côtés sont gardés. Le type généré `PageCour` est renommé `PageCours`, la carte d’import admin reprend les composants déjà en place et « Fermer la séance ».
 - [x] `npm run verify`, les sept `verify:*`, `verify:encaissement-manuel` et `verify:fermer-seance` : exit 0 sur `unica_mosaic_local`. Stripe et Resend simulés. Build `web` réussi. Acompte et paiement sur place non rouverts. Paiement intégral non fermé. `enabled` des cartes non passé à vrai. Aucun `noindex` ajouté.

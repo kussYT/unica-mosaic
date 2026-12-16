@@ -76,6 +76,7 @@ export interface Config {
     products: Product;
     orders: Order;
     appearances: Appearance;
+    'gift-cards': GiftCard;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -96,6 +97,7 @@ export interface Config {
     products: ProductsSelect<false> | ProductsSelect<true>;
     orders: OrdersSelect<false> | OrdersSelect<true>;
     appearances: AppearancesSelect<false> | AppearancesSelect<true>;
+    'gift-cards': GiftCardsSelect<false> | GiftCardsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -113,9 +115,10 @@ export interface Config {
     'page-privatisation': PagePrivatisation;
     'page-contact': PageContact;
     navigation: Navigation;
-    courriers: Courriers;
+    courriers: Courrier;
     'reglages-reservation': ReglagesReservation;
     'page-cours': PageCours;
+    'gift-shop': GiftShop;
   };
   globalsSelect: {
     'page-accueil': PageAccueilSelect<false> | PageAccueilSelect<true>;
@@ -128,6 +131,7 @@ export interface Config {
     courriers: CourriersSelect<false> | CourriersSelect<true>;
     'reglages-reservation': ReglagesReservationSelect<false> | ReglagesReservationSelect<true>;
     'page-cours': PageCoursSelect<false> | PageCoursSelect<true>;
+    'gift-shop': GiftShopSelect<false> | GiftShopSelect<true>;
   };
   locale: null;
   widgets: {
@@ -198,6 +202,8 @@ export interface User {
   collection: 'users';
 }
 /**
+ * Les nouvelles photos sont converties en WebP (2 560 px, 50 Mo maximum avant traitement). Les vidéos restent en MP4, 30 Mo. Les photos déjà utilisées par une page ne doivent pas être supprimées.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "media".
  */
@@ -213,8 +219,6 @@ export interface Media {
   filesize?: number | null;
   width?: number | null;
   height?: number | null;
-  focalX?: number | null;
-  focalY?: number | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -224,28 +228,71 @@ export interface Workshop {
   id: number;
   title: string;
   /**
+   * Choisissez ici la couleur de la carte sur le site.
+   */
+  tone?:
+    | (
+        | 'pink'
+        | 'blush'
+        | 'plum'
+        | 'cream'
+        | 'sky'
+        | 'azure'
+        | 'navy'
+        | 'mint'
+        | 'leaf'
+        | 'forest'
+        | 'peach'
+        | 'orange'
+        | 'terracotta'
+      )
+    | null;
+  /**
+   * La photo de la carte et de la fiche. Le cadrage est juste en dessous.
+   */
+  cover?: (number | null) | Media;
+  coverX?: number | null;
+  coverY?: number | null;
+  coverZoom?: number | null;
+  /**
    * Identifiant de l’URL, par exemple recolle-toi-meuf. Laisser vide pour le remplir à partir du titre.
    */
   slug: string;
   label?: string | null;
   summary: string;
   description: string;
-  tone?: ('pink' | 'blush' | 'plum' | 'cream' | 'sky' | 'azure' | 'navy' | 'mint' | 'leaf' | 'forest' | 'peach' | 'orange' | 'terracotta') | null;
-  gallery?: (number | Media)[] | null;
-  cover?: (number | null) | Media;
-  coverX?: number | null;
-  coverY?: number | null;
-  coverZoom?: number | null;
-  homeDisplay?: ('image' | 'carousel') | null;
-  seatsMessage?: string | null;
-  fullMessage?: string | null;
   /**
-   * Laisser vide tant que le tarif n’est pas confirmé. Le montant est en centimes : 100 correspond à 1,00 €.
+   * Concerne la carte de l’atelier sur la page principale. Le carrousel utilise les photos de la galerie.
+   */
+  homeDisplay?: ('image' | 'carousel') | null;
+  /**
+   * Écrivez {{places}} là où le nombre doit apparaître. Laisser vide pour la phrase automatique.
+   */
+  seatsMessage?: string | null;
+  /**
+   * Affiché si la date est marquée complète, ou s’il ne reste plus de place. Laisser vide pour « Complet ».
+   */
+  fullMessage?: string | null;
+  gallery?: (number | Media)[] | null;
+  galleryFrames?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * Laisser vide tant que le tarif n’est pas confirmé.
    */
   priceCents?: number | null;
+  /**
+   * Le montant reste le même. Le site affiche « / personne » ou « / duo » à côté du prix.
+   */
   priceUnit?: ('person' | 'duo') | null;
   /**
-   * Montant compris entre zéro et le tarif total. Laisser vide tant qu’il n’est pas confirmé.
+   * Laisser 0. L’acompte n’est proposé au client que si le réglage global est activé.
    */
   depositCents?: number | null;
   /**
@@ -254,6 +301,9 @@ export interface Workshop {
   durationMinutes?: number | null;
   practicalInfo?: string | null;
   showPracticalInfo?: boolean | null;
+  /**
+   * Facultatif. Choisissez une vidéo MP4 déjà dans Médias, ou importez-en une nouvelle. 30 Mo maximum. Laissez vide pour ne rien afficher. Vous pouvez la remplacer ou la retirer.
+   */
   practicalMedia?: (number | null) | Media;
   practicalVideoPath?: string | null;
   updatedAt: string;
@@ -264,22 +314,11 @@ export interface Workshop {
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "sessions".
  */
-export interface Appearance {
-  id: number;
-  title: string;
-  startsAt: string;
-  endsAt?: string | null;
-  place?: string | null;
-  note?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-
 export interface Session {
   id: number;
   workshop: number | Workshop;
   /**
-   * Calculées depuis les réservations confirmées et les retenues actives. Pas un compteur modifiable.
+   * Calculé automatiquement.
    */
   remainingSeats?: number | null;
   /**
@@ -290,18 +329,21 @@ export interface Session {
     hasNextPage?: boolean;
     totalDocs?: number;
   };
-  startsAt: string;
-  endsAt: string;
-  visibleOnSite?: boolean | null;
   /**
-   * Nombre entier, au moins 1. Obligatoire pour publier. Laisser vide dans un brouillon tant que la capacité n’est pas confirmée. Ce chiffre n’ouvre pas de réservation.
+   * Heure de Paris. La session n’apparaît au public que si elle est publiée, à venir, visible et non annulée.
+   */
+  startsAt: string;
+  /**
+   * Décochez pour une privatisation ou une date réservée à votre tableau de bord. Les visiteurs ne la verront pas.
+   */
+  visibleOnSite?: boolean | null;
+  endsAt: string;
+  /**
+   * Nombre de places.
    */
   capacity?: number | null;
   place?: string | null;
   state: 'scheduled' | 'full' | 'cancelled';
-  /**
-   * Coché quand la date est marquée complète à la main. Elle reste fermée aux nouveaux paiements.
-   */
   manualFull?: boolean | null;
   updatedAt: string;
   createdAt: string;
@@ -315,82 +357,154 @@ export interface Session {
  */
 export interface Reservation {
   id: number;
-  /**
-   * Session concernée. Filtrer ensuite par atelier via la session.
-   */
   session: number | Session;
   firstName: string;
+  /**
+   * Facultatif si vous ne l’avez pas.
+   */
   lastName?: string | null;
+  /**
+   * Facultatif. Sans adresse, aucun e-mail ne part. Vous pouvez la compléter plus tard, puis enregistrer ou utiliser « Renvoyer l’e-mail ».
+   */
   email?: string | null;
   phone?: string | null;
   /**
-   * Entier ≥ 1. Compte dans les places occupées si la réservation est confirmée ou retenue.
+   * Nombre de personnes.
    */
   participants: number;
   /**
-   * Seules les confirmées et les retenues non expirées occupent des places.
+   * Confirmée : la place est prise. Annulée : la place est libre.
    */
-  status: 'pending' | 'held' | 'confirmed' | 'expired' | 'cancelled';
+  status: 'confirmed' | 'cancelled' | 'pending' | 'held' | 'expired';
   origin: 'manual' | 'online';
   /**
-   * Choix du client pour le parcours Stripe. Les inscriptions manuelles restent sur « Aucun ».
+   * Intégralité en ligne pour une nouvelle réservation Stripe. Les acomptes déjà enregistrés ne sont pas modifiés. Une réservation sur place reste sur « Aucun » et coche « Paiement sur place ».
    */
   paymentMode?: ('none' | 'deposit' | 'full') | null;
+  /**
+   * Coché pour une réservation confirmée dont l’argent n’est pas passé par Stripe. La place est déjà décomptée. Utiliser le bouton d’encaissement quand Marie a reçu le règlement.
+   */
   payOnSite?: boolean | null;
   /**
-   * Ne passer à « Payé en ligne » qu’après confirmation Stripe réelle. Jamais pour une inscription manuelle sans encaissement documenté.
+   * « Payé » quand le solde est nul et qu’un montant a été encaissé. « Partiel » quand un montant est encaissé et qu’il reste un solde. Le paiement sur place public et l’acompte ne sont pas concernés.
    */
-  paymentStatus: 'unpaid' | 'partial' | 'pending' | 'paid' | 'failed' | 'exception';
+  paymentStatus: 'unpaid' | 'partial' | 'paid' | 'pending' | 'failed' | 'exception';
   /**
-   * À encaisser. Ne signifie pas « payé ».
+   * En euros. Ce n’est pas encore le montant payé.
    */
   totalCents?: number | null;
   depositCents?: number | null;
   /**
-   * Uniquement ce qui a réellement été encaissé. Laisser à 0 tant que ce n’est pas confirmé.
+   * En euros. Vous pouvez le corriger.
    */
   paidCents?: number | null;
   /**
-   * Bon cadeau, en centimes, déduit du reste à payer.
+   * En euros. Déduit du montant total. Laisser 0 s’il n’y a pas de bon. Un code de carte cadeau s’ajoute à ce montant, sans le remplacer.
    */
   giftCents?: number | null;
   /**
-   * Note interne. Absente des e-mails et du site public.
+   * Rempli seulement quand un code a été confirmé. Le bon cadeau saisi à la main reste dans le champ au-dessus.
    */
-  staffNote?: string | null;
+  giftCard?: (number | null) | GiftCard;
   /**
-   * Calculé : total − payé − bon cadeau. Montant encore à encaisser.
+   * En euros. Part du bon déjà incluse dans le total, venant de la carte. Vide si aucun code n’a été utilisé.
+   */
+  giftCardCents?: number | null;
+  /**
+   * En euros. Montant total, moins le déjà payé, moins le bon cadeau.
    */
   balanceCents?: number | null;
   /**
-   * Retenue temporaire (défaut 30 min pour le futur parcours en ligne).
+   * Pense-bête pour vous. Il n’est pas envoyé au client.
    */
+  staffNote?: string | null;
   heldUntil?: string | null;
   confirmedAt?: string | null;
   cancelledAt?: string | null;
   expiredAt?: string | null;
-  /**
-   * Préparation d’un report vers une autre session. Ne déplace pas automatiquement les places.
-   */
   rescheduleTo?: (number | null) | Session;
   stripeCheckoutSessionId?: string | null;
   stripePaymentIntentId?: string | null;
   /**
-   * Vrai seulement si Resend a accepté le message de la cliente.
+   * Coché quand le client a reçu la confirmation. Décoché : elle n’est pas encore partie.
    */
   customerEmailSent?: boolean | null;
-  /**
-   * Vrai seulement si Resend a accepté la notification à Marie.
-   */
   staffEmailSent?: boolean | null;
-  /**
-   * Renseigné seulement lorsque la cliente et Marie ont toutes les deux reçu le message.
-   */
   confirmationEmailSentAt?: string | null;
   /**
-   * Note pour Marie (report, paiement, contact, exception Stripe…).
+   * Messages automatiques du suivi. Le pense-bête est le champ Note.
    */
   adminNote?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Carte cadeau distincte du bon cadeau saisi sur une réservation. Le code n’est pas public.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "gift-cards".
+ */
+export interface GiftCard {
+  id: number;
+  /**
+   * Visible ici pour Marie. Jamais sur une page publique.
+   */
+  code?: string | null;
+  theme: 'kids' | 'adults';
+  kind: 'workshop' | 'amount';
+  /**
+   * Seulement si le type est Atelier.
+   */
+  workshop?: (number | null) | Workshop;
+  initialCents: number;
+  /**
+   * Baisse seulement quand une utilisation est confirmée.
+   */
+  balanceCents: number;
+  buyerName?: string | null;
+  fromName?: string | null;
+  recipientName?: string | null;
+  deliveryEmail?: string | null;
+  /**
+   * Non imprimé sur le PDF officiel.
+   */
+  message?: string | null;
+  purchasedAt?: string | null;
+  /**
+   * Vide tant que la durée n’est pas réglée.
+   */
+  expiresAt?: string | null;
+  status: 'draft' | 'pending' | 'active' | 'redeemed' | 'expired' | 'refunded' | 'cancelled';
+  origin: 'online' | 'manual';
+  /**
+   * Session de paiement. Sert à ne pas créer la carte deux fois.
+   */
+  stripeCheckoutSessionId?: string | null;
+  stripePaymentIntentId?: string | null;
+  /**
+   * Écrit quand l’utilisation est confirmée. Un remboursement de réservation ne recrédite pas la carte.
+   */
+  redemptions?:
+    | {
+        usedAt: string;
+        reservation?: (number | null) | Reservation;
+        cents: number;
+        note?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Une ligne « envoyé » seulement après une vraie réponse d’envoi.
+   */
+  deliveries?:
+    | {
+        sentAt: string;
+        recipient: string;
+        status: 'pending' | 'sent' | 'failed';
+        resendId?: string | null;
+        id?: string | null;
+      }[]
+    | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -404,6 +518,15 @@ export interface Realisation {
   description?: string | null;
   displayOrder: number;
   photos: (number | Media)[];
+  photosFrames?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -420,6 +543,15 @@ export interface Product {
   contents: string;
   recommendedAge?: string | null;
   photos: (number | Media)[];
+  photosFrames?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   priceCents: number;
   /**
    * Saisi à la création. Sur une fiche publiée, ajustez le stock dans « En magasin ».
@@ -431,7 +563,7 @@ export interface Product {
   _status?: ('draft' | 'published') | null;
 }
 /**
- * Une commande pour un kit Mosaic Kids. Paiement intégral du prix enregistré, sans acompte et sans montant de livraison.
+ * Commande d’un kit. Le stock baisse quand le paiement est confirmé.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "orders".
@@ -439,30 +571,46 @@ export interface Product {
 export interface Order {
   id: number;
   product: number | Product;
+  /**
+   * Nombre de pièces du même kit. Un seul produit par commande.
+   */
   quantity: number;
   firstName: string;
   lastName: string;
   email: string;
   phone: string;
   /**
-   * Prix du kit déjà enregistré, multiplié par la quantité. Aucun frais de livraison n’est inclus.
+   * Prix du kit multiplié par la quantité.
    */
   amountCents: number;
   /**
-   * Payé seulement après un paiement Stripe réussi et une baisse de stock réelle.
+   * Payé quand le paiement en ligne est confirmé.
    */
   paymentStatus: 'pending' | 'paid' | 'failed' | 'exception';
   exceptionReason?: ('stock' | 'amount' | 'unavailable' | 'session') | null;
   stripeCheckoutSessionId?: string | null;
   stripePaymentIntentId?: string | null;
   paidAt?: string | null;
-  /**
-   * Vrai seulement si Resend a accepté le message.
-   */
   customerEmailSent?: boolean | null;
   staffEmailSent?: boolean | null;
   emailsStartedAt?: string | null;
   adminNote?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Marchés, salons et autres rendez-vous. Ils apparaissent dans le calendrier du tableau de bord.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "appearances".
+ */
+export interface Appearance {
+  id: number;
+  title: string;
+  startsAt: string;
+  endsAt?: string | null;
+  place?: string | null;
+  note?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -517,6 +665,18 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'products';
         value: number | Product;
+      } | null)
+    | ({
+        relationTo: 'orders';
+        value: number | Order;
+      } | null)
+    | ({
+        relationTo: 'appearances';
+        value: number | Appearance;
+      } | null)
+    | ({
+        relationTo: 'gift-cards';
+        value: number | GiftCard;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -600,8 +760,6 @@ export interface MediaSelect<T extends boolean = true> {
   filesize?: T;
   width?: T;
   height?: T;
-  focalX?: T;
-  focalY?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -609,16 +767,20 @@ export interface MediaSelect<T extends boolean = true> {
  */
 export interface WorkshopsSelect<T extends boolean = true> {
   title?: T;
-  slug?: T;
-  label?: T;
-  summary?: T;
-  description?: T;
   tone?: T;
-  gallery?: T;
   cover?: T;
   coverX?: T;
   coverY?: T;
   coverZoom?: T;
+  slug?: T;
+  label?: T;
+  summary?: T;
+  description?: T;
+  homeDisplay?: T;
+  seatsMessage?: T;
+  fullMessage?: T;
+  gallery?: T;
+  galleryFrames?: T;
   priceCents?: T;
   priceUnit?: T;
   depositCents?: T;
@@ -635,21 +797,12 @@ export interface WorkshopsSelect<T extends boolean = true> {
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "sessions_select".
  */
-export interface AppearancesSelect<T extends boolean = true> {
-  title?: T;
-  startsAt?: T;
-  endsAt?: T;
-  place?: T;
-  note?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-
 export interface SessionsSelect<T extends boolean = true> {
   workshop?: T;
   remainingSeats?: T;
   reservations?: T;
   startsAt?: T;
+  visibleOnSite?: T;
   endsAt?: T;
   capacity?: T;
   place?: T;
@@ -673,13 +826,16 @@ export interface ReservationsSelect<T extends boolean = true> {
   status?: T;
   origin?: T;
   paymentMode?: T;
+  payOnSite?: T;
   paymentStatus?: T;
   totalCents?: T;
   depositCents?: T;
   paidCents?: T;
   giftCents?: T;
-  staffNote?: T;
+  giftCard?: T;
+  giftCardCents?: T;
   balanceCents?: T;
+  staffNote?: T;
   heldUntil?: T;
   confirmedAt?: T;
   cancelledAt?: T;
@@ -703,6 +859,7 @@ export interface RealisationsSelect<T extends boolean = true> {
   description?: T;
   displayOrder?: T;
   photos?: T;
+  photosFrames?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
@@ -718,6 +875,7 @@ export interface ProductsSelect<T extends boolean = true> {
   contents?: T;
   recommendedAge?: T;
   photos?: T;
+  photosFrames?: T;
   priceCents?: T;
   stock?: T;
   availableStock?: T;
@@ -746,6 +904,62 @@ export interface OrdersSelect<T extends boolean = true> {
   staffEmailSent?: T;
   emailsStartedAt?: T;
   adminNote?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "appearances_select".
+ */
+export interface AppearancesSelect<T extends boolean = true> {
+  title?: T;
+  startsAt?: T;
+  endsAt?: T;
+  place?: T;
+  note?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "gift-cards_select".
+ */
+export interface GiftCardsSelect<T extends boolean = true> {
+  code?: T;
+  theme?: T;
+  kind?: T;
+  workshop?: T;
+  initialCents?: T;
+  balanceCents?: T;
+  buyerName?: T;
+  fromName?: T;
+  recipientName?: T;
+  deliveryEmail?: T;
+  message?: T;
+  purchasedAt?: T;
+  expiresAt?: T;
+  status?: T;
+  origin?: T;
+  stripeCheckoutSessionId?: T;
+  stripePaymentIntentId?: T;
+  redemptions?:
+    | T
+    | {
+        usedAt?: T;
+        reservation?: T;
+        cents?: T;
+        note?: T;
+        id?: T;
+      };
+  deliveries?:
+    | T
+    | {
+        sentAt?: T;
+        recipient?: T;
+        status?: T;
+        resendId?: T;
+        id?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
 }
@@ -789,74 +1003,6 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
   updatedAt?: T;
   createdAt?: T;
 }
-export interface ReglagesReservation {
-  id: number;
-  onlineFullEnabled?: boolean | null;
-  depositEnabled?: boolean | null;
-  onSiteEnabled?: boolean | null;
-  arrivalLeadMinutes?: number | null;
-  arrivalNotice?: string | null;
-  updatedAt?: string | null;
-  createdAt?: string | null;
-}
-export interface ReglagesReservationSelect<T extends boolean = true> {
-  onlineFullEnabled?: T;
-  depositEnabled?: T;
-  onSiteEnabled?: T;
-  arrivalLeadMinutes?: T;
-  arrivalNotice?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-export interface PageCours {
-  id: number;
-  published?: boolean | null;
-  title?: string | null;
-  subtitle?: string | null;
-  description?: string | null;
-  sessionOne?: string | null;
-  sessionTwo?: string | null;
-  sessionThree?: string | null;
-  photo?: (number | null) | Media;
-  asidePhoto?: (number | null) | Media;
-  gallery?: (number | Media)[] | null;
-  video?: (number | null) | Media;
-  presentation?: string | null;
-  practicalInfo?: string | null;
-  prices?: string | null;
-  schedule?: string | null;
-  registration?: string | null;
-  actionLabel?: string | null;
-  actionHref?: string | null;
-  seoTitle?: string | null;
-  seoDescription?: string | null;
-  updatedAt?: string | null;
-  createdAt?: string | null;
-}
-export interface PageCoursSelect<T extends boolean = true> {
-  published?: T;
-  title?: T;
-  subtitle?: T;
-  description?: T;
-  sessionOne?: T;
-  sessionTwo?: T;
-  sessionThree?: T;
-  photo?: T;
-  asidePhoto?: T;
-  gallery?: T;
-  video?: T;
-  presentation?: T;
-  practicalInfo?: T;
-  prices?: T;
-  schedule?: T;
-  registration?: T;
-  actionLabel?: T;
-  actionHref?: T;
-  seoTitle?: T;
-  seoDescription?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "page-accueil".
@@ -867,18 +1013,39 @@ export interface PageAccueil {
   heroAccent?: string | null;
   heroLink?: string | null;
   heroPhotos?: (number | Media)[] | null;
+  heroPhotosFrames?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   /**
    * Choisir une séquence courte. Pour masquer l’introduction, utilisez le réglage ci-dessous.
    */
   introVideo?: (number | null) | Media;
   introPoster?: (number | null) | Media;
+  introPosterX?: number | null;
+  introPosterY?: number | null;
+  introPosterZoom?: number | null;
   hideIntro?: boolean | null;
   creationsCard?: string | null;
   creationsCardPhoto?: (number | null) | Media;
+  creationsCardPhotoX?: number | null;
+  creationsCardPhotoY?: number | null;
+  creationsCardPhotoZoom?: number | null;
   workshopsCard?: string | null;
   workshopsCardPhoto?: (number | null) | Media;
+  workshopsCardPhotoX?: number | null;
+  workshopsCardPhotoY?: number | null;
+  workshopsCardPhotoZoom?: number | null;
   kidsCard?: string | null;
   kidsCardPhoto?: (number | null) | Media;
+  kidsCardPhotoX?: number | null;
+  kidsCardPhotoY?: number | null;
+  kidsCardPhotoZoom?: number | null;
   ribbon?: string | null;
   universeEyebrow?: string | null;
   universeTitle?: string | null;
@@ -886,9 +1053,27 @@ export interface PageAccueil {
   creationsEyebrow?: string | null;
   creationsTitle?: string | null;
   creationsPhotos?: (number | Media)[] | null;
+  creationsPhotosFrames?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   workshopsEyebrow?: string | null;
   workshopsTitle?: string | null;
   workshopsPhotos?: (number | Media)[] | null;
+  workshopsPhotosFrames?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   catalogueEyebrow?: string | null;
   catalogueTitle?: string | null;
   catalogueAccent?: string | null;
@@ -903,6 +1088,15 @@ export interface PageAccueil {
   studioText?: string | null;
   studioLink?: string | null;
   studioPhotos?: (number | Media)[] | null;
+  studioPhotosFrames?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   contactTitle?: string | null;
   contactText?: string | null;
   /**
@@ -913,6 +1107,9 @@ export interface PageAccueil {
         title: string;
         text?: string | null;
         photo?: (number | null) | Media;
+        photoX?: number | null;
+        photoY?: number | null;
+        photoZoom?: number | null;
         id?: string | null;
       }[]
     | null;
@@ -930,6 +1127,9 @@ export interface PageAtelier {
   accent?: string | null;
   introduction?: string | null;
   photo?: (number | null) | Media;
+  photoX?: number | null;
+  photoY?: number | null;
+  photoZoom?: number | null;
   listEyebrow?: string | null;
   listTitle?: string | null;
   listAccent?: string | null;
@@ -961,6 +1161,9 @@ export interface PageAtelier {
         title: string;
         text?: string | null;
         photo?: (number | null) | Media;
+        photoX?: number | null;
+        photoY?: number | null;
+        photoZoom?: number | null;
         id?: string | null;
       }[]
     | null;
@@ -984,6 +1187,9 @@ export interface PageCreation {
         title: string;
         text?: string | null;
         photo?: (number | null) | Media;
+        photoX?: number | null;
+        photoY?: number | null;
+        photoZoom?: number | null;
         id?: string | null;
       }[]
     | null;
@@ -1009,6 +1215,60 @@ export interface PageBoutique {
         title: string;
         text?: string | null;
         photo?: (number | null) | Media;
+        photoX?: number | null;
+        photoY?: number | null;
+        photoZoom?: number | null;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "page-privatisation".
+ */
+export interface PagePrivatisation {
+  id: number;
+  eyebrow?: string | null;
+  title?: string | null;
+  introduction?: string | null;
+  anniversaireTitle?: string | null;
+  anniversaireText?: string | null;
+  anniversairePhoto?: (number | null) | Media;
+  anniversairePhotoX?: number | null;
+  anniversairePhotoY?: number | null;
+  anniversairePhotoZoom?: number | null;
+  teamTitle?: string | null;
+  teamText?: string | null;
+  teamPhoto?: (number | null) | Media;
+  teamPhotoX?: number | null;
+  teamPhotoY?: number | null;
+  teamPhotoZoom?: number | null;
+  evenementTitle?: string | null;
+  evenementText?: string | null;
+  evenementPhoto?: (number | null) | Media;
+  evenementPhotoX?: number | null;
+  evenementPhotoY?: number | null;
+  evenementPhotoZoom?: number | null;
+  evjfTitle?: string | null;
+  evjfText?: string | null;
+  evjfPhoto?: (number | null) | Media;
+  evjfPhotoX?: number | null;
+  evjfPhotoY?: number | null;
+  evjfPhotoZoom?: number | null;
+  formTitle?: string | null;
+  /**
+   * Ajoutez et réordonnez des blocs de texte et de photo sous le contenu existant.
+   */
+  extraSections?:
+    | {
+        title: string;
+        text?: string | null;
+        photo?: (number | null) | Media;
+        photoX?: number | null;
+        photoY?: number | null;
+        photoZoom?: number | null;
         id?: string | null;
       }[]
     | null;
@@ -1019,35 +1279,6 @@ export interface PageBoutique {
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "page-contact".
  */
-export interface PagePrivatisation {
-  id: number;
-  eyebrow?: string | null;
-  title?: string | null;
-  introduction?: string | null;
-  anniversaireTitle?: string | null;
-  anniversaireText?: string | null;
-  anniversairePhoto?: (number | null) | Media;
-  teamTitle?: string | null;
-  teamText?: string | null;
-  teamPhoto?: (number | null) | Media;
-  evenementTitle?: string | null;
-  evenementText?: string | null;
-  evenementPhoto?: (number | null) | Media;
-  evjfTitle?: string | null;
-  evjfText?: string | null;
-  evjfPhoto?: (number | null) | Media;
-  formTitle?: string | null;
-  extraSections?:
-    | {
-        title: string;
-        text?: string | null;
-        photo?: (number | null) | Media;
-        id?: string | null;
-      }[]
-    | null;
-  updatedAt?: string | null;
-  createdAt?: string | null;
-}
 export interface PageContact {
   id: number;
   eyebrow?: string | null;
@@ -1056,6 +1287,9 @@ export interface PageContact {
   introduction?: string | null;
   formTitle?: string | null;
   photo?: (number | null) | Media;
+  photoX?: number | null;
+  photoY?: number | null;
+  photoZoom?: number | null;
   caption?: string | null;
   /**
    * Ajoutez et réordonnez des blocs de texte et de photo sous le contenu existant.
@@ -1065,6 +1299,9 @@ export interface PageContact {
         title: string;
         text?: string | null;
         photo?: (number | null) | Media;
+        photoX?: number | null;
+        photoY?: number | null;
+        photoZoom?: number | null;
         id?: string | null;
       }[]
     | null;
@@ -1075,23 +1312,6 @@ export interface PageContact {
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "navigation".
  */
-export interface Courriers {
-  id: number;
-  reservationSubject?: string | null;
-  reservationBody?: string | null;
-  kitSubject?: string | null;
-  kitBody?: string | null;
-  updatedAt?: string | null;
-  createdAt?: string | null;
-}
-export interface CourriersSelect<T extends boolean = true> {
-  reservationSubject?: T;
-  reservationBody?: T;
-  kitSubject?: T;
-  kitBody?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
 export interface Navigation {
   id: number;
   creations?: string | null;
@@ -1103,6 +1323,160 @@ export interface Navigation {
   footerAccent?: string | null;
   footerContact?: string | null;
   footerSignature?: string | null;
+  instagram?: string | null;
+  facebook?: string | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * Textes reçus par les clients après un paiement. Les mots entre accolades sont remplacés à l’envoi.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "courriers".
+ */
+export interface Courrier {
+  id: number;
+  reservationSubject: string;
+  /**
+   * Mots disponibles : {{prenom}} {{nom}} {{atelier}} {{date}} {{participants}} {{paye}} {{solde}} {{pratiques}}
+   */
+  reservationBody: string;
+  kitSubject: string;
+  /**
+   * Mots disponibles : {{prenom}} {{nom}} {{kit}} {{quantite}} {{paye}}
+   */
+  kitBody: string;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "reglages-reservation".
+ */
+export interface ReglagesReservation {
+  id: number;
+  /**
+   * Le client règle la totalité par carte. La place n’est confirmée qu’après le paiement Stripe.
+   */
+  onlineFullEnabled?: boolean | null;
+  /**
+   * Laisser décoché. Les anciennes réservations avec acompte restent intactes. Cocher seulement pour reproposer un acompte aux nouvelles réservations.
+   */
+  depositEnabled?: boolean | null;
+  /**
+   * Laisser décoché tant que ce n’est pas validé. Une place ainsi réservée est décomptée tout de suite. L’encaissement se confirme ensuite sur la réservation.
+   */
+  onSiteEnabled?: boolean | null;
+  /**
+   * L’heure affichée est le début de l’atelier moins ce délai, en heure française. 15 minutes : un atelier à 14:00 demande d’arriver à 13:45.
+   */
+  arrivalLeadMinutes?: number | null;
+  /**
+   * Affiché sur les fiches, avant le paiement, et dans les confirmations. L’heure calculée s’ajoute à part.
+   */
+  arrivalNotice?: string | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "page-cours".
+ */
+export interface PageCours {
+  id: number;
+  /**
+   * Laisser décoché tant que le texte n’est pas prêt. Aucun tarif n’est affiché.
+   */
+  published?: boolean | null;
+  title?: string | null;
+  /**
+   * Facultatif. Le bloc disparaît s’il est vide.
+   */
+  subtitle?: string | null;
+  /**
+   * Court texte sous le titre. Pas de tarif.
+   */
+  description?: string | null;
+  /**
+   * À gauche du titre. Vide : le flyer rose reste affiché. Pour le remplacer, choisissez une photo ici. Le bouton Recadrer est juste en dessous.
+   */
+  photo?: (number | null) | Media;
+  photoX?: number | null;
+  photoY?: number | null;
+  photoZoom?: number | null;
+  /**
+   * Prochaine session du trimestre. Vide : elle n’apparaît pas.
+   */
+  sessionOne?: string | null;
+  sessionTwo?: string | null;
+  sessionThree?: string | null;
+  /**
+   * Texte à gauche, sous « À votre rythme ». Pas de tarif.
+   */
+  presentation?: string | null;
+  /**
+   * Facultative. MP4, 30 Mo maximum. Si elle est choisie, elle s’affiche à droite du texte. Laissez vide pour utiliser la photo, ou pour ne rien afficher.
+   */
+  video?: (number | null) | Media;
+  /**
+   * À la place de la vidéo. Si une vidéo est choisie, c’est la vidéo qui s’affiche. Le bouton Recadrer est juste en dessous.
+   */
+  asidePhoto?: (number | null) | Media;
+  asidePhotoX?: number | null;
+  asidePhotoY?: number | null;
+  asidePhotoZoom?: number | null;
+  /**
+   * Facultative. Aucune image n’est affichée si la galerie est vide.
+   */
+  gallery?: (number | Media)[] | null;
+  /**
+   * Sous la liste, à gauche. Laisser vide pour ne pas l’afficher.
+   */
+  practicalInfo?: string | null;
+  prices?: string | null;
+  schedule?: string | null;
+  registration?: string | null;
+  actionLabel?: string | null;
+  actionHref?: string | null;
+  seoTitle?: string | null;
+  /**
+   * Facultative. Le site reste en noindex tant que le lancement public n’est pas validé.
+   */
+  seoDescription?: string | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "gift-shop".
+ */
+export interface GiftShop {
+  id: number;
+  /**
+   * Laisser décoché. Aucun lien ni aucun achat tant que ce n’est pas validé.
+   */
+  enabled?: boolean | null;
+  /**
+   * Décoché par défaut. L’encart n’apparaît que si la vente est aussi ouverte.
+   */
+  homeHighlight?: boolean | null;
+  /**
+   * Liste vide tant qu’aucun tarif n’est validé. Chaque ligne est un montant en euros.
+   */
+  amounts?:
+    | {
+        cents: number;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Texte affiché sur la carte. Laisser vide tant que la durée n’est pas décidée.
+   */
+  validity?: string | null;
+  /**
+   * Texte du site. Aucun tarif ici.
+   */
+  howToUse?: string | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -1115,15 +1489,28 @@ export interface PageAccueilSelect<T extends boolean = true> {
   heroAccent?: T;
   heroLink?: T;
   heroPhotos?: T;
+  heroPhotosFrames?: T;
   introVideo?: T;
   introPoster?: T;
+  introPosterX?: T;
+  introPosterY?: T;
+  introPosterZoom?: T;
   hideIntro?: T;
   creationsCard?: T;
   creationsCardPhoto?: T;
+  creationsCardPhotoX?: T;
+  creationsCardPhotoY?: T;
+  creationsCardPhotoZoom?: T;
   workshopsCard?: T;
   workshopsCardPhoto?: T;
+  workshopsCardPhotoX?: T;
+  workshopsCardPhotoY?: T;
+  workshopsCardPhotoZoom?: T;
   kidsCard?: T;
   kidsCardPhoto?: T;
+  kidsCardPhotoX?: T;
+  kidsCardPhotoY?: T;
+  kidsCardPhotoZoom?: T;
   ribbon?: T;
   universeEyebrow?: T;
   universeTitle?: T;
@@ -1131,9 +1518,11 @@ export interface PageAccueilSelect<T extends boolean = true> {
   creationsEyebrow?: T;
   creationsTitle?: T;
   creationsPhotos?: T;
+  creationsPhotosFrames?: T;
   workshopsEyebrow?: T;
   workshopsTitle?: T;
   workshopsPhotos?: T;
+  workshopsPhotosFrames?: T;
   catalogueEyebrow?: T;
   catalogueTitle?: T;
   catalogueAccent?: T;
@@ -1148,6 +1537,7 @@ export interface PageAccueilSelect<T extends boolean = true> {
   studioText?: T;
   studioLink?: T;
   studioPhotos?: T;
+  studioPhotosFrames?: T;
   contactTitle?: T;
   contactText?: T;
   extraSections?:
@@ -1156,6 +1546,9 @@ export interface PageAccueilSelect<T extends boolean = true> {
         title?: T;
         text?: T;
         photo?: T;
+        photoX?: T;
+        photoY?: T;
+        photoZoom?: T;
         id?: T;
       };
   updatedAt?: T;
@@ -1172,6 +1565,9 @@ export interface PageAteliersSelect<T extends boolean = true> {
   accent?: T;
   introduction?: T;
   photo?: T;
+  photoX?: T;
+  photoY?: T;
+  photoZoom?: T;
   listEyebrow?: T;
   listTitle?: T;
   listAccent?: T;
@@ -1201,6 +1597,9 @@ export interface PageAteliersSelect<T extends boolean = true> {
         title?: T;
         text?: T;
         photo?: T;
+        photoX?: T;
+        photoY?: T;
+        photoZoom?: T;
         id?: T;
       };
   updatedAt?: T;
@@ -1221,6 +1620,9 @@ export interface PageCreationsSelect<T extends boolean = true> {
         title?: T;
         text?: T;
         photo?: T;
+        photoX?: T;
+        photoY?: T;
+        photoZoom?: T;
         id?: T;
       };
   updatedAt?: T;
@@ -1243,6 +1645,57 @@ export interface PageBoutiqueSelect<T extends boolean = true> {
         title?: T;
         text?: T;
         photo?: T;
+        photoX?: T;
+        photoY?: T;
+        photoZoom?: T;
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "page-privatisation_select".
+ */
+export interface PagePrivatisationSelect<T extends boolean = true> {
+  eyebrow?: T;
+  title?: T;
+  introduction?: T;
+  anniversaireTitle?: T;
+  anniversaireText?: T;
+  anniversairePhoto?: T;
+  anniversairePhotoX?: T;
+  anniversairePhotoY?: T;
+  anniversairePhotoZoom?: T;
+  teamTitle?: T;
+  teamText?: T;
+  teamPhoto?: T;
+  teamPhotoX?: T;
+  teamPhotoY?: T;
+  teamPhotoZoom?: T;
+  evenementTitle?: T;
+  evenementText?: T;
+  evenementPhoto?: T;
+  evenementPhotoX?: T;
+  evenementPhotoY?: T;
+  evenementPhotoZoom?: T;
+  evjfTitle?: T;
+  evjfText?: T;
+  evjfPhoto?: T;
+  evjfPhotoX?: T;
+  evjfPhotoY?: T;
+  evjfPhotoZoom?: T;
+  formTitle?: T;
+  extraSections?:
+    | T
+    | {
+        title?: T;
+        text?: T;
+        photo?: T;
+        photoX?: T;
+        photoY?: T;
+        photoZoom?: T;
         id?: T;
       };
   updatedAt?: T;
@@ -1253,28 +1706,6 @@ export interface PageBoutiqueSelect<T extends boolean = true> {
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "page-contact_select".
  */
-export interface PagePrivatisationSelect<T extends boolean = true> {
-  eyebrow?: T;
-  title?: T;
-  introduction?: T;
-  anniversaireTitle?: T;
-  anniversaireText?: T;
-  anniversairePhoto?: T;
-  teamTitle?: T;
-  teamText?: T;
-  teamPhoto?: T;
-  evenementTitle?: T;
-  evenementText?: T;
-  evenementPhoto?: T;
-  evjfTitle?: T;
-  evjfText?: T;
-  evjfPhoto?: T;
-  formTitle?: T;
-  extraSections?: T | { title?: T; text?: T; photo?: T; id?: T };
-  updatedAt?: T;
-  createdAt?: T;
-  globalType?: T;
-}
 export interface PageContactSelect<T extends boolean = true> {
   eyebrow?: T;
   title?: T;
@@ -1282,6 +1713,9 @@ export interface PageContactSelect<T extends boolean = true> {
   introduction?: T;
   formTitle?: T;
   photo?: T;
+  photoX?: T;
+  photoY?: T;
+  photoZoom?: T;
   caption?: T;
   extraSections?:
     | T
@@ -1289,6 +1723,9 @@ export interface PageContactSelect<T extends boolean = true> {
         title?: T;
         text?: T;
         photo?: T;
+        photoX?: T;
+        photoY?: T;
+        photoZoom?: T;
         id?: T;
       };
   updatedAt?: T;
@@ -1309,6 +1746,89 @@ export interface NavigationSelect<T extends boolean = true> {
   footerAccent?: T;
   footerContact?: T;
   footerSignature?: T;
+  instagram?: T;
+  facebook?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "courriers_select".
+ */
+export interface CourriersSelect<T extends boolean = true> {
+  reservationSubject?: T;
+  reservationBody?: T;
+  kitSubject?: T;
+  kitBody?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "reglages-reservation_select".
+ */
+export interface ReglagesReservationSelect<T extends boolean = true> {
+  onlineFullEnabled?: T;
+  depositEnabled?: T;
+  onSiteEnabled?: T;
+  arrivalLeadMinutes?: T;
+  arrivalNotice?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "page-cours_select".
+ */
+export interface PageCoursSelect<T extends boolean = true> {
+  published?: T;
+  title?: T;
+  subtitle?: T;
+  description?: T;
+  photo?: T;
+  photoX?: T;
+  photoY?: T;
+  photoZoom?: T;
+  sessionOne?: T;
+  sessionTwo?: T;
+  sessionThree?: T;
+  presentation?: T;
+  video?: T;
+  asidePhoto?: T;
+  asidePhotoX?: T;
+  asidePhotoY?: T;
+  asidePhotoZoom?: T;
+  gallery?: T;
+  practicalInfo?: T;
+  prices?: T;
+  schedule?: T;
+  registration?: T;
+  actionLabel?: T;
+  actionHref?: T;
+  seoTitle?: T;
+  seoDescription?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "gift-shop_select".
+ */
+export interface GiftShopSelect<T extends boolean = true> {
+  enabled?: T;
+  homeHighlight?: T;
+  amounts?:
+    | T
+    | {
+        cents?: T;
+        id?: T;
+      };
+  validity?: T;
+  howToUse?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

@@ -1,6 +1,11 @@
 # UNICA — Suivi du projet
 Mis à jour le 16 décembre 2026. Lire et mettre à jour ce fichier à chaque intervention. Ne cocher qu'après vérification.
 
+## Intégration finale — 16 décembre
+- [ ] Branche `release/final` depuis `origin/main` (`9ca085a`). Ordre : encaissement manuel (`2ca5da2`, `1baedc5`), visuel cadeaux (`9ea195e`), fermer une séance (`050521c`), QA (`b815e5f`). Conflits seulement dans `TODO.md` et scripts `verify` de `package.json` : les deux côtés sont gardés. Le type généré `PageCour` est renommé `PageCours` pour que la page Cours compile, sans retirer le statut `partial`.
+- [ ] Acompte et paiement sur place non rouverts. Paiement intégral en ligne non fermé. `enabled` des cartes non passé à vrai. Aucun `noindex` ajouté au site public.
+- [ ] Migration nouvelle : `20261216_110000_partial_payment_status` ajoute seulement la valeur d’énumération `partial`. Aucun UPDATE des séances 19, 23, 25, 26, 35 ni des réservations 20 et 26.
+
 ## Encaissement manuel — 16 décembre
 - [x] Branche `feat/encaissement-manuel` depuis `9ca085a`, worktree isolé. Correctif `e135f3c` repris seul (codes carte 28 signes, codes déjà émis d’au moins 8 signes toujours débitables, aucun code régénéré). Pas de déploiement, pas d’écriture production.
 - [x] « Déjà encaissé » avec un montant met la fiche en payé si le solde est nul, en partiel s’il reste un solde. L’acompte et le paiement sur place public ne sont pas rouverts. Le paiement intégral en ligne n’est pas fermé. Vérifié sur `unica_mosaic_local` (5433), Stripe simulé, sans e-mail : intégral 70 €, partiel 30 €, bon 20 €, carte manuelle, code déjà émis de 8 signes ou plus, carte en ligne, bon + carte, solde restant, pas de double comptage. Réglages de paiement inchangés.

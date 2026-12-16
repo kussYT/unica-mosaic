@@ -117,7 +117,7 @@ export interface Config {
     navigation: Navigation;
     courriers: Courrier;
     'reglages-reservation': ReglagesReservation;
-    'page-cours': PageCour;
+    'page-cours': PageCours;
     'gift-shop': GiftShop;
   };
   globalsSelect: {
@@ -1384,7 +1384,7 @@ export interface ReglagesReservation {
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "page-cours".
  */
-export interface PageCour {
+export interface PageCours {
   id: number;
   /**
    * Laisser décoché tant que le texte n’est pas prêt. Aucun tarif n’est affiché.
@@ -1476,11 +1476,11 @@ export interface GiftShop {
       }[]
     | null;
   /**
-   * 12 mois au départ. Marie peut changer ce nombre. 0 ou vide : pas de date d’expiration.
+   * 12 mois au départ. Marie peut changer ce nombre. 0 ou vide : la carte créée ensuite n’a pas de date d’expiration. Les cartes déjà émises ne sont pas réécrites.
    */
   validityMonths?: number | null;
   /**
-   * Texte affiché sur le site. Laisser vide tant que la durée n’est pas décidée.
+   * Texte affiché sur le site. La durée en mois est le champ au-dessus.
    */
   validity?: string | null;
   /**

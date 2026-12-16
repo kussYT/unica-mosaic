@@ -2,14 +2,18 @@
  * PDF officiel et envoi réel. Le code de la carte n’est pas régénéré.
  * Un envoi n’est marqué réussi qu’avec l’identifiant renvoyé par le service d’e-mail.
  */
-import { getPayload } from 'payload'
+import { getPayload, type Payload } from 'payload'
 
-import config from '@payload-config'
 import { giftCardMailAlreadySent, recordGiftCardDelivery } from '@/lib/gift-cards'
 import { sendGiftCardEmails, type GiftCardMailCard } from '@/lib/gift-card-mail'
 import { buildGiftCardPdf, giftCardExpiryLabel, giftCardOfferLabel } from '@/lib/gift-card-pdf'
 
 export class GiftCardDeliveryError extends Error {}
+
+async function openPayload() {
+  const { default: config } = await import('@payload-config')
+  return getPayload({ config })
+}
 
 export type GiftCardPdfSource = {
   id: number | string
@@ -32,7 +36,7 @@ type StoredCard = GiftCardPdfSource & {
 }
 
 async function loadCard(id: number | string): Promise<StoredCard | null> {
-  const payload = await getPayload({ config })
+  const payload = await openPayload()
   const doc = await payload.findByID({
     collection: 'gift-cards' as 'reservations',
     id: id as number,
@@ -90,7 +94,7 @@ export async function giftCardPdfBytes(card: GiftCardPdfSource): Promise<Uint8Ar
 
 /** Après paiement : PDF officiel et courriers déjà prévus. Un envoi déjà marqué n’est pas refait. */
 export async function notifyPurchasedGiftCard(
-  payload: { findByID: (args: Record<string, unknown>) => Promise<unknown> },
+  payload: Payload,
   cardId: number | string,
   send: typeof sendGiftCardEmails = sendGiftCardEmails,
 ) {
@@ -101,7 +105,7 @@ export async function notifyPurchasedGiftCard(
     overrideAccess: true,
   }).catch(() => null)
   if (!doc || typeof doc !== 'object') return { missing: true as const }
-  const row = doc as Record<string, unknown>
+  const row = doc as unknown as Record<string, unknown>
   if (giftCardMailAlreadySent(row.deliveries)) return { duplicate: true as const, cardId }
   const code = typeof row.code === 'string' ? row.code : ''
   const theme = row.theme === 'adults' ? 'adults' : 'kids'
@@ -151,7 +155,7 @@ export async function notifyPurchasedGiftCard(
 }
 
 export async function resendGiftCardPdf(card: GiftCardPdfSource): Promise<{ sent: boolean; reason: string }> {
-  const payload = await getPayload({ config })
+  const payload = await openPayload()
   const stored = await loadCard(card.id).catch(() => null)
   const code = stored?.code || card.code
   if (code !== card.code) {

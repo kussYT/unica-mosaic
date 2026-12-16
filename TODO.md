@@ -1,5 +1,13 @@
 # UNICA — Suivi du projet
-Mis à jour le 15 décembre 2026. Lire et mettre à jour ce fichier à chaque intervention. Ne cocher qu'après vérification.
+Mis à jour le 16 décembre 2026. Lire et mettre à jour ce fichier à chaque intervention. Ne cocher qu'après vérification.
+
+## Déploiement du 16 décembre
+- [x] `main` et le VPS sont sur `13aa3f7`. Sauvegarde `C:\Users\mariu\AndroidStudioProjects\unica-backups\unica-mosaic-20261216T091847Z.dump`, empreinte `bb303ba0b5908190114942a7eb72e1a6166e59d29409c805bced27f2117b2572`, 230 512 octets, retirée de `/tmp`. Retour arrière : ce dump, puis `git checkout 217a6ee`, rebuild, redémarrage, sans migration inverse.
+- [x] Migrations appliquées : cartes cadeaux, encart, lien de réservation, consigne d’arrivée. Garde de paiement déjà en place, non rejouée. Vente des cartes décochée, aucun montant, table `gift_cards` vide. La page publique répond 404.
+- [x] Réservation 26 inchangée (retenue, à vérifier, 0 €). Réservation 28 inchangée (confirmée, 6 000 / 0, courriers du 14 décembre). Cinq séances 19, 23, 25, 26 et 35 toujours fermées à la main. Aucun e-mail Resend au redémarrage.
+- [x] Webhook Kits : l’événement `evt_1UmZS4KReb5uY4GDjGwBdTwk` a répondu 200, ignoré (pas une commande de kit), une seule ligne dans `product_webhook_events`. `orders` reste vide.
+- [x] Paiement intégral en ligne rouvert. Acompte et paiement sur place restent fermés. `RESERVATION_REVIEW_NOTIFY` non activée.
+- [x] Pages publiques 200 (accueil, ateliers, cours, créations, privatisation, boutique, contact). Réservation de la séance 33 : arrivée 18:15, 60 €, bouton de paiement. Cartes ateliers en 390 px : 350 × 158, photo 147 px à gauche. Menu sans « Cartes cadeaux ».
 
 ## Cartes ateliers mobile et aperçu cadeaux — 16 décembre
 - [x] Cartes ateliers : une par ligne, horizontale, seulement sous 760 px (158 px, visuel 42 %). Bureau inchangé : 4 colonnes, photo 280 px, `src/styles/global.css` non modifié. Emplacements cartes cadeaux (menu, accueil après les ateliers, encadré ateliers, pied) seulement si `enabled` ou aperçu local `?cadeaux=1`. Défaut du flag toujours faux. Page sans montant : message sans prix inventé. Pas de déploiement, pas d’écriture VPS, pas de paiement réel. Captures : `docs/preview/cadeaux/`.
@@ -8,7 +16,7 @@ Mis à jour le 15 décembre 2026. Lire et mettre à jour ce fichier à chaque in
 - [x] Branche `integrate/suite` depuis `origin/main` (`217a6ee`), worktree dédié. `sprint/cartes-cadeaux` (`d0caf3e`) et `feat/arrivee-15-min` (`20546e2`) sont mergés sans réécriture. Les correctifs de `0d59524` et `e71fcaf` restent dans l’historique de `main`. Pas de merge dans `main`. Pas de push forcé. Aucun accès en écriture au VPS, aucun déploiement, aucun webhook réactivé, aucun e-mail à un client ni à Marie, aucun appel Stripe live.
 - [x] Conflits gardés des deux côtés : migrations du 11 et 12 décembre et garde de paiement `20261215_170000` ; cartes cadeaux (PDF, e-mails, admin, code en caisse débité seulement à la confirmation) ; consigne d’arrivée. La case « Vente ouverte » reste décochée par défaut. Le paiement intégral en ligne n’est pas réouvert dans le code : la case Payload reste celle déjà servie.
 - [x] Fonds PDF officiels (Kids et Adultes) ajoutés : ils étaient hors Git, le build ne pouvait pas composer les cartes. Build `web` réussi. `verify:webhook-slash`, `verify:gift-cards`, `verify:manual-confirmation`, `verify:mail-resend`, `verify:seat-guard`, `verify:historical-webhooks` et `verify:kit-order` réussis sur `unica_mosaic_local`. Stripe et Resend simulés. La fixture 26 reste retenue, « à vérifier », 0 €, sans e-mail. Les cinq séances 19, 23, 25, 26 et 35 ne sont pas dans cette base locale ; aucune base de production modifiée.
-- [ ] Déploiement, réactivation des webhooks et réouverture des paiements en ligne : seulement après validation. Prix et durée de validité des cartes : à valider par Marius. Vente toujours fermée.
+- [x] Déployé le 16 décembre, voir la section du haut. Prix et durée de validité des cartes : toujours à valider par Marius. Vente toujours fermée.
 
 ## Intégration réservations et paiement — 15 décembre
 - [x] Branche `integrate/reservations-paiement` ouverte depuis `origin/main` (`e71fcaf`), worktree dédié. `e71fcaf` (mails manuels, bonjour prénom, un seul envoi, bon cadeau) est conservé. Les correctifs de places et de webhooks de `1377e9d` et `72430ac` sont repris. Le commit `bf6ea65`, qui retire ces mails, n’est pas repris. Pas de merge dans `main`. Pas de déploiement. Aucune réservation de production modifiée, aucun e-mail, aucun remboursement, aucun appel Stripe live.

@@ -33,14 +33,12 @@ export default async function GiftCardsPage() {
       <p className="eyebrow"><span className="gift-tile" aria-hidden="true" />Cartes cadeaux</p>
       <h1>Offrez un moment de créativité.</h1>
       <p className="gift-lead">
-        Le visuel Kids ou Adultes, puis un atelier du catalogue ou un montant libre. L’achat n’occupe aucune place. Le mot voyage avec l’e-mail, pas sur la carte. Rien n’est encaissé avant la confirmation du paiement.
+        Le visuel Kids ou Adultes, puis un atelier au prix du catalogue ou un montant libre. Le mot voyage avec l’e-mail, pas sur la carte. Rien n’est encaissé avant la confirmation du paiement.
       </p>
       <GiftCardShop
-        amountsCents={shop.amountsCents}
         minimumCents={shop.minimumCents}
         workshops={workshops}
         validity={shop.validity}
-        validityMonths={shop.validityMonths}
         howToUse={shop.howToUse}
       />
     </article>

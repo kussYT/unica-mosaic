@@ -15,7 +15,10 @@
 .gift-themes span{font-size:13px;font-weight:600;padding:0 6px 4px}
 .gift-shop fieldset{border:0;padding:0;margin:0;display:grid;gap:8px}
 .gift-shop legend{font-family:var(--serif);font-size:26px;margin-bottom:2px}
-.gift-options{display:grid;gap:8px}
+.gift-options,.gift-amounts{display:grid;gap:8px}
+.gift-amounts{grid-template-columns:repeat(4,minmax(0,1fr))}
+.gift-amounts button{min-height:44px;border:1px solid rgba(89,0,61,.12);border-radius:16px;background:#fffaf7;color:var(--plum);font-weight:600}
+.gift-amounts button.is-selected{border-color:#59003d;background:#f6d3e4}
 .gift-options label,.gift-radio{display:flex;align-items:center;gap:12px;min-height:44px;padding:10px 12px;border:1px solid rgba(89,0,61,.12);border-radius:16px;background:#fffaf7;font-weight:600}
 .gift-options strong{margin-left:auto}
 .gift-shop label{display:grid;gap:6px}
@@ -47,6 +50,8 @@
 .gift-atelier-note p{margin:0;font-family:var(--serif);font-size:clamp(22px,2.4vw,28px);line-height:1.15;letter-spacing:-.03em}
 @media(max-width:760px){
   .gift-themes{grid-template-columns:1fr}
+  .gift-amounts{grid-template-columns:1fr 1fr}
+  .gift-shop{max-width:none}
   .gift-page h1{font-size:38px}
   .gift-actions .button{width:100%}
   .gift-home{padding-block:4px 48px}

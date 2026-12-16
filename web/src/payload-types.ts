@@ -117,7 +117,7 @@ export interface Config {
     navigation: Navigation;
     courriers: Courrier;
     'reglages-reservation': ReglagesReservation;
-    'page-cours': PageCours;
+    'page-cours': PageCour;
     'gift-shop': GiftShop;
   };
   globalsSelect: {
@@ -1384,7 +1384,7 @@ export interface ReglagesReservation {
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "page-cours".
  */
-export interface PageCours {
+export interface PageCour {
   id: number;
   /**
    * Laisser décoché tant que le texte n’est pas prêt. Aucun tarif n’est affiché.

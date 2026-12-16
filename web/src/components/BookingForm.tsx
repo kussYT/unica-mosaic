@@ -273,7 +273,7 @@ export function BookingForm({
         </label>
         {!payingOnSite && <div className="booking-grid">
           <label>
-            Code cadeau
+            Code carte cadeau <span className="gift-optional">facultatif</span>
             <input
               name="giftCardCode"
               autoComplete="off"
@@ -286,9 +286,9 @@ export function BookingForm({
             />
           </label>
           <button
-            className="button"
+            className="text-link"
             type="button"
-            disabled={giftPending || !giftCode.trim() || !validQuantity}
+            disabled={giftPending || pending || !giftCode.trim() || !validQuantity}
             onClick={async () => {
               setError(null)
               setGiftPending(true)

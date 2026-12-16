@@ -42,6 +42,10 @@ export const DEFAULT_GIFT_MINIMUM_CENTS = 2000
 /** Raccourcis affichés. Ils ne limitent pas la saisie libre. */
 export const DEFAULT_GIFT_SHORTCUTS_CENTS = [3000, 5000, 7500, 10000]
 
+/** Alias utilisés par la page d’achat. */
+export const GIFT_MINIMUM_CENTS = DEFAULT_GIFT_MINIMUM_CENTS
+export const GIFT_AMOUNT_SHORTCUTS_CENTS = DEFAULT_GIFT_SHORTCUTS_CENTS
+
 const verifyBuckets = new Map<string, { start: number; count: number }>()
 
 type QueryResult = { rows: Array<Record<string, unknown>>; rowCount?: number | null }

@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation'
 import { getPayload } from 'payload'
 
 import config from '@payload-config'
-import { getArrivalCopy } from '@/lib/arrival'
+import { arrivalNoticeForWorkshop, getArrivalCopy } from '@/lib/arrival'
 import { canBookSession, reservationLink } from '@/components/ActivityCard'
 import { SessionPicker } from '@/components/SessionPicker'
 import { ArrowLeft, ArrowNorthEast } from '@/components/Icons'
@@ -151,7 +151,7 @@ export default async function WorkshopPage({ params }: Args) {
       )}
       <SessionPicker
         sessions={sessions}
-        arrivalNotice={arrival.notice}
+        arrivalNotice={arrivalNoticeForWorkshop(arrival.notice, workshop.name)}
         arrivalLeadMinutes={arrival.leadMinutes}
       />
       <section className="section wrap other-workshops">

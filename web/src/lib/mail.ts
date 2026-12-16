@@ -1,4 +1,4 @@
-import { arrivalClock, defaultArrivalCopy } from '@/lib/arrival'
+import { arrivalClock, arrivalNoticeForWorkshop, defaultArrivalCopy } from '@/lib/arrival'
 import { loadSocialLinks, unicaMailHtml, type MailRow } from '@/lib/mail-html'
 
 export type MailResult = { sent: boolean; reason?: string; skipped?: boolean; status?: number; id?: string }
@@ -113,7 +113,7 @@ export async function sendBookingEmails(
     : 'Nouvelle réservation d’atelier.'
 
   const leadMinutes = args.arrivalLeadMinutes ?? defaultArrivalCopy.leadMinutes
-  const notice = (args.arrivalNotice ?? defaultArrivalCopy.notice).trim()
+  const notice = arrivalNoticeForWorkshop(args.arrivalNotice ?? defaultArrivalCopy.notice, args.workshopTitle)
   const clock = args.startsAt ? arrivalClock(args.startsAt, leadMinutes) : ''
   const facts = bookingFacts(args, clock)
   const rows = bookingRows(args, clock)

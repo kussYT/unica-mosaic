@@ -10,7 +10,7 @@ import { BookingUnavailableError, loadBookableSession } from '@/lib/booking'
 import { offersDeposit } from '@/lib/booking-pricing'
 import { formatSessionWhen } from '@/lib/catalogue'
 import { pageMeta } from '@/lib/meta'
-import { getArrivalCopy } from '@/lib/arrival'
+import { arrivalNoticeForWorkshop, getArrivalCopy } from '@/lib/arrival'
 import { getPaymentSettings } from '@/lib/payment-settings'
 import { stripeCheckoutConfigured } from '@/lib/stripe'
 import '@/styles/booking.css'
@@ -60,7 +60,7 @@ export default async function ReservePage({ searchParams }: Args) {
             depositEnabled={settings.depositEnabled}
             onSiteEnabled={settings.onSiteEnabled}
             onlineFullEnabled={settings.onlineFullEnabled}
-            arrivalNotice={arrival.notice}
+            arrivalNotice={arrivalNoticeForWorkshop(arrival.notice, session.workshopTitle)}
             arrivalLeadMinutes={arrival.leadMinutes}
             session={{
               sessionId: String(session.sessionId),

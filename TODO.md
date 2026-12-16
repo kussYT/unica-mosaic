@@ -1,6 +1,9 @@
 # UNICA — Suivi du projet
 Mis à jour le 16 décembre 2026. Lire et mettre à jour ce fichier à chaque intervention. Ne cocher qu'après vérification.
 
+## Consigne Recolle-toi meuf — 16 décembre, après-midi
+- [ ] Branche `feat/meufs-recolle-2` depuis `origin/main`. Pour un titre qui contient « Recolle-toi meuf », la consigne d’arrivée remplace seulement « les artistes » par « les meufs ». Les autres ateliers gardent « les artistes ». Le délai ne change pas. Fiche, récapitulatif, confirmations en ligne et manuelles. Vente des cartes laissée fermée. Pas d’e-mail réel.
+
 ## Intégration finale — 16 décembre
 - [x] Branche `release/final` depuis `origin/main` (`9ca085a`), mergée dans `main` (`dbdf80a`). Ordre : encaissement manuel (`2ca5da2`, `1baedc5`), visuel cadeaux (`9ea195e`), fermer une séance (`050521c`), QA (`b815e5f`). Conflits seulement dans `TODO.md` : les deux côtés sont gardés. Le type généré `PageCour` est renommé `PageCours`, la carte d’import admin reprend les composants déjà en place et « Fermer la séance ».
 - [x] `npm run verify`, les sept `verify:*`, `verify:encaissement-manuel` et `verify:fermer-seance` : exit 0 sur `unica_mosaic_local`. Stripe et Resend simulés. Build `web` réussi. Acompte et paiement sur place non rouverts. Paiement intégral non fermé. `enabled` des cartes non passé à vrai. Aucun `noindex` ajouté.

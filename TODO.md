@@ -1,6 +1,11 @@
 # UNICA — Suivi du projet
 Mis à jour le 16 décembre 2026. Lire et mettre à jour ce fichier à chaque intervention. Ne cocher qu'après vérification.
 
+## QA locale — branche qa/verify
+- [x] Worktree `unica-worktrees/qa-verify` depuis `origin/main` (`9ca085a`). Aucun déploiement, aucun merge dans `main`.
+- [x] `npm run verify` passe sur `127.0.0.1:3000` et `unica_mosaic_local`. Noindex exigé seulement si `VERIFY_EXPECT_NOINDEX=1` (local ou préproduction). Le HTML publié ne doit pas le contenir. Galerie : `npm run seed:realisations` (11 photos historiques, base locale). Phrase de fiche alignée sur le texte actuel, l’ancienne phrase Stripe reste interdite. Compte admin local hors Git (`web/.env`, puis `npm run seed:admin`).
+- [x] Catalogue, réservations, Stripe simulé (pas de clé `sk_test_`, aucun appel réseau annoncé), admin, puis les sept `verify:*` : exit 0. Resend simulé.
+
 ## Déploiement du 16 décembre
 - [x] `main` et le VPS sont sur `13aa3f7`. Sauvegarde `C:\Users\mariu\AndroidStudioProjects\unica-backups\unica-mosaic-20261216T091847Z.dump`, empreinte `bb303ba0b5908190114942a7eb72e1a6166e59d29409c805bced27f2117b2572`, 230 512 octets, retirée de `/tmp`. Retour arrière : ce dump, puis `git checkout 217a6ee`, rebuild, redémarrage, sans migration inverse.
 - [x] Migrations appliquées : cartes cadeaux, encart, lien de réservation, consigne d’arrivée. Garde de paiement déjà en place, non rejouée. Vente des cartes décochée, aucun montant, table `gift_cards` vide. La page publique répond 404.

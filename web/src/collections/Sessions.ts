@@ -7,14 +7,23 @@ import type {
 
 import { publishedOrStaff } from '../access/published'
 import { isAdmin, isStaff } from '../access/roles'
-import { getRemainingSeats, syncSessionAvailability } from '../lib/availability'
+import { getOccupiedSeats, getRemainingSeats, syncSessionAvailability } from '../lib/availability'
 
 const isConfirmedCapacity = (value: unknown): value is number =>
   typeof value === 'number' && Number.isInteger(value) && value >= 1
 
-const rememberManualFull: CollectionBeforeChangeHook = ({ data, originalDoc, context }) => {
+const rememberManualFull: CollectionBeforeChangeHook = async ({ data, originalDoc, context, req }) => {
   if (!data || context?.availabilitySync) return data
   const stateChanged = data.state !== undefined && data.state !== originalDoc?.state
+  if (stateChanged && data.state === 'scheduled' && originalDoc?.manualFull === true && originalDoc.id != null) {
+    const capacity = data.capacity !== undefined ? data.capacity : originalDoc.capacity
+    if (typeof capacity === 'number') {
+      const occupied = await getOccupiedSeats(req.payload, originalDoc.id)
+      if (occupied >= capacity) {
+        throw new Error('Il ne reste plus de place. La séance ne peut pas être rouverte.')
+      }
+    }
+  }
   if (stateChanged && (data.state === 'scheduled' || data.state === 'cancelled')) {
     data.manualFull = false
     return data
@@ -172,25 +181,37 @@ export const Sessions: CollectionConfig = {
     },
     { name: 'place', label: 'Lieu', type: 'text' },
     {
+      name: 'closure',
+      type: 'ui',
+      admin: {
+        components: { Field: './components/admin/CloseSession#CloseSession' },
+      },
+    },
+    {
       name: 'state',
       label: 'État',
       type: 'select',
       required: true,
       defaultValue: 'scheduled',
       options: [
-        { label: 'Programmée', value: 'scheduled' },
+        { label: 'Ouverte', value: 'scheduled' },
         { label: 'Complète', value: 'full' },
         { label: 'Annulée', value: 'cancelled' },
       ],
+      admin: {
+        components: {
+          Field: './components/admin/CloseSession#SessionFlagKeeper',
+          Cell: './components/admin/CloseSession#ClosureCell',
+        },
+      },
     },
     {
       name: 'manualFull',
-      label: 'Complet décidé à la main',
+      label: 'Fermée à la main',
       type: 'checkbox',
       defaultValue: false,
       admin: {
-        position: 'sidebar',
-        description: 'Coché quand la date est marquée complète à la main. Elle reste fermée aux nouveaux paiements, même s’il reste des places.',
+        components: { Field: './components/admin/CloseSession#SessionFlagKeeper' },
       },
     },
   ],

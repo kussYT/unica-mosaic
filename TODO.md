@@ -1,6 +1,9 @@
 # UNICA — Suivi du projet
 Mis à jour le 16 décembre 2026. Lire et mettre à jour ce fichier à chaque intervention. Ne cocher qu'après vérification.
 
+## Fermer une séance — 16 décembre
+- [x] Branche `feat/fermer-seance` depuis `origin/main` (`9ca085a`). Bouton « Fermer la séance » sur la fiche de la date et dans le calendrier. Trois états : ouverte, complète (places prises), fermée à la main. Rouvrir seulement s’il reste de la place. Une place libérée ne rouvre pas une fermeture manuelle. Aucune migration, les séances déjà `manual_full` ne sont pas réécrites. Test local `verify:fermer-seance` sur `unica_mosaic_local` (5433) : fermer refuse une réservation, rouvrir si la place est libre, capacité tenue. Pas de déploiement.
+
 ## Déploiement du 16 décembre
 - [x] `main` et le VPS sont sur `13aa3f7`. Sauvegarde `C:\Users\mariu\AndroidStudioProjects\unica-backups\unica-mosaic-20261216T091847Z.dump`, empreinte `bb303ba0b5908190114942a7eb72e1a6166e59d29409c805bced27f2117b2572`, 230 512 octets, retirée de `/tmp`. Retour arrière : ce dump, puis `git checkout 217a6ee`, rebuild, redémarrage, sans migration inverse.
 - [x] Migrations appliquées : cartes cadeaux, encart, lien de réservation, consigne d’arrivée. Garde de paiement déjà en place, non rejouée. Vente des cartes décochée, aucun montant, table `gift_cards` vide. La page publique répond 404.

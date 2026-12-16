@@ -15,6 +15,7 @@ import { EurosCell as EurosCell_euro, EurosField as EurosField_euro, EurosReadOn
 import { ToneField as ToneField_swatch } from '../../../components/admin/ToneField'
 import { GiftCardListIntro as GiftCardListIntro_liste } from '../../../components/admin/GiftCardListIntro'
 import { GiftCardDocumentActions as GiftCardDocumentActions_pdf } from '../../../components/admin/GiftCardDocumentActions'
+import { CloseSession as CloseSession_fermer, ClosureCell as ClosureCell_fermer, SessionFlagKeeper as SessionFlagKeeper_fermer } from '../../../components/admin/CloseSession'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 
 /** @type import('payload').ImportMap */
@@ -36,6 +37,9 @@ export const importMap = {
   "./components/admin/ToneField#ToneField": ToneField_swatch,
   "./components/admin/GiftCardListIntro#GiftCardListIntro": GiftCardListIntro_liste,
   "./components/admin/GiftCardDocumentActions#GiftCardDocumentActions": GiftCardDocumentActions_pdf,
+  "./components/admin/CloseSession#CloseSession": CloseSession_fermer,
+  "./components/admin/CloseSession#ClosureCell": ClosureCell_fermer,
+  "./components/admin/CloseSession#SessionFlagKeeper": SessionFlagKeeper_fermer,
   "./components/admin/EurosField#EurosField": EurosField_euro,
   "./components/admin/EurosField#EurosCell": EurosCell_euro,
   "./components/admin/EurosField#EurosReadOnly": EurosReadOnly_euro,

@@ -384,6 +384,41 @@
   color: #59003d;
 }
 
+.closure {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+  margin: 0.35rem 0 0.85rem;
+}
+
+.closureStatus {
+  margin: 0;
+  font-weight: 700;
+}
+
+.closureNote {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.closure button {
+  min-height: 44px;
+  padding: 0.4rem 0.85rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--unica-admin-yellow, #ffe14d);
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.closure button:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
 .cancel {
   display: flex;
   flex-direction: column;

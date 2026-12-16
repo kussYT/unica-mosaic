@@ -21,17 +21,13 @@ import {
   planStaffCancellation,
 } from '@/lib/staff-registration-cancel'
 import type { Reservation, Session } from '@/payload-types'
+import { sessionClosure, sessionClosureLabel } from '@/lib/session-closure-label'
 import { WithEmoji } from '@/components/WithEmoji'
 
 import { CancelRegistration } from './CancelRegistration'
+import { CloseSessionControl } from './CloseSession'
 import { DayAdd } from './DayAdd'
 import styles from './registrants-calendar.module.css'
-
-const SESSION_STATE: Record<Session['state'], string> = {
-  scheduled: 'Programmée',
-  full: 'Complète',
-  cancelled: 'Annulée',
-}
 
 const toneClass: Record<PaymentTone, string> = {
   unpaid: styles.unpaid,
@@ -115,6 +111,7 @@ type ListedSession = {
   endsAt: string
   place: string | null
   state: Session['state']
+  manualFull: boolean
   capacity: number | null
   remainingSeats: number | null
   dayKey: string
@@ -228,6 +225,7 @@ export async function RegistrantsCalendar({ payload, searchParams, user, embedde
       endsAt: doc.endsAt,
       place,
       state: doc.state,
+      manualFull: doc.manualFull === true,
       capacity: wholeNumber(doc.capacity),
       remainingSeats: wholeNumber(doc.remainingSeats),
       dayKey: day.key,
@@ -368,12 +366,16 @@ export async function RegistrantsCalendar({ payload, searchParams, user, embedde
                   <span className={styles.sr}>{label}</span>
                 </span>
                 <ul className={styles.sessions}>
-                  {daySessions.map((session) => (
-                    <li key={session.id} className={session.state === 'cancelled' ? styles.cancelled : undefined}>
-                      {session.state === 'cancelled' ? 'Annulée · ' : ''}
-                      <WithEmoji text={session.title} className={styles.emoji} />
-                    </li>
-                  ))}
+                  {daySessions.map((session) => {
+                    const kind = sessionClosure(session)
+                    const mark = kind === 'manual' ? 'Fermée · ' : kind === 'automatic' ? 'Complète · ' : kind === 'cancelled' ? 'Annulée · ' : ''
+                    return (
+                      <li key={session.id} className={session.state === 'cancelled' ? styles.cancelled : undefined}>
+                        {mark}
+                        <WithEmoji text={session.title} className={styles.emoji} />
+                      </li>
+                    )
+                  })}
                   {dayEvents.map((event) => (
                     <li key={`event-${event.id}`}><WithEmoji text={event.title} className={styles.emoji} /></li>
                   ))}
@@ -401,6 +403,7 @@ export async function RegistrantsCalendar({ payload, searchParams, user, embedde
             {opened.map((session) => {
               const rows = people.get(session.id) ?? []
               const participants = rows.reduce((sum, row) => sum + (wholeNumber(row.participants) ?? 0), 0)
+              const kind = sessionClosure(session)
               return (
                 <article className={styles.session} key={session.id} aria-labelledby={`session-${session.id}`}>
                   <div className={styles.sessionTop}>
@@ -410,8 +413,9 @@ export async function RegistrantsCalendar({ payload, searchParams, user, embedde
                     </div>
                     <Link className={styles.fiche} href={`/admin/collections/sessions/${session.id}`}>Fiche de la date</Link>
                   </div>
+                  <CloseSessionControl sessionId={session.id} kind={kind} remainingSeats={session.remainingSeats} />
                   <p className={styles.chips}>
-                    <span>{SESSION_STATE[session.state] ?? 'État non reconnu'}</span>
+                    <span>{sessionClosureLabel[kind]}</span>
                     {session.place ? <span>{session.place}</span> : null}
                     {session.capacity != null ? <span>{placesMax(session.capacity)}</span> : null}
                     {session.remainingSeats != null && session.state !== 'cancelled' ? <span>{placesRestantes(session.remainingSeats)}</span> : null}

@@ -1,6 +1,11 @@
 # UNICA — Suivi du projet
 Mis à jour le 16 décembre 2026. Lire et mettre à jour ce fichier à chaque intervention. Ne cocher qu'après vérification.
 
+## Achat des cartes cadeaux — 16 décembre
+- [x] Branche `feat/gift-achat` depuis `origin/main` (`4c41658`, qui contient `dbdf80a`). Pas de déploiement, pas d’écriture production, pas de merge dans `main`. `enabled` reste faux. Pas de nouveau webhook : le dispatch `purpose: gift-card` de `/api/stripe/webhook` est réutilisé. Le paiement intégral des ateliers n’est pas fermé. Les réservations 20 et 26, les séances fermées, Stripe live et les remboursements ne sont pas touchés.
+- [x] Carte atelier : le prix est le tarif actuel lu en base, en centimes. Le montant envoyé par le navigateur est ignoré. L’achat ne retient aucune place. Montant libre : minimum réglable, défaut 2 000 centimes. Raccourcis 30, 50, 75 et 100 €, saisie libre au-dessus du minimum, refus serveur en dessous. Durée : champ `validityMonths` vide par défaut, libellé « Proposition : 12 mois, à valider ». Vide : pas de date d’expiration.
+- [x] `checkout.session.completed` payé : activation idempotente, code déjà unique de 28 signes (un code d’au moins 8 signes reste débitable), PDF et courriers existants une seule fois, fiche Payload. Test local simulé `verify:gift-cards`, sans Stripe live ni Resend.
+
 ## Intégration finale — 16 décembre
 - [x] Branche `release/final` depuis `origin/main` (`9ca085a`), mergée dans `main` (`dbdf80a`). Ordre : encaissement manuel (`2ca5da2`, `1baedc5`), visuel cadeaux (`9ea195e`), fermer une séance (`050521c`), QA (`b815e5f`). Conflits seulement dans `TODO.md` : les deux côtés sont gardés. Le type généré `PageCour` est renommé `PageCours`, la carte d’import admin reprend les composants déjà en place et « Fermer la séance ».
 - [x] `npm run verify`, les sept `verify:*`, `verify:encaissement-manuel` et `verify:fermer-seance` : exit 0 sur `unica_mosaic_local`. Stripe et Resend simulés. Build `web` réussi. Acompte et paiement sur place non rouverts. Paiement intégral non fermé. `enabled` des cartes non passé à vrai. Aucun `noindex` ajouté.

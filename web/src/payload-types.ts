@@ -462,6 +462,7 @@ export interface GiftCard {
    */
   balanceCents: number;
   buyerName?: string | null;
+  buyerEmail?: string | null;
   fromName?: string | null;
   recipientName?: string | null;
   deliveryEmail?: string | null;
@@ -932,6 +933,7 @@ export interface GiftCardsSelect<T extends boolean = true> {
   initialCents?: T;
   balanceCents?: T;
   buyerName?: T;
+  buyerEmail?: T;
   fromName?: T;
   recipientName?: T;
   deliveryEmail?: T;
@@ -1461,7 +1463,11 @@ export interface GiftShop {
    */
   homeHighlight?: boolean | null;
   /**
-   * Liste vide tant qu’aucun tarif n’est validé. Chaque ligne est un montant en euros.
+   * Défaut 20 €. Le serveur refuse toute saisie en dessous, même si le navigateur envoie un autre montant.
+   */
+  minimumCents?: number | null;
+  /**
+   * Raccourcis proposés : 30, 50, 75 et 100 €. La saisie libre reste possible à partir du minimum. Une liste vide réaffiche ces quatre raccourcis.
    */
   amounts?:
     | {
@@ -1470,7 +1476,11 @@ export interface GiftShop {
       }[]
     | null;
   /**
-   * Texte affiché sur la carte. Laisser vide tant que la durée n’est pas décidée.
+   * Proposition : 12 mois, à valider. Laisser vide : la carte n’a pas de date d’expiration.
+   */
+  validityMonths?: number | null;
+  /**
+   * Texte affiché sur le site. Laisser vide tant que la durée n’est pas décidée.
    */
   validity?: string | null;
   /**
@@ -1821,12 +1831,14 @@ export interface PageCoursSelect<T extends boolean = true> {
 export interface GiftShopSelect<T extends boolean = true> {
   enabled?: T;
   homeHighlight?: T;
+  minimumCents?: T;
   amounts?:
     | T
     | {
         cents?: T;
         id?: T;
       };
+  validityMonths?: T;
   validity?: T;
   howToUse?: T;
   updatedAt?: T;

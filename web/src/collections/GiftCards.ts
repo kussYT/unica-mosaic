@@ -308,6 +308,7 @@ export const GiftCards: CollectionConfig = {
       type: 'row',
       fields: [
         { name: 'buyerName', label: 'Acheteur', type: 'text' },
+        { name: 'buyerEmail', label: 'E-mail de l’acheteur', type: 'email' },
         { name: 'fromName', label: 'Offert par', type: 'text' },
       ],
     },

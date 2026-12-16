@@ -14,6 +14,7 @@ import {
 import { getArrivalCopy } from '@/lib/arrival'
 import { formatMoney, sendBookingEmails } from '@/lib/mail'
 import { customerCourriers, fillMail } from '@/lib/mail-template'
+import { notifyPurchasedGiftCard } from '@/lib/gift-card-delivery'
 import { cancelGiftCardCheckout, fulfillGiftCardCheckout, isGiftCardCheckoutSession } from '@/lib/gift-cards'
 import { maybeNotifyPaymentReview } from '@/lib/payment-review'
 import { getStripe, siteUrl, stripeConfigured } from '@/lib/stripe'
@@ -641,12 +642,22 @@ export async function reconcileHeldReservation(payload: Payload, reservation: {
   return null
 }
 
+async function fulfillPaidGiftCard(payload: Payload, session: Stripe.Checkout.Session) {
+  const result = await fulfillGiftCardCheckout(payload, session)
+  const cardId = result && typeof result === 'object' && 'cardId' in result ? result.cardId : null
+  const paid = result && typeof result === 'object' && (('activated' in result && result.activated) || ('duplicate' in result && result.duplicate))
+  if (paid && (typeof cardId === 'number' || typeof cardId === 'string')) {
+    await notifyPurchasedGiftCard(payload, cardId)
+  }
+  return result
+}
+
 async function dispatchStripeEvent(payload: Payload, event: Stripe.Event) {
   switch (event.type) {
     case 'checkout.session.completed': {
       const session = event.data.object as Stripe.Checkout.Session
       if (isGiftCardCheckoutSession(session)) {
-        if (session.payment_status === 'paid') return fulfillGiftCardCheckout(payload, session)
+        if (session.payment_status === 'paid') return fulfillPaidGiftCard(payload, session)
         return { pendingAsync: true as const, session }
       }
       if (session.payment_status === 'paid') {
@@ -658,7 +669,7 @@ async function dispatchStripeEvent(payload: Payload, event: Stripe.Event) {
       const session = event.data.object as Stripe.Checkout.Session
       if (isGiftCardCheckoutSession(session)) {
         if (session.payment_status !== 'paid') return { pendingAsync: true as const, session }
-        return fulfillGiftCardCheckout(payload, session)
+        return fulfillPaidGiftCard(payload, session)
       }
       if (session.payment_status !== 'paid') {
         return { pendingAsync: true as const, session }

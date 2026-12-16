@@ -6,6 +6,9 @@ import { MemoryGiftCardLedger, VERIFY_LIMIT, consumeVerifyAttempt } from '../src
 import {
   createGiftCardPurchase,
   fulfillGiftCardCheckout,
+  giftCardMailAlreadySent,
+  giftExpiresAt,
+  startGiftCardCheckout,
   verifyGiftCardCode,
 } from '../src/lib/gift-cards.ts'
 
@@ -154,6 +157,7 @@ const reservationBranch = webhookSource.indexOf('return confirmPaidReservation(p
 assert(giftBranch > 0 && giftBranch < reservationBranch, 'Le webhook traite la carte avant le flux des réservations')
 assert(updates === 1, 'Le webhook ne met à jour la carte qu’une fois')
 assert(stored.status === 'active', 'La carte devient active après paiement')
+assert(stored.expiresAt == null, 'Durée vide : pas de date d’expiration')
 assert((first as { activated?: boolean }).activated === true, 'Première confirmation')
 assert((second as { duplicate?: boolean }).duplicate === true, 'Second événement ignoré')
 assert(!JSON.stringify(first).includes(stored.code) && !JSON.stringify(second).includes(stored.code), 'Le webhook ne renvoie pas le code')
@@ -175,12 +179,12 @@ const closed = await createGiftCardPurchase(
 )
 assert(closed.includes('pas ouverte'), 'Vente éteinte par défaut')
 
-const noPrice = await createGiftCardPurchase(
-  { findGlobal: async () => ({ enabled: true, amounts: [] }) } as never,
+const below = await createGiftCardPurchase(
+  { findGlobal: async () => ({ enabled: true, amounts: [], minimumCents: null, validityMonths: null }) } as never,
   {
     theme: 'adults',
     kind: 'amount',
-    amountCents: 5000,
+    amountCents: 1999,
     buyerName: 'A',
     fromName: 'A',
     deliveryEmail: 'a@exemple.fr',
@@ -190,7 +194,121 @@ const noPrice = await createGiftCardPurchase(
   () => 'prix',
   (error: Error) => error.message,
 )
-assert(noPrice.includes('pas proposé'), 'Liste de montants vide : aucun prix inventé')
+assert(below.includes('minimum'), 'Montant libre sous 20 € refusé')
+
+const touched: string[] = []
+let charged = 0
+const free = await createGiftCardPurchase(
+  {
+    findGlobal: async () => ({ enabled: true, amounts: [{ cents: 3000 }], minimumCents: 2000, validityMonths: null }),
+    create: async ({ collection, data }: { collection: string; data: { initialCents: number; expiresAt: string | null } }) => {
+      touched.push(collection)
+      assert(data.initialCents === 2222, 'Le montant libre hors raccourci est conservé')
+      assert(data.expiresAt == null, 'Achat : pas d’échéance tant que la durée est vide')
+      return { id: 4, ...data }
+    },
+    update: async () => ({ id: 4 }),
+  } as never,
+  {
+    theme: 'adults',
+    kind: 'amount',
+    amountCents: 2222,
+    buyerName: 'A',
+    fromName: 'A',
+    buyerEmail: 'acheteur@exemple.fr',
+    deliveryEmail: 'a@exemple.fr',
+  },
+  {
+    createSession: async (params) => {
+      charged = params.line_items?.[0]?.price_data?.unit_amount ?? 0
+      return { id: 'cs_free', url: 'https://checkout.test/gift' }
+    },
+  },
+).then(
+  () => 'ok',
+  (error: Error) => error.message,
+)
+assert(free === 'ok' && charged === 2222, 'Stripe encaisse le montant validé par le serveur')
+assert(touched.every((name) => name === 'gift-cards'), 'Le montant libre ne touche aucune réservation')
+
+const workshopCalls: string[] = []
+let workshopCharged = 0
+const workshop = await startGiftCardCheckout(
+  {
+    findGlobal: async () => ({ enabled: true, minimumCents: 2000, validityMonths: null, amounts: [] }),
+    find: async ({ collection }: { collection: string }) => {
+      workshopCalls.push(collection)
+      if (collection !== 'workshops') throw new Error(`Collection inattendue ${collection}`)
+      return { docs: [{ id: 33, slug: 'duo', priceCents: 6000 }] }
+    },
+    create: async ({ collection, data }: { collection: string; data: { initialCents: number; workshop: unknown } }) => {
+      workshopCalls.push(`create:${collection}`)
+      assert(data.initialCents === 6000, 'Le prix atelier vient de la fiche, pas du navigateur')
+      assert(data.workshop === 33, 'La carte pointe l’atelier sans retenir de place')
+      return { id: 8, ...data }
+    },
+    update: async () => ({ id: 8 }),
+  } as never,
+  {
+    theme: 'kids',
+    kind: 'workshop',
+    workshopSlug: 'duo',
+    amountCents: 100,
+    fromName: 'Camille',
+    recipientName: 'Louis',
+    message: 'Bon atelier',
+    buyerEmail: 'camille@exemple.fr',
+    delivery: 'buyer',
+    recipientEmail: '',
+  },
+  {
+    origin: 'http://127.0.0.1:3000',
+    createSession: async (params) => {
+      workshopCharged = params.line_items?.[0]?.price_data?.unit_amount ?? 0
+      return { id: 'cs_workshop', url: 'https://checkout.test/gift' }
+    },
+  },
+).then(
+  (result) => result.url,
+  (error: Error) => error.message,
+)
+assert(workshop === 'https://checkout.test/gift' && workshopCharged === 6000, 'Stripe encaisse le tarif actuel de l’atelier')
+assert(!workshopCalls.some((name) => name.includes('reservation') || name.includes('session')), 'Aucune place retenue')
+
+const dated = {
+  id: 11,
+  status: 'pending',
+  origin: 'online',
+  initialCents: 6000,
+  balanceCents: 6000,
+  code: 'ABCD',
+  expiresAt: null as string | null,
+}
+await fulfillGiftCardCheckout(
+  {
+    findGlobal: async () => ({ validityMonths: 6 }),
+    findByID: async () => dated,
+    find: async () => ({ docs: [] }),
+    update: async ({ data }: { data: { expiresAt?: string | null; status?: string } }) => {
+      Object.assign(dated, data)
+      return dated
+    },
+  } as never,
+  session,
+)
+assert(dated.status === 'active', 'Activation avec durée réglée')
+const purchased = new Date(dated.purchasedAt as string)
+assert(dated.expiresAt === giftExpiresAt(purchased, 6), 'Échéance calculée depuis le réglage')
+const months = (new Date(dated.expiresAt as string).getUTCFullYear() - purchased.getUTCFullYear()) * 12 + new Date(dated.expiresAt as string).getUTCMonth() - purchased.getUTCMonth()
+assert(months === 6, 'La durée utilisée est celle du réglage')
+
+const freshCode = generateGiftCardCode()
+assert(!giftCardMailAlreadySent([]), 'Premier paiement : les courriers partent')
+assert(giftCardMailAlreadySent([{ status: 'sent', recipient: 'a@exemple.fr' }]), 'Second webhook : courrier déjà envoyé')
+assert(!giftCardMailAlreadySent([{ status: 'failed', recipient: 'a@exemple.fr' }]), 'Un échec n’est pas compté comme envoyé')
+assert(freshCode.replace(/-/g, '').length === 28, 'Le code activé fait 28 signes')
+assert(webhookSource.includes('notifyPurchasedGiftCard'), 'Le webhook existant envoie la carte après paiement')
+assert(giftExpiresAt(new Date('2026-01-15T00:00:00.000Z'), null) === null, 'Sans durée, aucune échéance')
 
 if (failures.length) {
   console.error(failures.join('\n'))

@@ -2,7 +2,6 @@ import { getPayload } from 'payload'
 import { NextResponse } from 'next/server'
 
 import config from '@payload-config'
-import { getPublicWorkshops } from '@/lib/catalogue'
 import { normalizePurchase, readGiftShop, startGiftCardCheckout } from '@/lib/gift-cards'
 import { siteUrl } from '@/lib/stripe'
 
@@ -26,17 +25,6 @@ export async function POST(request: Request) {
     const shop = await readGiftShop(payload)
     if (!shop.enabled) {
       return NextResponse.json({ error: 'La vente des cartes cadeaux n’est pas ouverte.' }, { status: 404 })
-    }
-    if (purchase.kind === 'amount' && !shop.amountsCents.includes(purchase.amountCents ?? -1)) {
-      return NextResponse.json({ error: 'Ce montant n’est pas proposé.' }, { status: 400 })
-    }
-    if (purchase.kind === 'workshop') {
-      const workshops = await getPublicWorkshops()
-      const match = workshops.find((workshop) => workshop.slug === purchase.workshopSlug && (workshop.priceCents ?? 0) > 0)
-      if (!match || match.priceCents == null) {
-        return NextResponse.json({ error: 'Cet atelier n’est pas proposé en carte cadeau.' }, { status: 400 })
-      }
-      purchase.amountCents = match.priceCents
     }
     const result = await startGiftCardCheckout(payload, purchase, { origin: siteUrl(request.url) })
     return NextResponse.json({ url: result.url })

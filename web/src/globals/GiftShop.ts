@@ -30,12 +30,26 @@ export const GiftShop: GlobalConfig = {
       },
     },
     {
-      name: 'amounts',
-      label: 'Montants proposés',
-      type: 'array',
-      defaultValue: [],
+      name: 'minimumCents',
+      label: 'Montant libre minimum',
+      type: 'number',
+      defaultValue: 2000,
+      min: 1,
       admin: {
-        description: 'Liste vide tant qu’aucun tarif n’est validé. Chaque ligne est un montant en euros.',
+        description: 'Défaut 20 €. Le serveur refuse toute saisie en dessous, même si le navigateur envoie un autre montant.',
+        components: {
+          Field: './components/admin/EurosField#EurosField',
+          Cell: './components/admin/EurosField#EurosCell',
+        },
+      },
+    },
+    {
+      name: 'amounts',
+      label: 'Raccourcis',
+      type: 'array',
+      defaultValue: [{ cents: 3000 }, { cents: 5000 }, { cents: 7500 }, { cents: 10000 }],
+      admin: {
+        description: 'Raccourcis proposés : 30, 50, 75 et 100 €. La saisie libre reste possible à partir du minimum. Une liste vide réaffiche ces quatre raccourcis.',
       },
       fields: [
         {
@@ -54,12 +68,21 @@ export const GiftShop: GlobalConfig = {
       ],
     },
     {
+      name: 'validityMonths',
+      label: 'Durée de validité (mois)',
+      type: 'number',
+      min: 1,
+      admin: {
+        description: 'Proposition : 12 mois, à valider. Laisser vide : la carte n’a pas de date d’expiration.',
+      },
+    },
+    {
       name: 'validity',
-      label: 'Durée de validité',
+      label: 'Texte de validité',
       type: 'text',
       defaultValue: '',
       admin: {
-        description: 'Texte affiché sur la carte. Laisser vide tant que la durée n’est pas décidée.',
+        description: 'Texte affiché sur le site. Laisser vide tant que la durée n’est pas décidée.',
       },
     },
     {

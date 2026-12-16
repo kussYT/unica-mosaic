@@ -34,6 +34,13 @@ export const GIFT_CARD_CANCEL_PATH = '/cartes-cadeaux/annulation/?session_id={CH
 const UNAVAILABLE = 'Carte indisponible pour ce montant.'
 const SHOP_CLOSED = 'La vente des cartes cadeaux n’est pas ouverte.'
 const AMOUNT_REFUSED = 'Ce montant n’est pas proposé.'
+const WORKSHOP_UNAVAILABLE = 'Cet atelier n’est pas proposé en carte cadeau.'
+
+/** Minimum du montant libre tant que le réglage n’est pas saisi. */
+export const DEFAULT_GIFT_MINIMUM_CENTS = 2000
+
+/** Raccourcis affichés. Ils ne limitent pas la saisie libre. */
+export const DEFAULT_GIFT_SHORTCUTS_CENTS = [3000, 5000, 7500, 10000]
 
 const verifyBuckets = new Map<string, { start: number; count: number }>()
 
@@ -54,12 +61,15 @@ type GiftCardDoc = {
   expiresAt?: string | null
   stripeCheckoutSessionId?: string | null
   deliveryEmail?: string | null
+  buyerEmail?: string | null
 }
 
 type GiftShopDoc = {
   enabled?: boolean | null
   homeHighlight?: boolean | null
+  minimumCents?: number | null
   amounts?: Array<{ cents?: number | null }> | null
+  validityMonths?: number | null
   validity?: string | null
   howToUse?: string | null
 }
@@ -79,6 +89,7 @@ export type GiftCardPurchaseInput = {
   workshopId?: number | string | null
   amountCents: number
   buyerName: string
+  buyerEmail?: string
   recipientName?: string
   fromName: string
   deliveryEmail: string
@@ -89,6 +100,34 @@ const asInt = (value: unknown) => {
   if (typeof value === 'number' && Number.isSafeInteger(value)) return value
   if (typeof value === 'string' && /^-?\d+$/.test(value)) return Number(value)
   return null
+}
+
+export function giftMinimumCents(value: unknown) {
+  const parsed = asInt(value)
+  if (parsed !== null && parsed > 0) return parsed
+  return DEFAULT_GIFT_MINIMUM_CENTS
+}
+
+/** Mois saisis dans le réglage. Vide ou invalide : aucune échéance, jamais 12 mois par défaut. */
+export function giftValidityMonths(value: unknown) {
+  const parsed = asInt(value)
+  if (parsed !== null && parsed > 0) return parsed
+  return null
+}
+
+export function giftExpiresAt(purchasedAt: Date, validityMonths: number | null) {
+  if (validityMonths === null) return null
+  const next = new Date(purchasedAt.getTime())
+  const day = next.getUTCDate()
+  next.setUTCMonth(next.getUTCMonth() + validityMonths)
+  if (next.getUTCDate() < day) next.setUTCDate(0)
+  return next.toISOString()
+}
+
+const eurosLabel = (cents: number) => {
+  const whole = Math.trunc(cents / 100)
+  const rest = Math.abs(cents % 100)
+  return rest ? `${whole},${String(rest).padStart(2, '0')} €` : `${whole} €`
 }
 
 const relationId = (value: GiftCardDoc['workshop']) => {
@@ -131,9 +170,18 @@ export function isGiftCardCheckoutSession(session: { metadata?: Record<string, s
   return session.metadata?.purpose === GIFT_CARD_PURPOSE
 }
 
+/** Un courrier déjà marqué envoyé ne repart pas au webhook suivant. */
+export function giftCardMailAlreadySent(deliveries: unknown) {
+  return Array.isArray(deliveries) && deliveries.some((line) => line && typeof line === 'object' && (line as { status?: string }).status === 'sent')
+}
+
 async function readShop(payload: Payload): Promise<GiftShopDoc> {
-  const doc = await cms(payload).findGlobal({ slug: 'gift-shop', overrideAccess: true }).catch(() => null)
-  return (doc || {}) as GiftShopDoc
+  try {
+    const doc = await cms(payload).findGlobal({ slug: 'gift-shop', overrideAccess: true })
+    return (doc || {}) as GiftShopDoc
+  } catch {
+    return {}
+  }
 }
 
 async function findCardById(payload: Payload, id: number | string) {
@@ -202,14 +250,34 @@ export async function createGiftCardPurchase(
 ) {
   const settings = await readShop(payload)
   if (settings.enabled !== true) throw new Error(SHOP_CLOSED)
-  const offered = (settings.amounts || []).map((row) => row?.cents).filter((value): value is number => asInt(value) !== null && (value as number) > 0)
-  if (!Number.isSafeInteger(input.amountCents) || input.amountCents < 1) throw new Error(AMOUNT_REFUSED)
-  if (input.kind === 'amount' && !offered.includes(input.amountCents)) throw new Error(AMOUNT_REFUSED)
   if (input.theme !== 'kids' && input.theme !== 'adults') throw new Error('Choisissez l’univers de la carte.')
   if (input.kind !== 'workshop' && input.kind !== 'amount') throw new Error('Choisissez le type de carte.')
   if (input.kind === 'workshop' && !input.workshopId) throw new Error('Choisissez l’atelier couvert par la carte.')
+
+  let amountCents = input.amountCents
+  if (input.kind === 'workshop') {
+    const priced = await payload.find({
+      collection: 'workshops',
+      depth: 0,
+      limit: 1,
+      overrideAccess: true,
+      where: { id: { equals: input.workshopId } },
+    })
+    const workshop = priced.docs[0] as { priceCents?: number | null } | undefined
+    const price = asInt(workshop?.priceCents)
+    if (price === null || price < 1) throw new Error(WORKSHOP_UNAVAILABLE)
+    amountCents = price
+  } else {
+    const minimum = giftMinimumCents(settings.minimumCents)
+    if (!Number.isSafeInteger(amountCents) || amountCents < minimum) {
+      throw new Error(`Le montant minimum est ${eurosLabel(minimum)}.`)
+    }
+  }
   const email = input.deliveryEmail.trim().toLowerCase()
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('L’adresse e-mail n’est pas valide.')
+  const buyerEmail = (input.buyerEmail || input.deliveryEmail).trim().toLowerCase()
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(buyerEmail)) {
+    throw new Error('L’adresse e-mail n’est pas valide.')
+  }
   const fromName = input.fromName.trim()
   const buyerName = input.buyerName.trim()
   if (!fromName || !buyerName) throw new Error('Le nom de l’acheteur et le nom à imprimer sont obligatoires.')
@@ -222,9 +290,10 @@ export async function createGiftCardPurchase(
       theme: input.theme,
       kind: input.kind,
       workshop: input.kind === 'workshop' ? input.workshopId : null,
-      initialCents: input.amountCents,
-      balanceCents: input.amountCents,
+      initialCents: amountCents,
+      balanceCents: amountCents,
       buyerName,
+      buyerEmail,
       recipientName: input.recipientName?.trim() || '',
       fromName,
       deliveryEmail: email,
@@ -241,7 +310,7 @@ export async function createGiftCardPurchase(
         mode: 'payment',
         success_url: `${origin}${GIFT_CARD_SUCCESS_PATH}?session_id={CHECKOUT_SESSION_ID}`,
         cancel_url: `${origin}${GIFT_CARD_CANCEL_PATH}`,
-        customer_email: email,
+        customer_email: buyerEmail,
         client_reference_id: `gift-card-${card.id}`,
         payment_method_types: ['card'],
         line_items: [
@@ -249,7 +318,7 @@ export async function createGiftCardPurchase(
             quantity: 1,
             price_data: {
               currency: 'eur',
-              unit_amount: input.amountCents,
+              unit_amount: amountCents,
               product_data: {
                 name: input.theme === 'kids' ? 'Carte cadeau UNICA — enfants' : 'Carte cadeau UNICA — adultes',
               },
@@ -305,6 +374,8 @@ export async function fulfillGiftCardCheckout(payload: Payload, session: Checkou
   if (initial === null || initial < 1) return { refused: true as const, cardId: card.id }
   const intent = session.payment_intent
   const intentId = typeof intent === 'string' ? intent : intent?.id || null
+  const purchasedAt = new Date()
+  const settings = await readShop(payload)
   const activated = await cms(payload).update({
     collection: 'gift-cards',
     id: card.id,
@@ -312,7 +383,8 @@ export async function fulfillGiftCardCheckout(payload: Payload, session: Checkou
     context: { giftCardActivate: true },
     data: {
       status: 'active',
-      purchasedAt: new Date().toISOString(),
+      purchasedAt: purchasedAt.toISOString(),
+      expiresAt: giftExpiresAt(purchasedAt, giftValidityMonths(settings.validityMonths)),
       stripeCheckoutSessionId: session.id,
       stripePaymentIntentId: intentId,
       balanceCents: initial,
@@ -574,7 +646,9 @@ export type GiftDelivery = 'buyer' | 'recipient'
 export type GiftShopPublic = {
   enabled: boolean
   homeHighlight: boolean
+  minimumCents: number
   amountsCents: number[]
+  validityMonths: number | null
   validity: string
   howToUse: string
 }
@@ -599,7 +673,9 @@ export type GiftCardCheckoutStart = {
 export const closedGiftShop: GiftShopPublic = {
   enabled: false,
   homeHighlight: false,
-  amountsCents: [],
+  minimumCents: DEFAULT_GIFT_MINIMUM_CENTS,
+  amountsCents: DEFAULT_GIFT_SHORTCUTS_CENTS,
+  validityMonths: null,
   validity: '',
   howToUse: '',
 }
@@ -661,10 +737,13 @@ function centsList(value: unknown): number[] {
 export async function readGiftShop(payload: Payload): Promise<GiftShopPublic> {
   try {
     const row = await readShop(payload)
+    const shortcuts = centsList(row.amounts)
     return {
       enabled: row.enabled === true,
       homeHighlight: row.homeHighlight === true,
-      amountsCents: centsList(row.amounts),
+      minimumCents: giftMinimumCents(row.minimumCents),
+      amountsCents: shortcuts.length ? shortcuts : DEFAULT_GIFT_SHORTCUTS_CENTS,
+      validityMonths: giftValidityMonths(row.validityMonths),
       validity: typeof row.validity === 'string' ? row.validity.trim() : '',
       howToUse: typeof row.howToUse === 'string' ? row.howToUse.trim() : '',
     }
@@ -677,7 +756,13 @@ export async function readGiftShop(payload: Payload): Promise<GiftShopPublic> {
 export async function startGiftCardCheckout(
   payload: Payload,
   purchase: GiftCardPurchase,
-  options: { origin: string },
+  options: {
+    origin: string
+    createSession?: (
+      params: Stripe.Checkout.SessionCreateParams,
+      requestOptions: Stripe.RequestOptions,
+    ) => Promise<CheckoutSession>
+  },
 ): Promise<GiftCardCheckoutStart> {
   let workshopId: number | string | null = null
   let amountCents = purchase.amountCents
@@ -690,25 +775,26 @@ export async function startGiftCardCheckout(
       where: { slug: { equals: purchase.workshopSlug || '' } },
     })
     const workshop = found.docs[0] as { id?: number | string; priceCents?: number | null } | undefined
-    if (workshop?.id == null) throw new Error('Cet atelier n’est pas proposé en carte cadeau.')
+    if (workshop?.id == null) throw new Error(WORKSHOP_UNAVAILABLE)
     workshopId = workshop.id
-    if ((amountCents == null || amountCents < 1) && typeof workshop.priceCents === 'number') amountCents = workshop.priceCents
+    amountCents = 1
   }
-  if (amountCents == null || amountCents < 1) throw new Error(AMOUNT_REFUSED)
+  if (purchase.kind === 'amount' && (amountCents == null || amountCents < 1)) throw new Error(AMOUNT_REFUSED)
   const created = await createGiftCardPurchase(
     payload,
     {
       theme: purchase.theme,
       kind: purchase.kind,
       workshopId,
-      amountCents,
+      amountCents: amountCents ?? 0,
       buyerName: purchase.fromName,
+      buyerEmail: purchase.buyerEmail,
       recipientName: purchase.recipientName,
       fromName: purchase.fromName,
       deliveryEmail: purchase.delivery === 'recipient' ? purchase.recipientEmail : purchase.buyerEmail,
       message: purchase.message,
     },
-    { origin: options.origin },
+    { origin: options.origin, createSession: options.createSession },
   )
   return { url: created.checkoutUrl }
 }

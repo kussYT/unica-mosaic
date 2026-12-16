@@ -12,23 +12,35 @@ const themes: { id: GiftTheme; label: string; src: string; alt: string }[] = [
 
 type WorkshopOffer = { slug: string; name: string; priceCents: number }
 
+function eurosToCents(raw: string) {
+  const cleaned = raw.trim().replace(/\s/g, '').replace(',', '.')
+  if (!/^\d+(\.\d{1,2})?$/.test(cleaned)) return null
+  const [whole, fraction = ''] = cleaned.split('.')
+  return Number(whole) * 100 + Number(fraction.padEnd(2, '0'))
+}
+
 export function GiftCardShop({
   amountsCents,
+  minimumCents,
   workshops,
   validity,
+  validityMonths,
   howToUse,
 }: {
   amountsCents: number[]
+  minimumCents: number
   workshops: WorkshopOffer[]
   validity: string
+  validityMonths: number | null
   howToUse: string
 }) {
-  const open = amountsCents.length > 0 || workshops.length > 0
+  const open = minimumCents > 0 || workshops.length > 0
   const [step, setStep] = useState(0)
   const [theme, setTheme] = useState<GiftTheme | null>(null)
   const [kind, setKind] = useState<GiftKind | null>(null)
   const [workshopSlug, setWorkshopSlug] = useState<string | null>(null)
   const [amountCents, setAmountCents] = useState<number | null>(null)
+  const [amountText, setAmountText] = useState('')
   const [fromName, setFromName] = useState('')
   const [recipientName, setRecipientName] = useState('')
   const [message, setMessage] = useState('')
@@ -53,8 +65,10 @@ export function GiftCardShop({
     if (nextKind === 'workshop') {
       setWorkshopSlug(value)
       setAmountCents(null)
+      setAmountText('')
     } else {
       setAmountCents(Number(value))
+      setAmountText('')
       setWorkshopSlug(null)
     }
   }
@@ -64,7 +78,14 @@ export function GiftCardShop({
       setError('Choisissez un visuel.')
       return
     }
-    if (!offerLabel) {
+    if (kind === 'amount') {
+      const typed = amountText.trim() ? eurosToCents(amountText) : amountCents
+      if (typed == null || typed < minimumCents) {
+        setError(`Le montant minimum est ${formatEuros(minimumCents)}.`)
+        return
+      }
+      setAmountCents(typed)
+    } else if (!offerLabel) {
       setError('Choisissez un atelier ou un montant.')
       return
     }
@@ -100,7 +121,7 @@ export function GiftCardShop({
           theme,
           kind,
           workshopSlug,
-          amountCents: kind === 'workshop' ? workshop?.priceCents : amountCents,
+          amountCents: kind === 'amount' ? (amountText.trim() ? eurosToCents(amountText) : amountCents) : null,
           fromName,
           recipientName,
           message,
@@ -125,7 +146,8 @@ export function GiftCardShop({
   return (
     <div className="gift-shop">
       {howToUse ? <p className="gift-note">{howToUse}</p> : null}
-      {validity ? <p className="gift-note">Validité : {validity}</p> : null}
+      {validityMonths ? <p className="gift-note">Validité : {validityMonths} mois</p> : null}
+      {validity ? <p className="gift-note">{validity}</p> : null}
       {!open ? (
         <p className="gift-closed" role="status">Aucun montant n’est proposé pour le moment, et aucun atelier n’est encore proposé à offrir.</p>
       ) : (
@@ -174,27 +196,38 @@ export function GiftCardShop({
                   </div>
                 </fieldset>
               ) : null}
-              {amountsCents.length === 0 ? (
-                <p className="gift-note">Aucun montant n’est proposé pour le moment.</p>
-              ) : (
-                <fieldset>
-                  <legend>Un montant</legend>
-                  <div className="gift-options">
-                    {amountsCents.map((cents) => (
-                      <label key={cents}>
-                        <input
-                          type="radio"
-                          name="gift-offer"
-                          checked={kind === 'amount' && amountCents === cents}
-                          onChange={() => chooseOffer('amount', String(cents))}
-                        />
-                        <span>Montant</span>
-                        <strong>{formatEuros(cents)}</strong>
-                      </label>
-                    ))}
-                  </div>
-                </fieldset>
-              )}
+              <fieldset>
+                <legend>Un montant</legend>
+                <div className="gift-options">
+                  {amountsCents.map((cents) => (
+                    <label key={cents}>
+                      <input
+                        type="radio"
+                        name="gift-offer"
+                        checked={kind === 'amount' && !amountText && amountCents === cents}
+                        onChange={() => chooseOffer('amount', String(cents))}
+                      />
+                      <span>Montant</span>
+                      <strong>{formatEuros(cents)}</strong>
+                    </label>
+                  ))}
+                </div>
+                <label>
+                  Autre montant, minimum {formatEuros(minimumCents)}
+                  <input
+                    inputMode="decimal"
+                    value={amountText}
+                    placeholder={formatEuros(minimumCents)}
+                    onChange={(event) => {
+                      setAmountText(event.target.value)
+                      setKind('amount')
+                      setWorkshopSlug(null)
+                      setAmountCents(eurosToCents(event.target.value))
+                      setError('')
+                    }}
+                  />
+                </label>
+              </fieldset>
               {error ? <p className="gift-error" role="alert">{error}</p> : null}
               <button className="button" type="button" onClick={continueFromOffer}>Continuer</button>
             </section>

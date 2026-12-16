@@ -1,5 +1,8 @@
 # UNICA — Suivi du projet
-Mis à jour le 15 décembre 2026. Lire et mettre à jour ce fichier à chaque intervention. Ne cocher qu'après vérification.
+Mis à jour le 16 décembre 2026. Lire et mettre à jour ce fichier à chaque intervention. Ne cocher qu'après vérification.
+
+## Audit cartes cadeaux — 16 décembre
+- [x] Branche `feat/gift-audit-fix` depuis `13aa3f7`. Pas de déploiement, vente toujours fermée. Schéma jetable `gift_audit` dans `unica_mosaic_local` (port 5433), supprimé ensuite. Stripe simulé. Le code créé au comptoir faisait 26 signes : le débit ne le trouvait pas. Il suit maintenant le code à 28 signes, et un ancien code d’au moins 8 signes reste débitable. `verify:gift-cards` réussi. Le bon cadeau `giftCents` est additionné, pas remplacé. Aucun prix ni durée inventés.
 
 ## Cartes ateliers mobile et aperçu cadeaux — 16 décembre
 - [x] Cartes ateliers : une par ligne, horizontale, seulement sous 760 px (158 px, visuel 42 %). Bureau inchangé : 4 colonnes, photo 280 px, `src/styles/global.css` non modifié. Emplacements cartes cadeaux (menu, accueil après les ateliers, encadré ateliers, pied) seulement si `enabled` ou aperçu local `?cadeaux=1`. Défaut du flag toujours faux. Page sans montant : message sans prix inventé. Pas de déploiement, pas d’écriture VPS, pas de paiement réel. Captures : `docs/preview/cadeaux/`.

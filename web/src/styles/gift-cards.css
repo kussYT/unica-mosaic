@@ -4,6 +4,7 @@
 .gift-page h2{font-size:clamp(28px,3vw,36px);margin:8px 0 12px}
 .gift-lead{font-size:15px;line-height:1.65;max-width:38rem;color:#59003d}
 .gift-shop{display:grid;gap:14px;margin-top:22px;max-width:760px}
+.gift-shop section{display:grid;gap:16px}
 .gift-note{font-size:14px;line-height:1.55;max-width:40rem;color:#59003d}
 .gift-closed{background:#f6d3e4;color:#59003d;border-radius:22px;padding:18px 18px;font-weight:600}
 .gift-steps{display:flex;flex-wrap:wrap;gap:8px 16px;list-style:none;padding:0;margin:0;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:#82536f}
@@ -13,19 +14,34 @@
 .gift-themes button.is-selected{border-color:#59003d;box-shadow:0 14px 28px rgba(89,0,61,.16)}
 .gift-themes img{width:100%;height:auto;aspect-ratio:210/100;object-fit:cover;border-radius:14px;background:var(--cream)}
 .gift-themes span{font-size:13px;font-weight:600;padding:0 6px 4px}
-.gift-shop fieldset{border:0;padding:0;margin:0;display:grid;gap:8px}
+.gift-shop fieldset{border:0;padding:0;margin:0;display:grid;gap:14px}
 .gift-shop legend{font-family:var(--serif);font-size:26px;margin-bottom:2px}
-.gift-options,.gift-amounts{display:grid;gap:8px}
+.gift-options,.gift-amounts{display:grid;gap:14px}
 .gift-amounts{grid-template-columns:repeat(4,minmax(0,1fr))}
+.gift-shop fieldset:has(.gift-amounts){gap:22px;margin-bottom:24px}
+.gift-shop fieldset:has(.gift-amounts) .gift-amounts{column-gap:16px;row-gap:14px}
+.gift-shop fieldset:has(.gift-amounts) label{gap:12px}
 .gift-amounts button{min-height:44px;border:1px solid rgba(89,0,61,.12);border-radius:16px;background:#fffaf7;color:var(--plum);font-weight:600}
 .gift-amounts button.is-selected{border-color:#59003d;background:#f6d3e4}
-.gift-options label,.gift-radio{display:flex;align-items:center;gap:12px;min-height:44px;padding:10px 12px;border:1px solid rgba(89,0,61,.12);border-radius:16px;background:#fffaf7;font-weight:600}
+.gift-options label,.gift-shop label.gift-radio{display:flex;align-items:center;justify-content:flex-start;gap:14px;min-height:52px;padding:14px 18px;border:1px solid rgba(89,0,61,.16);border-radius:18px;background:#fffaf7;font-weight:600;cursor:pointer}
+.gift-shop label.gift-radio input{appearance:none;width:18px;height:18px;flex:0 0 18px;margin:0;border:2px solid #59003d;border-radius:50%;background:#fffaf7}
+.gift-shop label.gift-radio:has(input:checked){background:#59003d;color:#f4e2da;border-color:#59003d;box-shadow:0 10px 22px rgba(89,0,61,.18)}
+.gift-shop label.gift-radio:has(input:checked) input{background:#f4e2da;box-shadow:inset 0 0 0 4px #59003d}
+.gift-shop label.gift-radio:has(input:focus-visible){outline:2px solid #59003d;outline-offset:3px}
+.gift-options label.gift-workshop{position:relative;cursor:pointer;background:color-mix(in srgb,var(--tone-bg,#59003d) 16%,#fffaf7);border-color:color-mix(in srgb,var(--tone-bg,#59003d) 42%,white);color:#59003d;transition:background .16s ease,border-color .16s ease,box-shadow .16s ease}
+.gift-options label.gift-workshop input{position:absolute;opacity:0;width:1px;height:1px}
+.gift-options label.gift-workshop:has(input:checked){background:var(--tone-bg,#59003d);color:var(--tone-fg,#f4e2da);border-color:var(--tone-bg,#59003d);box-shadow:0 10px 22px color-mix(in srgb,var(--tone-bg,#59003d) 32%,transparent)}
+.gift-options label.gift-workshop:has(input:focus-visible){outline:2px solid var(--tone-bg,#59003d);outline-offset:3px}
 .gift-options strong{margin-left:auto}
-.gift-shop label{display:grid;gap:6px}
-.gift-shop input:not([type=radio]),.gift-shop textarea{width:100%;border:1px solid rgba(89,0,61,.16);border-radius:14px;background:#fffaf7;color:var(--plum);padding:12px 14px}
+.gift-shop label:not(.gift-workshop):not(.gift-radio){display:grid;gap:8px;font-size:13px;font-weight:600;color:#59003d}
+.gift-shop input:not([type=radio]),.gift-shop textarea{width:100%;border:1px solid rgba(89,0,61,.16);border-radius:16px;background:#fffaf7;color:var(--plum);padding:14px 16px;font-size:15px;line-height:1.45}
+.gift-shop textarea{min-height:120px;resize:vertical}
 .gift-optional{font-weight:500;color:#82536f}
 .gift-error{color:var(--pink-dark);font-weight:600}
-.gift-actions{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+.gift-actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:8px}
+.gift-actions button.text-link{appearance:none;border:1.5px solid #59003d;background:#fffaf7;color:#59003d;border-radius:999px;min-height:48px;padding:0 22px;font-size:14px;font-weight:600;text-decoration:none}
+.gift-actions button.text-link:hover{background:#f6d3e4}
+.gift-actions .button{border-radius:999px;min-height:48px;padding-inline:22px}
 .gift-preview{margin:0}
 .gift-preview img{width:100%;height:auto;aspect-ratio:210/100;object-fit:cover;border-radius:18px;box-shadow:0 16px 36px rgba(89,0,61,.14)}
 .gift-preview figcaption{display:flex;justify-content:space-between;gap:12px;margin-top:10px;font-weight:600}
@@ -33,7 +49,7 @@
 .gift-summary div{display:grid;gap:2px}
 .gift-summary dt{font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
 .gift-summary dd{margin:0}
-.gift-home{padding-block:8px 72px}
+.gift-home{padding-block:clamp(56px,8vw,96px) 72px}
 .gift-home-panel{display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:clamp(20px,4vw,48px);align-items:center;position:relative;overflow:hidden;padding:clamp(28px,4vw,52px);border-radius:36px;background:linear-gradient(145deg,#f4e2da 0%,#f6d3e4 55%,#f4e2da 100%);box-shadow:0 22px 48px rgba(89,0,61,.1)}
 .gift-home-copy{position:relative;z-index:2;display:grid;gap:14px;justify-items:start}
 .gift-home-copy h2{margin:0;max-width:11ch;color:#59003d;font-size:clamp(40px,4.2vw,64px)}
@@ -54,7 +70,7 @@
   .gift-shop{max-width:none}
   .gift-page h1{font-size:38px}
   .gift-actions .button{width:100%}
-  .gift-home{padding-block:4px 48px}
+  .gift-home{padding-block:56px 48px}
   .gift-home-panel{grid-template-columns:minmax(0,1fr);padding:22px 18px 26px;border-radius:28px}
   .gift-home-visuals{min-height:168px}
   .gift-home-visuals img{width:72%}

@@ -2,10 +2,14 @@
  * Parcours isolé : la même création que le formulaire magasin, Resend simulé.
  * Aucune écriture en base. Les destinataires simulés sont seulement l’adresse de test.
  */
+import { assertCanOccupy } from '../src/lib/availability.ts'
+import { arrivalNoticeForWorkshop, defaultArrivalNotice } from '../src/lib/arrival.ts'
+import { sendBookingEmails } from '../src/lib/mail.ts'
 import { formatReservationWhen } from '../src/lib/stripe-fulfillment.ts'
 import { notifyManualConfirmation } from '../src/lib/manual-confirmation.ts'
 import { completeReservationEmail, createStoreReservation } from '../src/lib/store.ts'
 import { resendReservationEmails } from '../src/lib/stripe-fulfillment.ts'
+import { storeBusinessError } from '../src/lib/store-action-message.ts'
 
 const failures: string[] = []
 const check = (condition: boolean, message: string) => {
@@ -19,14 +23,15 @@ process.env.BOOKING_NOTIFY_EMAIL = TEST_TO
 
 const originalFetch = globalThis.fetch
 const calls: { to: string; subject: string; html: string; text: string }[] = []
+let refuseResend = false
 globalThis.fetch = async (input, init) => {
   const url = String(input)
   if (!url.includes('api.resend.com')) return originalFetch(input, init)
   const body = JSON.parse(String(init?.body)) as { to?: string[]; subject?: string; html?: string; text?: string }
   const to = Array.isArray(body.to) ? String(body.to[0]) : ''
   calls.push({ to, subject: body.subject || '', html: body.html || '', text: body.text || '' })
-  if (to !== TEST_TO) {
-    return new Response(JSON.stringify({ message: 'destinataire refusé par le test' }), { status: 403 })
+  if (refuseResend || to !== TEST_TO) {
+    return new Response(JSON.stringify({ message: 'refus simulé' }), { status: 403 })
   }
   return new Response(JSON.stringify({ id: 'sim-local' }), { status: 200 })
 }
@@ -223,6 +228,160 @@ try {
   check(!/Le règlement s’effectue directement à l’atelier/.test(stripeMail.html), 'Le paiement en ligne ne parle pas du règlement à l’atelier')
   check(secondStripe.body.message.includes('déjà été envoyés'), 'Le second passage Stripe ne renvoie pas')
   check(calls.every((call) => call.to === TEST_TO), 'Aucun autre destinataire')
+
+  const logs: string[] = []
+  const previousInfo = console.info
+  console.info = (...args: unknown[]) => {
+    logs.push(args.map(String).join(' '))
+  }
+  const logged = await createStoreReservation(
+    payload as never,
+    { id: 1 } as never,
+    form({
+      session: '5',
+      participants: '1',
+      firstName: 'Inès',
+      email: TEST_TO,
+      paid: '70',
+      total: '70',
+    }),
+  )
+  console.info = previousInfo
+  check(logged.includes('Rien à encaisser'), 'Paiement intégral magasin : rien à encaisser')
+  const fullMail = customerCalls().at(-1)!
+  check(fullMail.html.includes('Votre paiement est confirmé.'), 'Paiement intégral : paiement confirmé')
+  check(!fullMail.html.includes('Le règlement s’effectue directement à l’atelier.'), 'Paiement intégral : pas de règlement à l’atelier')
+  check(!fullMail.html.includes('Reste à payer'), 'Paiement intégral : pas de reste à payer')
+  check(fullMail.html.includes('70,00'), 'Paiement intégral : le total est dans le courrier')
+  check(
+    logs.some((line) => line.includes('acceptée par Resend') && line.includes('livraison n’est pas confirmée')),
+    'Un HTTP 200 est journalisé comme accepté, pas livré',
+  )
+
+  const partial = await sendBookingEmails({
+    toCustomer: TEST_TO,
+    firstName: 'Nora',
+    lastName: 'Test',
+    workshopTitle: 'Atelier test',
+    whenLabel: 'dimanche 20 décembre 2026, 14:00–17:00',
+    participants: 1,
+    paidCents: 3000,
+    balanceCents: 4000,
+    totalCents: 7000,
+    confirmationTone: 'workshop',
+    paymentStatus: 'partial',
+    startsAt: '2026-12-20T13:00:00.000Z',
+    place: 'UNICA 8 Rue Jean Jaurès 59770 MARLY',
+  }, { customer: true, staff: false })
+  check(partial.customer.sent === true && partial.staff.skipped === true, 'Partiel : un seul courrier client simulé')
+  const partialMail = customerCalls().at(-1)!
+  check(partialMail.html.includes('Le règlement s’effectue directement à l’atelier.'), 'Partiel : règlement à l’atelier')
+  check(partialMail.html.includes('Déjà payé') && partialMail.html.includes('30,00'), 'Partiel : déjà payé 30 €')
+  check(partialMail.html.includes('Reste à payer') && partialMail.html.includes('40,00'), 'Partiel : reste 40 €')
+
+  const onSite = await sendBookingEmails({
+    toCustomer: TEST_TO,
+    firstName: 'Nora',
+    lastName: 'Test',
+    workshopTitle: 'Atelier test',
+    whenLabel: 'dimanche 20 décembre 2026, 14:00–17:00',
+    participants: 1,
+    paidCents: 0,
+    balanceCents: 7000,
+    totalCents: 7000,
+    confirmationTone: 'workshop',
+    paymentStatus: 'unpaid',
+    startsAt: '2026-12-20T13:00:00.000Z',
+    place: 'UNICA 8 Rue Jean Jaurès 59770 MARLY',
+  }, { customer: true, staff: false })
+  check(onSite.customer.sent === true, 'Règlement à l’atelier : courrier simulé')
+  const onSiteMail = customerCalls().at(-1)!
+  check((onSiteMail.html.match(/Le règlement s’effectue directement à l’atelier\./g) || []).length === 1, 'Règlement à l’atelier une seule fois')
+  check(!onSiteMail.html.includes('Déjà payé'), 'Rien de payé : pas de ligne déjà payé')
+  check(onSiteMail.html.includes('les artistes') && !onSiteMail.html.includes('les meufs'), 'Sans Recolle-toi meuf : les artistes')
+
+  const meufs = await sendBookingEmails({
+    toCustomer: TEST_TO,
+    firstName: 'Nora',
+    lastName: 'Test',
+    workshopTitle: 'Recolle-toi meuf',
+    whenLabel: 'dimanche 20 décembre 2026, 14:00–17:00',
+    participants: 1,
+    paidCents: 7000,
+    balanceCents: 0,
+    totalCents: 7000,
+    confirmationTone: 'reserved',
+    paymentStatus: 'paid',
+    startsAt: '2026-12-20T13:00:00.000Z',
+    place: 'UNICA 8 Rue Jean Jaurès 59770 MARLY',
+  }, { customer: true, staff: false })
+  check(meufs.customer.sent === true, 'Titre Recolle-toi meuf : courrier simulé')
+  const meufsMail = customerCalls().at(-1)!
+  check(meufsMail.html.includes('les meufs') && !meufsMail.html.includes('les artistes'), 'Titre Recolle-toi meuf : les meufs')
+  check(
+    arrivalNoticeForWorkshop(defaultArrivalNotice, 'Recolle-toi meuf — soirée') === defaultArrivalNotice.replaceAll('les artistes', 'les meufs'),
+    'La fonction ne remplace que les artistes pour ce titre',
+  )
+  check(
+    arrivalNoticeForWorkshop(defaultArrivalNotice, 'Pixel Kids') === defaultArrivalNotice.trim(),
+    'Un autre titre garde les artistes',
+  )
+
+  const beforeRefuse = calls.length
+  refuseResend = true
+  const refusedIdStart = seq
+  await createStoreReservation(
+    payload as never,
+    { id: 1 } as never,
+    form({
+      session: '5',
+      participants: '1',
+      firstName: 'Sam',
+      email: TEST_TO,
+      total: '70',
+    }),
+  )
+  refuseResend = false
+  const refused = docs.get(refusedIdStart)
+  check(calls.length > beforeRefuse, 'Refus Resend : l’appel a bien été tenté')
+  check(refused?.customerEmailSent !== true, 'Refus Resend : la confirmation n’est pas marquée envoyée')
+
+  const trigger = new Error('insert or update failed')
+  trigger.cause = new Error('ERROR: Cette session est complète.')
+  check(storeBusinessError(trigger) === 'Cette session est complète.', 'Marie voit exactement « Cette session est complète. »')
+  check(storeBusinessError(new Error('écriture impossible')) === undefined, 'Une autre erreur ne devient pas cette raison')
+
+  const seatPayload = {
+    findByID: async ({ id }: { id: number }) => ({
+      id,
+      state: id === 1 ? 'full' : 'scheduled',
+      manualFull: id === 3,
+      capacity: 8,
+    }),
+    find: async () => ({ docs: [] }),
+  }
+  let fullBlocked = false
+  try {
+    await assertCanOccupy(seatPayload as never, 1, 1)
+  } catch (error) {
+    fullBlocked = error instanceof Error && error.message === 'Cette session est complète.'
+  }
+  let manualBlocked = false
+  try {
+    await assertCanOccupy(seatPayload as never, 3, 1)
+  } catch (error) {
+    manualBlocked = error instanceof Error && error.message === 'Cette session est complète.'
+  }
+  let ownHoldKept = false
+  try {
+    await assertCanOccupy(seatPayload as never, 1, 1, 9, { keepOwnHold: true })
+    ownHoldKept = true
+  } catch {
+    ownHoldKept = false
+  }
+  check(fullBlocked, 'Séance pleine : pas de nouvelle inscription')
+  check(manualBlocked, 'Fermeture à la main : pas de nouvelle inscription')
+  check(ownHoldKept, 'keepOwnHold laisse confirmer une retenue déjà en place')
 } catch (error) {
   failures.push(error instanceof Error ? error.stack || error.message : String(error))
 } finally {

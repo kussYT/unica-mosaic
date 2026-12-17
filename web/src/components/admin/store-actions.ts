@@ -7,6 +7,7 @@ import config from '@payload-config'
 
 import { userRole } from '@/access/roles'
 import { adjustProductStock } from '@/lib/product-inventory'
+import { storeBusinessError } from '@/lib/store-action-message'
 import { createStoreReservation, createStoreSession, readStockAdjustment, StoreInputError } from '@/lib/store'
 
 export type StoreResult = { success?: string; error?: string }
@@ -40,16 +41,7 @@ export async function runStoreAction(
   } catch (error) {
     if (error instanceof StoreInputError) return { error: error.message }
     // The concurrent capacity check can originate from Payload or the PostgreSQL trigger.
-    const expected = [
-      'Plus assez de places disponibles pour cette session.',
-      'Cette session est annulée.',
-      'Ce produit n’est plus publié.',
-      'La quantité dépasse le stock disponible.',
-      'Cette quantité dépasse le stock maximum.',
-    ]
-    const messages = error instanceof Error
-      ? [error.message, error.cause instanceof Error ? error.cause.message : ''] : []
-    const message = expected.find((value) => messages.some((detail) => detail.includes(value)))
+    const message = storeBusinessError(error)
     if (message) return { error: message }
     payload.logger.error({ err: error, operation }, 'Erreur du mode magasin')
     return { error: 'L’opération n’a pas pu être enregistrée. Vérifiez les données avant de réessayer.' }

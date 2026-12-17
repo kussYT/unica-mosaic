@@ -113,7 +113,7 @@ export function giftMinimumCents(value: unknown) {
 }
 
 /** Durée affichée par défaut dans Payload. Elle n’est pas imposée si le champ est vide ou à 0. */
-export const DEFAULT_GIFT_VALIDITY_MONTHS = 12
+export const DEFAULT_GIFT_VALIDITY_MONTHS = 6
 
 /**
  * Mois réellement appliqués à une carte créée ensuite.

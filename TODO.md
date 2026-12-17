@@ -1,5 +1,11 @@
 # UNICA — Suivi du projet
-Mis à jour le 16 décembre 2026. Lire et mettre à jour ce fichier à chaque intervention. Ne cocher qu'après vérification.
+Mis à jour le 17 décembre 2026. Lire et mettre à jour ce fichier à chaque intervention. Ne cocher qu'après vérification.
+
+## Durée des cartes — 17 décembre
+- [x] Branche `feat/marie-cartes` depuis `d886e5a`, worktree `unica-worktrees/marie-cartes`. Pas de push, pas de déploiement. `enabled` non modifié.
+- [x] Nouvelles cartes, achat en ligne et comptoir : 6 mois lus dans « Vente des cartes cadeaux » (`validityMonths`). 0 ou vide : pas de date. `expires_at` des cartes déjà émises n’est pas réécrit. Les deux formulaires existants sont inchangés : sans date saisie, ils prennent `shop.validityMonths`.
+- [x] Migration `20261217_090000` conservée : `UPDATE gift_shop` seulement, `WHERE validity_months = 12`. Un `defaultValue` ne change pas la ligne déjà enregistrée. Lecture production : 1 carte, statut `cancelled`, sans `expires_at`, vente ouverte, durée 12. Migration non appliquée en production. L’essai local a remis la durée vide et la vente fermée.
+- [x] `verify:gift-cards`, `verify:gift-public`, `verify:gift-stripe` : exit 0 sur `unica_mosaic_local`. Stripe simulé, aucun e-mail client. Carte fictive à date fixe inchangée après le passage 12 → 6 ; cartes comptoir et déjà vendue créées ensuite : 6 mois. Cartes d’essai supprimées.
 
 ## Intégration des cartes cadeaux — 16 décembre
 - [x] Branche `release/gift-cards` depuis `main` (`4c41658`, qui contient `dbdf80a`). Ordre : achat `e66ff3b`, réservation `cfde53d`, parcours `260adc1`, QA `6939716`. Le débit, la retenue et le complément Stripe viennent de la réservation. L’écran d’achat vient du parcours. `enabled` reste faux. Pas de nouveau webhook. Le paiement intégral n’est pas fermé.

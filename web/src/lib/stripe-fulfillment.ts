@@ -224,6 +224,7 @@ export async function resendReservationEmails(
         ? formatReservationWhen(String(session.startsAt), String(session.endsAt))
         : 'Date à confirmer',
     participants: reservation.participants,
+    childFirstNames: reservation.childFirstNames || null,
     paidCents: reservation.paidCents ?? 0,
     balanceCents: reservation.balanceCents ?? 0,
     giftCents: (reservation as { giftCents?: number | null }).giftCents ?? 0,

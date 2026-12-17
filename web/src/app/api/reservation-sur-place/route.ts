@@ -15,6 +15,7 @@ type Body = {
   email?: string
   phone?: string
   participants?: number
+  childFirstNames?: unknown
 }
 
 export async function POST(request: Request) {
@@ -37,6 +38,7 @@ export async function POST(request: Request) {
       email: String(body.email || ''),
       phone: body.phone ? String(body.phone) : '',
       participants,
+      childFirstNames: Array.isArray(body.childFirstNames) ? body.childFirstNames.filter((item): item is string => typeof item === 'string') : [],
     })
     await resendReservationEmails(payload, result.reservationId).catch((error) => {
       console.error('reservation-sur-place email', error)

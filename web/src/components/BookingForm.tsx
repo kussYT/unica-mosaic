@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from 'react'
 
 import { arrivalClock, defaultArrivalCopy } from '@/lib/arrival'
+import { isPixelKidsWorkshop } from '@/lib/child-names'
 import { formatEuros, priceUnitSuffix } from '@/lib/calendar'
 
 import { bookingContactLink, computeBookingQuote, offersDeposit, type PaymentChoice } from '@/lib/booking-pricing'
@@ -47,6 +48,7 @@ export function BookingForm({
   const [lastName, setLastName] = useState('')
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
+  const [childNames, setChildNames] = useState<string[]>([])
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
   const [giftCode, setGiftCode] = useState('')
@@ -61,6 +63,8 @@ export function BookingForm({
   const [confirmedOnSite, setConfirmedOnSite] = useState<string | null>(null)
   const seats = Number(participants)
   const validQuantity = Number.isSafeInteger(seats) && seats >= 1 && seats <= session.remainingSeats
+  const pixelKids = isPixelKidsWorkshop(session.workshopTitle)
+  const childCount = pixelKids && validQuantity ? seats : 0
   const canPayDeposit = depositEnabled && offersDeposit(session.unitPriceCents, session.unitDepositCents)
   const payingOnSite = onSiteEnabled && paymentChoice === 'onsite'
   const giftCoversAll = Boolean(giftPreview && giftPreview.dueCents === 0)
@@ -90,6 +94,11 @@ export function BookingForm({
       setError('Le code cadeau se saisit avec le paiement en ligne.')
       return
     }
+    const names = Array.from({ length: childCount }, (_, index) => (childNames[index] || '').trim())
+    if (childCount > 0 && names.some((name) => !name)) {
+      setError(childCount === 1 ? 'Indiquez le prénom de l’enfant.' : `Indiquez le prénom de chacun des ${childCount} enfants.`)
+      return
+    }
     setPending(true)
     try {
       if (payingOnSite) {
@@ -103,6 +112,7 @@ export function BookingForm({
             email,
             phone,
             participants: seats,
+            ...(childCount > 0 ? { childFirstNames: names } : {}),
           }),
         })
         const data = (await response.json()) as { reservationId?: number | string; error?: string }
@@ -123,6 +133,7 @@ export function BookingForm({
           email,
           phone,
           participants: seats,
+          ...(childCount > 0 ? { childFirstNames: names } : {}),
           paymentChoice: paymentChoice === 'deposit' && canPayDeposit ? 'deposit' : 'full',
           giftCode: giftCode.trim(),
         }),
@@ -248,6 +259,23 @@ export function BookingForm({
             />
           </label>
         </div>
+        {Array.from({ length: childCount }, (_, index) => (
+          <label key={index}>
+            {`Prénom de l’enfant ${index + 1}`}
+            <input
+              name={`childFirstName${index + 1}`}
+              autoComplete="off"
+              required
+              maxLength={40}
+              value={childNames[index] || ''}
+              onChange={(event) => {
+                const next = childNames.slice()
+                next[index] = event.target.value
+                setChildNames(next)
+              }}
+            />
+          </label>
+        ))}
         <label>
           E-mail
           <input

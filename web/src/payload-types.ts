@@ -373,6 +373,10 @@ export interface Reservation {
    */
   participants: number;
   /**
+   * Pixel Kids seulement : un prénom par ligne, autant que de places. Vide pour les autres ateliers et pour les réservations déjà enregistrées. Le prénom du parent reste le champ Prénom.
+   */
+  childFirstNames?: string | null;
+  /**
    * Confirmée : la place est prise. Annulée : la place est libre.
    */
   status: 'confirmed' | 'cancelled' | 'pending' | 'held' | 'expired';
@@ -824,6 +828,7 @@ export interface ReservationsSelect<T extends boolean = true> {
   email?: T;
   phone?: T;
   participants?: T;
+  childFirstNames?: T;
   status?: T;
   origin?: T;
   paymentMode?: T;

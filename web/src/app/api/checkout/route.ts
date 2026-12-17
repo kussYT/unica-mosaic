@@ -17,6 +17,7 @@ type Body = {
   participants?: number
   paymentChoice?: PaymentChoice
   giftCode?: string
+  childFirstNames?: unknown
 }
 
 export async function POST(request: Request) {
@@ -62,6 +63,7 @@ export async function POST(request: Request) {
       participants,
       paymentChoice,
       giftCode,
+      childFirstNames: Array.isArray(body.childFirstNames) ? body.childFirstNames.filter((item): item is string => typeof item === 'string') : [],
     }, { origin: siteUrl(request.url) })
     if (result.confirmed) {
       return NextResponse.json({

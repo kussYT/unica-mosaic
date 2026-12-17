@@ -1,8 +1,9 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 
 import { formatEuros } from '@/lib/calendar'
+import { toneColors } from '@/lib/card-tones'
 import { GIFT_AMOUNT_SHORTCUTS_CENTS, type GiftDelivery, type GiftKind, type GiftTheme } from '@/lib/gift-cards'
 
 const themes: { id: GiftTheme; label: string; src: string; alt: string }[] = [
@@ -10,7 +11,7 @@ const themes: { id: GiftTheme; label: string; src: string; alt: string }[] = [
   { id: 'adults', label: 'Adultes', src: '/media/carte-cadeau-adultes.webp', alt: 'Visuel officiel de la carte cadeau Adultes' },
 ]
 
-type WorkshopOffer = { slug: string; name: string; priceCents: number }
+type WorkshopOffer = { slug: string; name: string; priceCents: number; tone: string }
 
 export function GiftCardShop({
   minimumCents,
@@ -178,18 +179,25 @@ export function GiftCardShop({
                 <fieldset>
                   <legend>Un atelier</legend>
                   <div className="gift-options">
-                    {workshops.map((item) => (
-                      <label key={item.slug}>
-                        <input
-                          type="radio"
-                          name="gift-offer"
-                          checked={kind === 'workshop' && workshopSlug === item.slug}
-                          onChange={() => chooseWorkshop(item.slug)}
-                        />
-                        <span>{item.name}</span>
-                        <strong>{formatEuros(item.priceCents)}</strong>
-                      </label>
-                    ))}
+                    {workshops.map((item) => {
+                      const tone = toneColors(item.tone)
+                      return (
+                        <label
+                          key={item.slug}
+                          className="gift-workshop"
+                          style={{ '--tone-bg': tone.bg, '--tone-fg': tone.fg } as CSSProperties}
+                        >
+                          <input
+                            type="radio"
+                            name="gift-offer"
+                            checked={kind === 'workshop' && workshopSlug === item.slug}
+                            onChange={() => chooseWorkshop(item.slug)}
+                          />
+                          <span>{item.name}</span>
+                          <strong>{formatEuros(item.priceCents)}</strong>
+                        </label>
+                      )
+                    })}
                   </div>
                 </fieldset>
               ) : null}

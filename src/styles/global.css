@@ -269,7 +269,9 @@ body:has(.works-gallery-page) .site-header{border-bottom-color:transparent;backg
 body{font-size:16px}
 .site-header nav>a:not(.button){font-size:14px}
 .button{font-size:14px}
-.button-small,.site-header .button-small{font-size:13px;max-width:none}
+.button-small,.site-header .button-small{font-size:13px;max-width:none;white-space:nowrap}
+.site-header nav{gap:14px 20px;flex-wrap:wrap;justify-content:flex-end}
+.site-header nav>a:not(.button){white-space:nowrap}
 .text-link{font-size:14px}
 .eyebrow{font-size:12px;letter-spacing:.12em}
 .brand-ribbon span{font-size:11px}

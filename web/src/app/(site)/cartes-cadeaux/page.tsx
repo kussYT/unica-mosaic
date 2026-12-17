@@ -24,7 +24,7 @@ export default async function GiftCardsPage() {
   const published = await getPublicWorkshops()
   const workshops = published.flatMap((workshop) => (
     workshop.priceCents && workshop.priceCents > 0
-      ? [{ slug: workshop.slug, name: workshop.name, priceCents: workshop.priceCents }]
+      ? [{ slug: workshop.slug, name: workshop.name, priceCents: workshop.priceCents, tone: workshop.tone }]
       : []
   ))
 

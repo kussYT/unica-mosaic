@@ -71,10 +71,10 @@ export const GiftShop: GlobalConfig = {
       name: 'validityMonths',
       label: 'Durée de validité (mois)',
       type: 'number',
-      defaultValue: 12,
+      defaultValue: 6,
       min: 0,
       admin: {
-        description: '12 mois au départ. Marie peut changer ce nombre. 0 ou vide : la carte créée ensuite n’a pas de date d’expiration. Les cartes déjà émises ne sont pas réécrites.',
+        description: '6 mois pour une carte créée ensuite. Marie peut changer ce nombre. 0 ou vide : pas de date d’expiration. Les cartes déjà émises ne sont pas réécrites.',
       },
     },
     {

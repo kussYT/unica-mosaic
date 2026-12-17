@@ -5,6 +5,7 @@ import { newGiftCode } from '../src/lib/gift-card-admin.ts'
 import { MemoryGiftCardLedger, VERIFY_LIMIT, consumeVerifyAttempt } from '../src/lib/gift-card-ledger.ts'
 import {
   createGiftCardPurchase,
+  DEFAULT_GIFT_VALIDITY_MONTHS,
   fulfillGiftCardCheckout,
   giftCardMailAlreadySent,
   giftExpiresAt,
@@ -304,6 +305,36 @@ const purchased = new Date(dated.purchasedAt as string)
 assert(dated.expiresAt === giftExpiresAt(purchased, 6), 'Échéance calculée depuis le réglage')
 const months = (new Date(dated.expiresAt as string).getUTCFullYear() - purchased.getUTCFullYear()) * 12 + new Date(dated.expiresAt as string).getUTCMonth() - purchased.getUTCMonth()
 assert(months === 6, 'La durée utilisée est celle du réglage')
+assert(DEFAULT_GIFT_VALIDITY_MONTHS === 6, 'La durée proposée pour une nouvelle carte est 6 mois')
+
+const legacyExpiry = '2027-04-01T00:00:00.000Z'
+const legacy = {
+  id: 12,
+  status: 'active',
+  origin: 'online',
+  initialCents: 5000,
+  balanceCents: 5000,
+  code: 'DEJA-EMISE',
+  expiresAt: legacyExpiry,
+  purchasedAt: '2026-04-01T00:00:00.000Z',
+}
+let legacyWrites = 0
+const legacyResult = await fulfillGiftCardCheckout(
+  {
+    findGlobal: async () => ({ validityMonths: 6 }),
+    findByID: async () => legacy,
+    find: async () => ({ docs: [] }),
+    update: async () => {
+      legacyWrites += 1
+      return legacy
+    },
+  } as never,
+  session,
+)
+assert(
+  (legacyResult as { duplicate?: boolean }).duplicate === true && legacy.expiresAt === legacyExpiry && legacyWrites === 0,
+  'Une carte déjà active garde la date enregistrée',
+)
 
 const freshCode = generateGiftCardCode()
 assert(!giftCardMailAlreadySent([]), 'Premier paiement : les courriers partent')

@@ -12,6 +12,7 @@ import { sendGiftCardEmails } from '../src/lib/gift-card-mail.ts'
 import {
   createGiftCardPurchase,
   fulfillGiftCardCheckout,
+  giftExpiresAt,
   isGiftCardCheckoutSession,
   releaseGiftCardHold,
   reserveGiftCardAmount,
@@ -703,6 +704,11 @@ await run('17 séance complète', async () => {
 
 await run('18 carte manuelle', async () => {
   const payload = documents()
+  payload.findGlobal = async ({ slug }: { slug: string }) => {
+    if (slug === 'gift-shop') return { enabled: true, validityMonths: 6, amounts: [{ cents: 2000 }, { cents: 4700 }] }
+    if (slug === 'reglages-reservation') return { onlineFullEnabled: true, depositEnabled: false, onSiteEnabled: false }
+    return {}
+  }
   const form = new FormData()
   form.set('entry', 'counter')
   form.set('theme', 'adults')
@@ -714,6 +720,8 @@ await run('18 carte manuelle', async () => {
   const card = payload.docs.find((doc) => doc.collection === 'gift-cards')
   assert(card?.origin === 'manual' && card.status === 'active' && card.initialCents === 4700, 'Carte de comptoir active, 47 €')
   assert(typeof card?.code === 'string' && String(card.code).replace(/-/g, '').length === 28, 'Code généré de 28 signes')
+  const bought = new Date(String(card?.purchasedAt))
+  assert(card?.expiresAt === giftExpiresAt(bought, 6), 'Comptoir sans date saisie : 6 mois du réglage')
 })
 
 await run('19 ancien code d’au moins 8 signes', async () => {
@@ -739,9 +747,15 @@ await run('19 ancien code d’au moins 8 signes', async () => {
   form.set('fromName', 'UNICA')
   form.set('code', 'DEJAEMIS')
   const manual = documents()
+  manual.findGlobal = async ({ slug }: { slug: string }) => {
+    if (slug === 'gift-shop') return { enabled: true, validityMonths: 6, amounts: [] }
+    return {}
+  }
   await createManualGiftCard(manual as never, { id: 1 } as never, form)
   const stored = manual.docs.find((doc) => doc.collection === 'gift-cards')
   assert(stored?.code === 'DEJAEMIS' && stored.origin === 'manual', 'Le code déjà imprimé n’est pas régénéré')
+  const bought = new Date(String(stored?.purchasedAt))
+  assert(stored?.expiresAt === giftExpiresAt(bought, 6), 'Carte déjà vendue sans date saisie : 6 mois du réglage')
 })
 
 await run('20 annulation de retenue', async () => {

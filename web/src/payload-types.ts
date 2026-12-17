@@ -1476,7 +1476,7 @@ export interface GiftShop {
       }[]
     | null;
   /**
-   * 12 mois au départ. Marie peut changer ce nombre. 0 ou vide : la carte créée ensuite n’a pas de date d’expiration. Les cartes déjà émises ne sont pas réécrites.
+   * 6 mois pour une carte créée ensuite. Marie peut changer ce nombre. 0 ou vide : pas de date d’expiration. Les cartes déjà émises ne sont pas réécrites.
    */
   validityMonths?: number | null;
   /**

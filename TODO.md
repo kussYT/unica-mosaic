@@ -1,5 +1,8 @@
 # UNICA — Suivi du projet
-Mis à jour le 16 décembre 2026. Lire et mettre à jour ce fichier à chaque intervention. Ne cocher qu'après vérification.
+Mis à jour le 17 décembre 2026. Lire et mettre à jour ce fichier à chaque intervention. Ne cocher qu'après vérification.
+
+## Prénoms Pixel Kids — 17 décembre
+- [x] Branche `feat/marie-pixel`. Champ facultatif `childFirstNames`, un prénom par ligne. Formulaires public et magasin : les champs n’apparaissent que si le titre contient « Pixel Kids ». Autant de prénoms que de places. Refus si un prénom manque, contient un espace, un chiffre ou une adresse. Ligne « Enfants » dans la confirmation parent et le courrier staff. Rien sur la carte cadeau. Anciennes fiches laissées vides. `node --import tsx ./scripts/verify-pixel-kids.ts` exit 0, sans e-mail. Postgres local 5433 injoignable, migration non appliquée. Pas de déploiement.
 
 ## Intégration des cartes cadeaux — 16 décembre
 - [x] Branche `release/gift-cards` depuis `main` (`4c41658`, qui contient `dbdf80a`). Ordre : achat `e66ff3b`, réservation `cfde53d`, parcours `260adc1`, QA `6939716`. Le débit, la retenue et le complément Stripe viennent de la réservation. L’écran d’achat vient du parcours. `enabled` reste faux. Pas de nouveau webhook. Le paiement intégral n’est pas fermé.

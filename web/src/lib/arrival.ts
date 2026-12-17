@@ -7,6 +7,13 @@ Merci d’arriver 15 minutes avant le début de votre atelier, histoire de s’i
 
 export const defaultArrivalLeadMinutes = 15
 
+/** « Recolle-toi meuf » dit « les meufs ». Les autres ateliers gardent le texte publié. */
+export const arrivalNoticeForWorkshop = (notice: string, workshopTitle?: string | null) => {
+  const text = notice.trim()
+  if (!workshopTitle || !/recolle-toi meuf/i.test(workshopTitle)) return text
+  return text.replaceAll('les artistes', 'les meufs')
+}
+
 export type ArrivalCopy = {
   leadMinutes: number
   notice: string

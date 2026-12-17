@@ -3,6 +3,7 @@
 import { startTransition, useActionState, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 
 import { formatEuros } from '@/lib/calendar'
+import { isPixelKidsWorkshop } from '@/lib/child-names'
 import { GiftAmountError, remainderAfterGift } from '@/lib/gift'
 
 import { previewGiftCardAction, type GiftCardActionResult } from './gift-card-actions'
@@ -16,7 +17,7 @@ const tasks = [
 
 type Operation = (typeof tasks)[number]['id']
 type Option = { id: string | number; label: string }
-type AvailableSession = Option & { remaining: number; priceCents: number | null }
+type AvailableSession = Option & { remaining: number; priceCents: number | null; workshopTitle: string }
 
 function centsFromEuros(raw: string) {
   if (!raw.trim()) return 0
@@ -25,12 +26,14 @@ function centsFromEuros(raw: string) {
   return Math.round(Number(normalized) * 100)
 }
 
-function GiftRemainder({ priceCents, maxParticipants }: { priceCents: number | null; maxParticipants: number }) {
+function GiftRemainder({ priceCents, maxParticipants, pixelKids }: { priceCents: number | null; maxParticipants: number; pixelKids: boolean }) {
   const [participants, setParticipants] = useState('1')
+  const [childNames, setChildNames] = useState<string[]>([])
   const [paid, setPaid] = useState('')
   const [gift, setGift] = useState('')
   const [total, setTotal] = useState('')
   const people = Number(participants)
+  const childCount = pixelKids && Number.isInteger(people) && people >= 1 && people <= maxParticipants ? people : 0
   const paidCents = centsFromEuros(paid)
   const giftCents = centsFromEuros(gift)
   const typedTotal = total.trim() ? centsFromEuros(total) : null
@@ -52,6 +55,23 @@ function GiftRemainder({ priceCents, maxParticipants }: { priceCents: number | n
       <label>Participants
         <input name="participants" type="number" min="1" max={maxParticipants} step="1" required value={participants} onChange={(event) => setParticipants(event.target.value)} />
       </label>
+      {Array.from({ length: childCount }, (_, index) => (
+        <label key={index}>
+          {`Prénom de l’enfant ${index + 1}`}
+          <input
+            name="childFirstName"
+            autoComplete="off"
+            required
+            maxLength={40}
+            value={childNames[index] || ''}
+            onChange={(event) => {
+              const next = childNames.slice()
+              next[index] = event.target.value
+              setChildNames(next)
+            }}
+          />
+        </label>
+      ))}
       <label>Déjà encaissé, en euros (facultatif)
         <input name="paid" inputMode="decimal" placeholder="15" value={paid} onChange={(event) => setPaid(event.target.value)} />
       </label>
@@ -193,7 +213,12 @@ export function StoreForms({ today, workshops, sessions, products, requestedActi
                   <label>E-mail (facultatif) <input name="email" autoComplete="off" type="email" maxLength={254} /></label>
                   <label>Téléphone (facultatif) <input name="phone" autoComplete="off" type="tel" maxLength={200} /></label>
                 </div>
-                <GiftRemainder priceCents={selectedSession.priceCents} maxParticipants={selectedSession.remaining} />
+                <GiftRemainder
+                  key={String(selectedSession.id)}
+                  priceCents={selectedSession.priceCents}
+                  maxParticipants={selectedSession.remaining}
+                  pixelKids={isPixelKidsWorkshop(selectedSession.workshopTitle)}
+                />
                 <GiftCardCodeField />
                 <label>Note (facultatif)
                   <textarea name="note" rows={3} maxLength={2000} />

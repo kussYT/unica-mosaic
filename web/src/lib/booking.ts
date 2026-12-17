@@ -12,6 +12,7 @@ import {
   settleCoveredReservation,
   type PublicGiftQuote,
 } from './gift-card-public'
+import { ChildNamesError, childFirstNamesForBooking } from './child-names'
 import { getPaymentSettings } from './payment-settings'
 
 export { computeBookingQuote, type PaymentChoice } from './booking-pricing'
@@ -42,9 +43,20 @@ export type BookingInput = {
   participants: number
   paymentChoice: PaymentChoice
   giftCode?: string
+  /** Un prénom par place, seulement pour Pixel Kids. */
+  childFirstNames?: string[]
 }
 
 export class BookingUnavailableError extends Error {}
+
+function childNamesForQuote(title: string, seats: number, raw: string[] | undefined) {
+  try {
+    return childFirstNamesForBooking(title, seats, raw)
+  } catch (error) {
+    if (error instanceof ChildNamesError) throw new Error(error.message)
+    throw error
+  }
+}
 
 export async function loadBookableSession(payload: Payload, sessionId: number | string) {
   if (!/^[1-9]\d{0,9}$/.test(String(sessionId)) || Number(sessionId) > 2_147_483_647) {
@@ -187,6 +199,7 @@ export async function createCheckoutBooking(
   }
 
   const quote = await buildBookingQuote(payload, input.sessionId, input.participants, input.paymentChoice)
+  const childFirstNames = childNamesForQuote(quote.workshopTitle, quote.participants, input.childFirstNames)
   await assertCanOccupy(payload, quote.sessionId, quote.participants)
   const openAttempt = await payload.find({
     collection: 'reservations',
@@ -221,6 +234,7 @@ export async function createCheckoutBooking(
       email,
       phone: phone || undefined,
       participants: quote.participants,
+      ...(childFirstNames ? { childFirstNames } : {}),
       status: 'held',
       origin: 'online',
       paymentMode: input.paymentChoice,
@@ -374,6 +388,7 @@ export async function createOnSiteBooking(payload: Payload, input: Omit<BookingI
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('L’adresse e-mail n’est pas valide.')
 
   const quote = await buildBookingQuote(payload, input.sessionId, input.participants, 'full')
+  const childFirstNames = childNamesForQuote(quote.workshopTitle, quote.participants, input.childFirstNames)
   await assertCanOccupy(payload, quote.sessionId, quote.participants)
   const reservation = await payload.create({
     collection: 'reservations',
@@ -385,6 +400,7 @@ export async function createOnSiteBooking(payload: Payload, input: Omit<BookingI
       email,
       phone: phone || undefined,
       participants: quote.participants,
+      ...(childFirstNames ? { childFirstNames } : {}),
       status: 'confirmed',
       origin: 'online',
       paymentMode: 'none',

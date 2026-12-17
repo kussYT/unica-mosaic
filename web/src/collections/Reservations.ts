@@ -260,6 +260,15 @@ export const Reservations: CollectionConfig = {
       },
     },
     {
+      name: 'childFirstNames',
+      label: 'Prénoms des enfants',
+      type: 'textarea',
+      admin: {
+        description:
+          'Pixel Kids seulement : un prénom par ligne, autant que de places. Vide pour les autres ateliers et pour les réservations déjà enregistrées. Le prénom du parent reste le champ Prénom.',
+      },
+    },
+    {
       name: 'status',
       label: 'Statut',
       type: 'select',

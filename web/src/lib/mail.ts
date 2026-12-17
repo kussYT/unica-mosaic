@@ -1,4 +1,5 @@
-import { arrivalClock, defaultArrivalCopy } from '@/lib/arrival'
+import { arrivalClock, arrivalNoticeForWorkshop, defaultArrivalCopy } from '@/lib/arrival'
+import { childNamesMailValue } from '@/lib/child-names'
 import { loadSocialLinks, unicaMailHtml, type MailRow } from '@/lib/mail-html'
 
 export type MailResult = { sent: boolean; reason?: string; skipped?: boolean; status?: number; id?: string }
@@ -43,6 +44,7 @@ export async function sendBookingEmails(
     workshopTitle: string
     whenLabel: string
     participants: number
+    childFirstNames?: string | null
     paidCents: number
     balanceCents: number
     totalCents?: number | null
@@ -113,7 +115,7 @@ export async function sendBookingEmails(
     : 'Nouvelle réservation d’atelier.'
 
   const leadMinutes = args.arrivalLeadMinutes ?? defaultArrivalCopy.leadMinutes
-  const notice = (args.arrivalNotice ?? defaultArrivalCopy.notice).trim()
+  const notice = arrivalNoticeForWorkshop(args.arrivalNotice ?? defaultArrivalCopy.notice, args.workshopTitle)
   const clock = args.startsAt ? arrivalClock(args.startsAt, leadMinutes) : ''
   const facts = bookingFacts(args, clock)
   const rows = bookingRows(args, clock)
@@ -234,6 +236,7 @@ const bookingRows = (args: {
   whenLabel: string
   place?: string | null
   participants: number
+  childFirstNames?: string | null
   paidCents: number
   balanceCents: number
   totalCents?: number | null
@@ -243,12 +246,14 @@ const bookingRows = (args: {
   const coverage = giftCoverageRows(args.giftCents, args.giftCardCents)
   const giftApplied = typeof args.giftCents === 'number' && args.giftCents > 0 ? args.giftCents : 0
   const total = args.totalCents ?? args.paidCents + args.balanceCents + giftApplied
+  const children = childNamesMailValue(args.childFirstNames)
   return [
     { label: 'Atelier', value: clean(args.workshopTitle) },
     { label: 'Date et horaires', value: clean(args.whenLabel) },
     ...(clock ? [{ label: 'Arrivée', value: clock }] : []),
     { label: 'Lieu', value: lieuValue(args.place) },
     { label: 'Participants', value: String(args.participants) },
+    ...(children ? [{ label: 'Enfants', value: children }] : []),
     ...(args.paidCents > 0 ? [{ label: 'Déjà payé', value: formatMoney(args.paidCents) }] : []),
     ...coverage,
     ...(args.balanceCents > 0 ? [{ label: 'Reste à payer', value: formatMoney(args.balanceCents), emphasis: true }] : []),
@@ -276,6 +281,7 @@ function bookingFacts(args: {
   workshopTitle: string
   whenLabel: string
   participants: number
+  childFirstNames?: string | null
   paidCents: number
   balanceCents: number
   totalCents?: number | null
@@ -297,6 +303,7 @@ function bookingFacts(args: {
     clock ? `Arrivée : ${clock}` : '',
     args.place ? `Lieu : ${lieuValue(args.place)}` : '',
     `Participants : ${args.participants}`,
+    childNamesMailValue(args.childFirstNames) ? `Enfants : ${childNamesMailValue(args.childFirstNames)}` : '',
     total > 0 ? `Montant total : ${formatMoney(total)}` : '',
     args.paidCents > 0 ? `Déjà payé : ${formatMoney(args.paidCents)}` : '',
     ...coverage.map((row) => `${row.label} : ${row.value}`),

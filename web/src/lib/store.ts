@@ -1,6 +1,7 @@
 import type { Payload, TypedUser } from 'payload'
 
 import { formatEuros, parisDay, parisTime } from './calendar'
+import { ChildNamesError, childFirstNamesForBooking } from './child-names'
 import { notifyManualConfirmation } from './manual-confirmation'
 import { collectedPaymentStatus, GiftAmountError, remainderAfterGift } from './gift'
 import {
@@ -106,6 +107,17 @@ export async function createStoreReservation(payload: Payload, user: TypedUser, 
     throw new StoreInputError('Cette date n’est plus proposée à la réservation.')
   }
   const price = typeof workshop.priceCents === 'number' ? workshop.priceCents : null
+  const title = typeof workshop.title === 'string' ? workshop.title : ''
+  let childFirstNames: string | undefined
+  try {
+    childFirstNames = childFirstNamesForBooking(
+      title,
+      participants,
+      form.getAll('childFirstName').filter((item): item is string => typeof item === 'string'),
+    )
+  } catch (error) {
+    throw new StoreInputError(error instanceof ChildNamesError ? error.message : 'Indiquez le prénom de chaque enfant.')
+  }
   const totalCents = typedTotal ? eurosToCents(typedTotal) : price != null ? price * participants : paidCents
   let quote: Awaited<ReturnType<typeof quoteGiftCardForSession>> | null = null
   if (giftCode) {
@@ -138,6 +150,7 @@ export async function createStoreReservation(payload: Payload, user: TypedUser, 
     payOnSite: false,
     totalCents, paidCents, giftCents, balanceCents,
     staffNote: staffNote || undefined,
+    ...(childFirstNames ? { childFirstNames } : {}),
   }
   const created = await payload.create({
     collection: 'reservations', user, overrideAccess: false, depth: 0,

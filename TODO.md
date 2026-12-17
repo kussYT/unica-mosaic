@@ -1,6 +1,9 @@
 # UNICA — Suivi du projet
 Mis à jour le 17 décembre 2026. Lire et mettre à jour ce fichier à chaque intervention. Ne cocher qu'après vérification.
 
+## Déploiement Marie — 17 décembre
+- [x] `main` `0a01e5a` poussé. Sauvegarde `unica-mosaic-20261217T080316Z.dump`, 252 428 octets, empreinte `ff86069ef946c461368f920246cd828c2d1be2493a8fc0bcc029910d4537f5b1`, retirée de `/tmp`. Migrations `20261217_090000` et `20261217_100000` appliquées. Service actif. Vente ouverte, durée 6. Une carte, annulée, sans date. Réservation 20 confirmée, payée, 4 000. Réservation 26 retenue, à vérifier, 0. Séances 19, 23, 25, 26, 35 toujours fermées à la main. « les meufs » dans le source servi.
+
 ## Courriers Marie — 17 décembre
 - [x] Branche `feat/marie-mails` depuis `d886e5a`, worktree `unica-worktrees/marie-mails`. Pas de déploiement, pas de push. Réservation 26, Stripe live et le VPS non touchés.
 - [x] Le bouton magasin renvoie exactement « Cette session est complète. » (Payload ou déclencheur SQL). Une séance pleine ou fermée à la main refuse une nouvelle inscription. `assertCanOccupy`, `manualFull` et `keepOwnHold` inchangés.

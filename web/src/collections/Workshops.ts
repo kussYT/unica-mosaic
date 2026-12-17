@@ -196,6 +196,14 @@ export const Workshops: CollectionConfig = {
       admin: { description: 'Laisser vide tant que la durée n’est pas confirmée.' },
     },
     { name: 'practicalInfo', label: 'Informations pratiques', type: 'textarea', admin: { hidden: true } },
+    {
+      name: 'emailNotice',
+      label: 'Consigne dans l’e-mail',
+      type: 'textarea',
+      admin: {
+        description: 'Facultatif. Remplace la consigne d’arrivée dans la confirmation de cet atelier seulement. Vide : le texte général. « Recolle-toi meuf » garde « les meufs » si le texte contient « les artistes ».',
+      },
+    },
     { name: 'showPracticalInfo', label: 'Afficher le bloc Infos pratiques', type: 'checkbox', defaultValue: true, admin: { hidden: true } },
     {
       name: 'practicalMedia',

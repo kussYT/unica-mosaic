@@ -240,7 +240,7 @@ export async function resendReservationEmails(
       ...booking,
       startsAt: session?.startsAt ? String(session.startsAt) : null,
       arrivalLeadMinutes: arrival.leadMinutes,
-      arrivalNotice: arrival.notice,
+      arrivalNotice: (workshop && 'emailNotice' in workshop && typeof workshop.emailNotice === 'string' && workshop.emailNotice.trim()) || arrival.notice,
       totalCents: reservation.totalCents ?? (reservation.paidCents ?? 0) + (reservation.balanceCents ?? 0),
       place: session?.place || null,
       phone: reservation.phone || null,

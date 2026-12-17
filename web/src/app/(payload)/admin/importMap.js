@@ -24,6 +24,7 @@ import { MarieDashboard as MarieDashboard_3ea8dda027355680d5d6254578c17714 } fro
 import { ClientView as ClientView_0ea7f44e6e484c9145105732d2b211ab } from '../../../components/admin/ClientView'
 import { StoreView as StoreView_a0ce4eb9e5f511821f454068ac65774c } from '../../../components/admin/StoreView'
 import { RegistrantsCalendar as RegistrantsCalendar_cc3d573db054d2b65424d9987574f499 } from '../../../components/admin/RegistrantsCalendar'
+import { CourrierTools as CourrierTools_b7e0c1a4d2f64a0e9c3b } from '../../../components/admin/CourrierTools'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 
 /** @type import('payload').ImportMap */
@@ -53,6 +54,7 @@ export const importMap = {
   "./components/admin/MarieDashboard#MarieDashboard": MarieDashboard_3ea8dda027355680d5d6254578c17714,
   "./components/admin/ClientView#ClientView": ClientView_0ea7f44e6e484c9145105732d2b211ab,
   "./components/admin/StoreView#StoreView": StoreView_a0ce4eb9e5f511821f454068ac65774c,
+  "./components/admin/CourrierTools#CourrierTools": CourrierTools_b7e0c1a4d2f64a0e9c3b,
   "./components/admin/RegistrantsCalendar#RegistrantsCalendar": RegistrantsCalendar_cc3d573db054d2b65424d9987574f499,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1
 }

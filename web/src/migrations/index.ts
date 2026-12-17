@@ -39,6 +39,7 @@ import * as migration_20261216_120000_gift_purchase from './20261216_120000_gift
 import * as migration_20261216_130000_gift_validity_default from './20261216_130000_gift_validity_default';
 import * as migration_20261217_090000_gift_validity_six_months from './20261217_090000_gift_validity_six_months';
 import * as migration_20261217_100000_child_first_names from './20261217_100000_child_first_names';
+import * as migration_20261217_110000_workshop_email_notice from './20261217_110000_workshop_email_notice';
 
 export const migrations = [
   {
@@ -245,5 +246,10 @@ export const migrations = [
     up: migration_20261217_100000_child_first_names.up,
     down: migration_20261217_100000_child_first_names.down,
     name: '20261217_100000_child_first_names',
+  },
+  {
+    up: migration_20261217_110000_workshop_email_notice.up,
+    down: migration_20261217_110000_workshop_email_notice.down,
+    name: '20261217_110000_workshop_email_notice',
   },
 ];

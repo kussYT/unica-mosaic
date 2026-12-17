@@ -5,10 +5,15 @@ import { kitCustomerBody, kitCustomerSubject, reservationCustomerBody, reservati
 
 export const Courriers: GlobalConfig = {
   slug: 'courriers',
-  label: 'Courriers',
+  label: 'E-mails automatiques',
   admin: {
     group: 'Pages du site',
-    description: 'Textes reçus par les clients après un paiement. Les mots entre accolades sont remplacés à l’envoi.',
+    description: 'Textes reçus par les clients. Un enregistrement est pris en compte au prochain envoi, sans redéploiement. Les mots entre accolades sont remplacés.',
+    components: {
+      elements: {
+        beforeDocumentControls: ['./components/admin/CourrierTools#CourrierTools'],
+      },
+    },
   },
   access: { read: isStaff, update: isStaff },
   fields: [
